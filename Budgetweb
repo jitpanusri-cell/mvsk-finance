@@ -125,18 +125,28 @@
     .urgent .go { font-family: 'IBM Plex Sans Thai'; font-weight: 600; white-space: nowrap; display: inline-flex; gap: 8px; align-items: center; }
     .urgent .go .ic { transition: transform .3s var(--ease); } .urgent:hover .go .ic { transform: translateX(6px); }
 
+    /* ปุ่มไฟล์แนบ */
+    .files { display: flex; flex-wrap: wrap; gap: 8px; }
+    .file { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 42px; font-family: 'IBM Plex Sans Thai'; font-weight: 500; font-size: 15px; padding: 8px 16px; border-radius: 10px; color: var(--navy); background: #e4edfc; transition: background .2s, color .2s; }
+    .file .ic { color: #1d4ed8; } .file span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .file:hover { background: var(--navy); color: #fff; } .file:hover .ic { color: #fbbc04; }
+    .grid .files { flex-direction: column; margin-top: 4px; } .grid .file { width: 100%; }
+    .spot .act { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; } .spot .cta { margin-top: 0; }
+    .spot .file { background: rgba(255, 255, 255, .14); color: #fff; min-height: 50px; border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); } .spot .file .ic { color: #fbbc04; }
+    .spot .file:hover { background: #fff; color: var(--navy); }
+
     /* เวทีข่าวเด่น: 4 ข่าวล่าสุดสลับอัตโนมัติ พื้นหลังมาจากโปสเตอร์ใบนั้น */
     .spot { position: relative; border-radius: 28px; overflow: hidden; background: var(--navy-2); color: #fff; display: grid; grid-template-columns: 1.22fr 1fr; gap: 0 44px; padding: 36px; box-shadow: 0 30px 70px rgba(11, 26, 51, .32); }
     .spot .bk { position: absolute; inset: -40px; background: center / cover no-repeat; filter: blur(38px) saturate(1.35); opacity: 0; transition: opacity 1.1s var(--ease); }
     .spot .bk.on { opacity: .55; }
     .spot::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(100deg, rgba(11, 26, 51, .35), rgba(11, 26, 51, .93) 58%); }
     .spot::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: #fbbc04; z-index: 3; }
-    .spot .st, .spot .tx { position: relative; z-index: 2; display: grid; min-width: 0; }
+    .spot .st, .spot .tx { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
     .spot .st > *, .spot .tx > * { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity .6s var(--ease), transform .8s var(--ease), visibility 0s .6s; }
     .spot .st > .on, .spot .tx > .on { opacity: 1; visibility: visible; transform: none; transition: opacity .6s var(--ease), transform .8s var(--ease); }
     .spot .st > * { transform: scale(.96); align-self: center; } .spot .tx > * { transform: translateX(28px); align-self: center; }
     .spot .ph { border-radius: 16px; box-shadow: 0 18px 44px rgba(0, 0, 0, .45); }
-    .spot .rt { position: relative; z-index: 2; display: grid; grid-template-rows: 1fr auto; gap: 28px; min-width: 0; }
+    .spot .rt { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 28px; min-width: 0; }
     .spot .meta { color: #cfdaec; font-size: 15.5px; }
     .spot .tt, .spot .item:hover .tt { color: #fff; font-size: 32px; line-height: 1.38; margin: 14px 0 12px; }
     .spot .ex { color: #d5deec; font-size: 17px; }
@@ -169,16 +179,18 @@
     .btn-out:hover { background: var(--navy); color: #fff; }
     .center { text-align: center; margin-top: 44px; }
 
-    /* บริการที่ใช้บ่อย: การ์ดกระจกแบบเดียวกับภาพใหญ่ + รัศมีสายฟ้าจากตราโรงเรียน */
+    /* บริการที่ใช้บ่อย: การ์ดกระจกแบบเดียวกับภาพใหญ่ + ตราโรงเรียนครึ่งซีกทางขวา */
     .svc { background: linear-gradient(135deg, #1b478f, #13294b 62%); color: #fff; position: relative; overflow: hidden; }
-    .rays { position: absolute; right: -240px; top: 50%; width: 1000px; height: 1000px; margin-top: -500px; color: #fbbc04; opacity: .16; pointer-events: none; }
+    .crest { position: absolute; right: -250px; top: 50%; width: 640px; height: 640px; margin-top: -320px; max-width: none; opacity: .5; pointer-events: none; }
+    @media (min-width: 1081px) { .svc .svcs { margin-right: 250px; } }
+    @media (min-width: 1600px) { .crest { right: -80px; } .svc .svcs { margin-right: 120px; } }
     .svc .wrap { position: relative; }
     .svc .sh h2 { color: #fff; } .svc .sh h2::after { background: #fbbc04; }
     .svcs { display: grid; grid-template-columns: 1fr 2fr; gap: 22px; }
     .pay { background: #fbbc04; color: var(--navy-2); border-radius: 24px; padding: 30px; display: flex; flex-direction: column; font-family: 'IBM Plex Sans Thai'; box-shadow: 0 18px 44px rgba(0, 0, 0, .25); transition: transform .4s var(--ease), background .2s; }
     .pay:hover { transform: translateY(-6px); background: #ffc824; }
     .pay .ic.lg { width: 52px; height: 52px; }
-    .pay b { font-size: 29px; font-weight: 700; line-height: 1.3; margin: 18px 0 8px; }
+    .pay b { font-size: 25px; font-weight: 700; line-height: 1.3; margin: 18px 0 8px; }
     .pay p { font-size: 16.5px; font-weight: 500; }
     .pay .g { margin-top: auto; padding-top: 22px; display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 17px; }
     .qs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
@@ -228,8 +240,9 @@
 
     @media (max-width: 1080px) {
       .grid { grid-template-columns: repeat(2, 1fr); }
-      .spot { grid-template-columns: 1fr; gap: 28px; }
+      .spot { grid-template-columns: minmax(0, 1fr); gap: 28px; }
       .svcs { grid-template-columns: 1fr; }
+      .crest { top: -40px; margin-top: 0; right: -150px; width: 380px; height: 380px; }
       footer .cols { grid-template-columns: 1fr 1fr; }
     }
     @media (max-width: 640px) {
@@ -240,7 +253,6 @@
       .spot { padding: 16px 16px 20px 22px; border-radius: 20px; margin: 0 -6px; } .spot .ph { border-radius: 10px; } .spot .tt, .spot .item:hover .tt { font-size: 22px; } .thumbs { gap: 8px; }
       .grid { grid-template-columns: 1fr; gap: 24px; }
       .tabs { flex-wrap: nowrap; overflow-x: auto; margin: 0 -18px; padding: 2px 18px; scrollbar-width: none; max-width: 100vw; } .tabs button { white-space: nowrap; } .srch { width: 100%; }
-      .rays { opacity: .09; }
       .qs { grid-template-columns: 1fr 1fr; gap: 12px; } .q { padding: 18px; min-height: 132px; font-size: 16.5px; }
       footer .cols { grid-template-columns: 1fr; gap: 28px; padding: 40px 18px 28px; }
       .modal { padding: 0; } .sheet .bd { padding: 20px 18px 28px; }
@@ -335,7 +347,7 @@
 
 
   <section class="svc" id="services">
-    <svg class="rays" viewBox="0 0 1000 1000" aria-hidden="true"><path d="M690 500L800 500L790 516L880 505L867 522L990 515M685 542L792 567L779 580L869 589L853 603L974 623M671 582L770 630L754 640L840 669L821 679L935 726M649 618L735 687L716 693L794 740L773 746L874 817M618 649L687 735L668 736L733 800L712 801L794 892M582 671L630 770L611 768L661 844L640 841L699 948M542 685L567 792L549 786L580 871L560 863L595 981M500 690L500 800L484 790L495 880L478 867L485 990M458 685L433 792L420 779L411 869L397 853L377 974M418 671L370 770L360 754L331 840L321 821L274 935M382 649L313 735L307 716L260 794L254 773L183 874M351 618L265 687L264 668L200 733L199 712L108 794M329 582L230 630L232 611L156 661L159 640L52 699M315 542L208 567L214 549L129 580L137 560L19 595M310 500L200 500L210 484L120 495L133 478L10 485M315 458L208 433L221 420L131 411L147 397L26 377M329 418L230 370L246 360L160 331L179 321L65 274M351 382L265 313L284 307L206 260L227 254L126 183M382 351L313 265L332 264L267 200L288 199L206 108M418 329L370 230L389 232L339 156L360 159L301 52M458 315L433 208L451 214L420 129L440 137L405 19M500 310L500 200L516 210L505 120L522 133L515 10M542 315L567 208L580 221L589 131L603 147L623 26M582 329L630 230L640 246L669 160L679 179L726 65M618 351L687 265L693 284L740 206L746 227L817 126M649 382L735 313L736 332L800 267L801 288L892 206M671 418L770 370L768 389L844 339L841 360L948 301M685 458L792 433L786 451L871 420L863 440L981 405" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>
+    <img class="crest" src="https://drive.google.com/thumbnail?id=1PVf5EA7ntHrhJBLbwOuobqWfd9mvscY8&sz=w1000" alt="" loading="lazy">
     <div class="wrap">
       <div class="sh rv"><h2>บริการที่ใช้บ่อย</h2></div>
       <div class="svcs">
@@ -441,15 +453,20 @@
         '<span class="cat c-' + esc(a.type) + '">' + esc(TYPES[a.type] || '') + '</span>' + (a.date ? '<span>' + esc(dateText(a)) + '</span>' : '') +
         (nf && a.links.length ? '<span class="nf">' + icon('file', 'sm') + a.links.length + ' ไฟล์</span>' : '') + '</div>';
     }
+    function files(a, max) {
+      return a.links.length ? '<div class="files">' + a.links.slice(0, max).map(function (l) {
+        return '<a class="file" href="' + esc(safeUrl(l.url)) + '" target="_blank" rel="noopener">' + icon(/drive\.google|docs\.google/.test(l.url) ? 'file' : 'external', 'sm') + '<span>' + esc(l.name) + '</span></a>';
+      }).join('') + (a.links.length > max ? '<button type="button" class="file" data-open="' + esc(a.id) + '">ดูอีก ' + (a.links.length - max) + ' ไฟล์</button>' : '') + '</div>' : '';
+    }
     function open_(a) { return ' tabindex="0" role="button" data-open="' + esc(a.id) + '"'; }
     function card(a, cls) {
-      return '<article class="item rv ' + (cls || '') + '"' + open_(a) + '>' + photo(a) + '<div class="nb">' + meta(a, true) + '<h3 class="tt">' + esc(a.title) + '</h3></div></article>';
+      return '<article class="item rv ' + (cls || '') + '"' + open_(a) + '>' + photo(a) + '<div class="nb">' + meta(a) + '<h3 class="tt">' + esc(a.title) + '</h3>' + files(a, 2) + '</div></article>';
     }
     function spot(L) {
       var on = function (i) { return i ? '' : ' on'; };
       return '<div class="spot rv" id="spot">' + L.map(function (a, i) { return '<div class="bk' + on(i) + '" style="' + (imgs(a)[0] ? bg(imgs(a)[0]) : '') + '"></div>'; }).join('') +
         '<div class="st">' + L.map(function (a, i) { return '<div class="item' + on(i) + '" data-open="' + esc(a.id) + '">' + photo(a) + '</div>'; }).join('') + '</div>' +
-        '<div class="rt"><div class="tx">' + L.map(function (a, i) { return '<article class="item' + on(i) + '"' + open_(a) + '>' + meta(a, true) + '<h3 class="tt">' + esc(a.title) + '</h3>' + (a._t ? '<p class="ex">' + esc(a._t) + '</p>' : '') + '<span class="cta">อ่านรายละเอียด' + icon('arrow', 'sm') + '</span></article>'; }).join('') + '</div>' +
+        '<div class="rt"><div class="tx">' + L.map(function (a, i) { return '<article class="item' + on(i) + '"' + open_(a) + '>' + meta(a) + '<h3 class="tt">' + esc(a.title) + '</h3>' + (a._t ? '<p class="ex">' + esc(a._t) + '</p>' : '') + '<div class="act"><span class="cta">อ่านรายละเอียด' + icon('arrow', 'sm') + '</span>' + files(a, 2) + '</div></article>'; }).join('') + '</div>' +
         (L.length > 1 ? '<div class="thumbs">' + L.map(function (a, i) { return '<button type="button" class="' + on(i) + '" data-spot="' + i + '" aria-label="' + esc(a.title) + '"><div class="ph"><div class="im on" style="' + (imgs(a)[0] ? bg(imgs(a)[0]) : '') + '"></div></div></button>'; }).join('') + '</div>' : '') + '</div></div>';
     }
     var SP = { i: 0, hold: false };
