@@ -285,6 +285,7 @@ function saveKtbItem(obj) {
     ktbEnsureCol_('KTB_Items', 'budgetType');
     let id = obj.id;
     if (id) {
+      if (cur.src) rec.src = 'edited';                      // มาจากไฟล์แล้วแก้ในระบบ → ซิงก์รอบถัดไปไม่ทับ
       updateObject_('KTB_Items', id, rec);
       audit_('update', 'KTB_Items', id, rec);
       // ปรับยอดคงเหลือ: คืนยอดเดิมก่อน แล้วหักยอดใหม่ (รองรับกรณีย้ายไปคนละประเภทเงิน)
@@ -435,7 +436,7 @@ function ktbLogSheet_() {
 }
 /** เขียนข้อมูลของวันโอน (และวันเดิม ถ้ารายการถูกย้ายวัน) ลงชีตภายนอก · คืนข้อความเตือนถ้าเขียนไม่ได้ (ไม่ทำให้การบันทึกล้ม) */
 function ktbSyncLog_(date, date2) {
-  const dates = [date, date2].filter((d, i, a) => d && a.indexOf(d) === i);
+  const dates = [].concat(date, date2).filter((d, i, a) => d && a.indexOf(d) === i);
   if (!dates.length) return '';
   try {
     const sh = ktbLogSheet_(), isoCol = KTB_LOG_HEAD.length - 1;
@@ -497,4 +498,136 @@ function ktbSyncAllLog() {
   const dates = readObjects_('KTB_Batches').map(b => String(b.date || '')).filter((d, i, a) => d && a.indexOf(d) === i).sort();
   const warns = dates.map(d => ktbSyncLog_(d)).filter(Boolean);
   return warns.length ? warns[0] : 'ส่งข้อมูลแล้ว ' + dates.length + ' วัน';
+}
+
+/* =========================================================
+ * ซิงก์จากโฟลเดอร์ "รายการสั่งจ่ายเงินผ่านระบบ KTB Corporate Online" (โฟลเดอร์ย่อยรายเดือน ไฟล์ละเดือน แผ่นละวัน)
+ * - ไฟล์ → ระบบ ทางเดียว · ไม่อ่านแผ่นเลขบัญชีครู
+ * - ในไฟล์ไม่มี "ประเภทเงิน 25 รายการ" จึงยังไม่ตัดยอดจนกว่าการเงินจะเลือกประเภทเงินในระบบ
+ * - src = file ปรับ/ลบตามไฟล์, edited = แก้ในระบบแล้ว ไม่ทับ, ว่าง = กรอกในระบบ ไม่ยุ่ง
+ * ========================================================= */
+const KTB_FOLDER_DEFAULT = '15PkMFpDrpbw3ACKAVrxSddIwFCAIwdj_';
+/** ตัดวรรณยุกต์/สระที่พิมพ์ซ้ำและช่องว่างเกิน ('ค่่าใช้สอย' → 'ค่าใช้สอย') */
+function ktbClean_(v) { return String(v == null ? '' : v).replace(/([\u0E31\u0E34-\u0E3A\u0E47-\u0E4E\u0E33])\1+/g, '$1').replace(/[\s\u00a0]+/g, ' ').replace(/^[\s\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]+/, '').trim(); }
+function ktbCat_(v) {
+  const t = v.replace(/\s/g, '');
+  if (/^ลูกหนี้เงินยืม/.test(t)) return KTB_LOAN_CAT;
+  if (/เดินทางไปราชการ/.test(t)) return 'คชจ.เดินทางไปราชการ';
+  if (/^ค่าใช้สอยอื่น/.test(t)) return 'ค่าใช้สอยอื่นๆ';
+  if (/^ค่าตอบแทนการปฏิบัติงาน/.test(t)) return 'ค่าตอบแทนการปฏิบัติงาน';
+  if (/^ค่าตอบแทน/.test(t)) return 'ค่าตอบแทน';
+  if (/^ค่าจ้าง/.test(t)) return 'ค่าจ้างเหมา';
+  if (/^ค่าวัสดุ/.test(t)) return 'ค่าวัสดุ';
+  return '';
+}
+/** ชื่อแผ่น '02-12-69' / ' 27.10.69' → '2026-12-02' */
+function ktbTabDate_(n) {
+  const m = String(n).trim().match(/^(\d{1,2})[-.\/](\d{1,2})[-.\/](\d{2,4})$/);
+  if (!m || +m[2] < 1 || +m[2] > 12 || +m[1] < 1 || +m[1] > 31) return '';
+  return (toBE_(m[3]) - 543) + '-' + pad2_(+m[2]) + '-' + pad2_(+m[1]);
+}
+/** อ่านแผ่นรายวัน (ตารางค่า 2 มิติ) → { rows, warn } */
+function ktbParseTab_(A) {
+  const rows = []; let bt = '', bank = 'ธนาคารกรุงไทย', total = null;
+  for (let i = 0; i < A.length; i++) {
+    const r = A[i] || [], a = ktbClean_(r[0]), b = ktbClean_(r[1]), c = ktbClean_(r[2]), t = b || a;
+    if (/^รวม/.test(a)) { total = round2_(num_(r[3])); break; }
+    if (/^\d+(\.0)?$/.test(a) && num_(a) < 1000) {
+      const amount = round2_(num_(r[3]));
+      if (!(amount > 0)) continue;
+      const p = b.split(/\s*[-–]\s*/), cat = p.length > 1 ? ktbCat_(p[0]) : '';
+      rows.push({ bank: bank, budgetType: bt, expenseCat: cat, customName: cat ? b.slice(b.search(/[-–]/) + 1).trim() : b, name: c, amount: amount, ref: /^\d{8,}(\.0)?$/.test(String(r[4] == null ? '' : r[4]).trim()) ? String(r[4]).trim().replace(/\.0$/, '') : '' });
+      continue;
+    }
+    if (/เงินนอกงบประมาณ/.test(t)) bt = 'off'; else if (/รายได้แผ่นดิน/.test(t)) bt = 'rev'; else if (/^เงินงบประมาณ/.test(t)) bt = 'bud';
+    if (/บัญชีปลายทาง/.test(t)) bank = /ต่างธนาคาร/.test(t) ? 'ต่างธนาคาร' : 'ธนาคารกรุงไทย';
+  }
+  const sum = offSum_(rows, 'amount');
+  return { rows: rows, warn: total === null ? 'ไม่พบบรรทัดรวม' : same_(sum, total) ? '' : 'ผลรวม ' + money_(sum) + ' ไม่เท่าบรรทัดรวม ' + money_(total) };
+}
+/** ไฟล์ทั้งหมดในโฟลเดอร์ [{file, ym}] — ym จากชื่อโฟลเดอร์ย่อย เช่น 'ธันวาคม 2569' */
+function ktbFolderFiles_(id) {
+  let root; try { root = DriveApp.getFolderById(id); root.getName(); } catch (e) { throw new Error('เปิดโฟลเดอร์ไม่ได้ เจ้าของต้องแชร์ให้บัญชีของระบบ'); }
+  const out = [], take = (fd, ym) => { const it = fd.getFiles(); while (it.hasNext()) { const f = it.next(); if (/spreadsheet/.test(f.getMimeType())) out.push({ f: f, ym: ym }); } };
+  take(root, '');
+  const it = root.getFolders();
+  while (it.hasNext()) { const fd = it.next(), n = fd.getName().replace(/\s+/g, ' '), m = TH_MONTHS.findIndex(x => n.indexOf(x) >= 0), y = (n.match(/25\d\d/) || [])[0]; take(fd, m >= 0 && y ? (+y - 543) + '-' + pad2_(m + 1) : ''); }
+  return out;
+}
+function ktbReadFile_(f) {
+  if (f.getMimeType() !== 'application/vnd.google-apps.spreadsheet') return xlsxSheets_(f.getBlob());
+  const o = {}; SpreadsheetApp.openById(f.getId()).getSheets().forEach(sh => { if (ktbTabDate_(sh.getName())) o[sh.getName()] = sh.getRange(1, 1, Math.min(sh.getMaxRows(), 200), 5).getValues(); });
+  return o;
+}
+function ktbSyncFolder_(id) {
+  const P = PropertiesService.getScriptProperties(), files = ktbFolderFiles_(id), folderYm = {}, day = {}, bad = [], seen = [];
+  files.forEach(x => { if (x.ym) folderYm[x.ym] = 1; });
+  files.forEach(x => {
+    const key = 'SYNC_K_' + x.f.getId(), v = String(x.f.getLastUpdated().getTime());
+    if (P.getProperty(key) === v) return;
+    try {
+      const T = ktbReadFile_(x.f);
+      Object.keys(T).forEach(n => {
+        const d = ktbTabDate_(n); if (!d) return;
+        if (x.ym && d.slice(0, 7) !== x.ym && folderYm[d.slice(0, 7)]) return;      // แผ่นซ้ำกับไฟล์ของเดือนนั้นเอง
+        const t = ktbParseTab_(T[n]);
+        if (t.warn) { bad.push(ktbThDate_(d) + ': ' + t.warn + ' ยังไม่นำเข้า'); return; }
+        day[d] = t.rows;
+      });
+      seen.push([key, v]);
+    } catch (e) { bad.push(x.f.getName() + ' ' + x.ym + ': ' + e.message); }
+  });
+  const dates = Object.keys(day).sort();
+  if (!dates.length) { if (!bad.length) seen.forEach(s => P.setProperty(s[0], s[1])); return { msg: 'ไม่มีการเปลี่ยนแปลง', warn: bad.join('\n') }; }
+  const r = withLock_(() => ktbApplyDays_(day, dates));
+  if (!bad.length) seen.forEach(s => P.setProperty(s[0], s[1]));
+  const w = r.touched.length ? ktbSyncLog_(r.touched) : '';
+  if (w) bad.push(w);
+  return { msg: r.added || r.updated || r.removed ? 'เพิ่ม ' + r.added + ' ปรับ ' + r.updated + ' เอาออก ' + r.removed : 'ไม่มีการเปลี่ยนแปลง', warn: bad.concat(r.warn).join('\n') };
+}
+function ktbApplyDays_(day, dates) {
+  ktbEnsureCol_('KTB_Items', 'budgetType'); ktbEnsureCol_('KTB_Items', 'src');
+  const u = currentUser_(), now = new Date(), batches = readObjects_('KTB_Batches'), items = readObjects_('KTB_Items'), bOf = {}, warn = [], touched = [];
+  batches.forEach(b => { bOf[b.id] = b; });
+  const usedKtb = {}; readObjects_('Expenses_Finance').forEach(e => { if (e.ktbItemId) usedKtb[e.ktbItemId] = 1; }); readObjects_('Doc_Requests').forEach(d => { if (d.ktbItemId) usedKtb[d.ktbItemId] = 1; });
+  const addB = [], addI = [], gone = {}; let updated = 0;
+  const nm = v => ktbClean_(v).replace(/^(นางสาว|นาง|นาย|ครู|น\.ส\.)/, '').replace(/\s/g, '');
+  dates.forEach(d => {
+    const fy = fyOf_(d), left = items.filter(it => bOf[it.batchId] && bOf[it.batchId].date === d), rows = day[d], hit = rows.map(() => null);
+    const pass = test => rows.forEach((r, i) => { if (hit[i]) return; const k = left.findIndex(it => test(it, r)); if (k >= 0) hit[i] = left.splice(k, 1)[0]; });
+    pass((it, r) => same_(num_(it.amount), r.amount) && nm(it.name) === nm(r.name) && ktbClean_(it.customName) === r.customName);
+    pass((it, r) => same_(num_(it.amount), r.amount) && nm(it.name) === nm(r.name));
+    pass((it, r) => same_(num_(it.amount), r.amount));
+    let ch = false;
+    rows.forEach((r, i) => {
+      const old = hit[i], note = r.ref ? 'เลขที่รายการ KTB ' + r.ref : '';
+      const batch = () => { const all = batches.concat(addB); let b = all.find(x => Number(x.fy) === fy && x.date === d && x.bankAccount === r.bank && String(x.fundSource) === ''); if (!b) { b = { id: newId_('KB'), fy: fy, date: d, bankAccount: r.bank, fundSource: '', createdBy: u.email, createdAt: now }; addB.push(b); bOf[b.id] = b; } return b.id; };
+      if (old) {
+        const f = {};
+        if (num_(old.no) !== i + 1) f.no = i + 1;
+        if (note && !String(old.note || '').trim()) f.note = note;
+        if (old.src === 'file') {
+          ['budgetType', 'expenseCat', 'customName', 'name'].forEach(k => { if (String(old[k] || '') !== r[k]) f[k] = r[k]; });
+          if (bOf[old.batchId].bankAccount !== r.bank) f.batchId = batch();
+          if (f.expenseCat !== undefined) { const L = r.expenseCat === KTB_LOAN_CAT; Object.assign(f, { loanFlag: L, loanDueDate: L ? addDays_(d, 30) : '', loanStatus: L ? 'รอส่งใช้เงินยืม' : '' }); }
+        }
+        if (Object.keys(f).length) { updateObject_('KTB_Items', old.id, f); updated++; ch = true; }
+        return;
+      }
+      const L = r.expenseCat === KTB_LOAN_CAT;
+      addI.push({ id: newId_('KI'), batchId: batch(), no: i + 1, expenseCat: r.expenseCat, activityId: '', itemId: '', name: r.name, isGroup: false, groupCount: 0, groupNames: '', amount: r.amount,
+        loanFlag: L, loanDueDate: L ? addDays_(d, 30) : '', loanStatus: L ? 'รอส่งใช้เงินยืม' : '', note: note, createdBy: u.email, createdAt: now, customName: r.customName, budgetType: r.budgetType, src: 'file' });
+      ch = true;
+    });
+    left.forEach(it => {
+      if (it.src === 'file' && !usedKtb[it.id]) { gone[it.id] = 1; ch = true; }
+      else warn.push(ktbThDate_(d) + ': ' + (ktbClean_(it.name) || ktbClean_(it.customName)) + ' ' + money_(num_(it.amount)) + ' มีในระบบแต่ไม่มีในไฟล์');
+    });
+    if (ch) touched.push(d);
+  });
+  const removed = Object.keys(gone).length;
+  if (removed) deleteWhere_('KTB_Items', o => !!gone[String(o.id)]);
+  appendObjects_('KTB_Batches', addB); appendObjects_('KTB_Items', addI);
+  if (addI.length || updated || removed) audit_('sync', 'KTB_Items', '', { added: addI.length, updated: updated, removed: removed, days: touched.length });
+  return { added: addI.length, updated: updated, removed: removed, touched: touched, warn: warn };
 }

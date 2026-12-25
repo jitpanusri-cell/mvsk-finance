@@ -788,17 +788,20 @@ function nightlyBackup(e) {
 
 /* ================================================================
  * 5) ซิงก์ไฟล์ที่ผูกไว้ (ทุกชั่วโมง): หนังสือจัดสรร / ทะเบียนคุม / สมุดเงินฝากธนาคาร
+ *    / แจ้งโอนเงิน KTB (โฟลเดอร์ ดู Ktb)
  *    ชีตเว็บไซต์และทะเบียนหนังสือเข้า อ่านเขียนตรงอยู่แล้ว ไม่ต้องซิงก์
  * ================================================================ */
 const BANKBOOK_FILE_DEFAULT = '1ogMXXMQv6p132xcoQCY2X5ZQPB7prktN';
 function syncHash_(t) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, String(t), Utilities.Charset.UTF_8)); }
 function syncFileId_(v) { v = String(v || '').trim(); return (v.match(/\/d\/([\w-]{20,})/) || [])[1] || v; }
+function syncFolderId_(v) { v = String(v || '').trim(); return (v.match(/\/folders\/([\w-]{20,})/) || [])[1] || v; }
 function syncJobs_() {
   const s = getSettingsMap_(), fy = fyOf_(todayIso_());
   return [
     { k: 'alloc', name: 'หนังสือจัดสรร', id: syncFileId_(s.legacySpreadsheetId) || ALLOC_FILE_DEFAULT, run: syncAlloc_ },
     { k: 'ledger', name: 'ทะเบียนคุมเงินงบประมาณ ' + fy, id: ledgerExtId_(fy), run: () => ledgerSyncFile_(fy) },
-    { k: 'bank', name: 'ทะเบียนคุมสมุดเงินฝากธนาคาร', id: syncFileId_(s.bankBookFileId) || BANKBOOK_FILE_DEFAULT, run: syncBank_ }
+    { k: 'bank', name: 'ทะเบียนคุมสมุดเงินฝากธนาคาร', id: syncFileId_(s.bankBookFileId) || BANKBOOK_FILE_DEFAULT, run: syncBank_ },
+    { k: 'ktb', name: 'แจ้งโอนเงิน KTB รายวัน (โฟลเดอร์)', id: syncFolderId_(s.ktbFolderId) || KTB_FOLDER_DEFAULT, run: ktbSyncFolder_ }
   ];
 }
 function syncAlloc_(id) {
@@ -855,13 +858,14 @@ function hourlySync(e) {
 function saveSyncLinks(o) {
   requireWrite_('settings');
   o = o || {};
-  const a = syncFileId_(o.alloc), l = syncFileId_(o.ledger), b = syncFileId_(o.bank);
-  [a, l, b].forEach(x => { if (x && !/^[\w-]{20,}$/.test(x)) throw new Error('ลิงก์ไฟล์ไม่ถูกต้อง'); });
+  const a = syncFileId_(o.alloc), l = syncFileId_(o.ledger), b = syncFileId_(o.bank), k = syncFolderId_(o.ktb);
+  [a, l, b, k].forEach(x => { if (x && !/^[\w-]{20,}$/.test(x)) throw new Error('ลิงก์ไฟล์ไม่ถูกต้อง'); });
   if (l && l !== ledgerExtId_(fyOf_(todayIso_()))) setLedgerExt(fyOf_(todayIso_()), l);
   withLock_(() => {
     if (a) offSetSetting_('legacySpreadsheetId', 'ไฟล์หนังสือจัดสรร', a);
+    if (k) offSetSetting_('ktbFolderId', 'โฟลเดอร์แจ้งโอนเงิน KTB รายวัน', k);
     if (b) offSetSetting_('bankBookFileId', 'ไฟล์ทะเบียนคุมสมุดเงินฝากธนาคาร', b);
-    audit_('update', 'Settings', 'ไฟล์ที่ซิงก์', { alloc: a, ledger: l, bank: b });
+    audit_('update', 'Settings', 'ไฟล์ที่ซิงก์', { alloc: a, ledger: l, bank: b, ktb: k });
   });
   return true;
 }

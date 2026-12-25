@@ -39,7 +39,7 @@ function world() {
   const sheets = {}, props = {}, cache = {}, lock = { held: false, log: [] };
   const ss = { getSheetByName: n => sheets[n] || null, insertSheet: n => sheets[n] = new Sheet(n) };
   const fmt = (d, tz, f) => { const x = new Date(+d + (tz === 'UTC' ? 0 : 7 * 36e5)).toISOString(); return f.includes('HH') ? x.slice(0, 19) + (f.includes('Z') ? 'Z' : '') : f === 'yyyy' ? x.slice(0, 4) : f === 'MM-dd' ? x.slice(5, 10) : f === 'M' ? String(+x.slice(5, 7)) : x.slice(0, 10); };
-  const W = { files: {}, ext: {}, Sheet, sheets, cache, lock, me: 'admin@x.com', owner: 'admin@x.com' };
+  const W = { files: {}, folders: {}, ext: {}, Sheet, sheets, cache, lock, me: 'admin@x.com', owner: 'admin@x.com' };
   const g = { console, Date, JSON, Math,
     SpreadsheetApp: { getActiveSpreadsheet: () => ss, openById: id => W.ext[id], flush() {} },
     PropertiesService: { getScriptProperties: () => ({ deleteProperty: k => delete props[k], getProperty: k => props[k] || null, setProperty: (k, v) => props[k] = v }) },
@@ -49,7 +49,7 @@ function world() {
     Utilities: { DigestAlgorithm: {}, Charset: {}, computeDigest: (a, t) => require('crypto').createHash('md5').update(t).digest(), base64Encode: b => Buffer.from(b).toString('base64'),
       unzip: b => require('child_process').execFileSync('unzip', ['-Z1', b.file]).toString().trim().split('\n').map(n => ({ getName: () => n, getDataAsString: () => require('child_process').execFileSync('unzip', ['-p', b.file, n], { maxBuffer: 1e8 }).toString() })),
       formatDate: fmt, getUuid: () => require('crypto').randomUUID() },
-    Logger: { log() {} }, HtmlService: {}, DriveApp: { getFileById: id => W.files[id] }, ScriptApp: { getProjectTriggers: () => [] }, UrlFetchApp: {}
+    Logger: { log() {} }, HtmlService: {}, DriveApp: { getFileById: id => W.files[id], getFolderById: id => W.folders[id] || (() => { throw new Error('x'); })() }, ScriptApp: { getProjectTriggers: () => [] }, UrlFetchApp: {}
   };
   const src = FILES.map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
   /* แต่ละ run = google.script.run 1 ครั้ง (ตัวแปรระดับไฟล์เริ่มใหม่) */

@@ -12,7 +12,7 @@
  *******************************************************************/
 
 const APP_VERSION = '3.2.0';
-const SCHEMA_VERSION = '19';
+const SCHEMA_VERSION = '20';
 
 /* ---------- รายการเงิน 5 รายการ (ค่าเริ่มต้น — แก้ไขได้ในชีต FundTypes) ---------- */
 const DEFAULT_FUNDS = [
@@ -54,7 +54,7 @@ const SCHEMA = {
   Balance25_Manual: ['id', 'fy', 'itemId', 'value', 'updatedAt', 'updatedBy'],
   KTB_Batches:      ['id', 'fy', 'date', 'bankAccount', 'fundSource', 'createdBy', 'createdAt'],
   KTB_Items:        ['id', 'batchId', 'no', 'expenseCat', 'activityId', 'itemId', 'name', 'isGroup', 'groupCount',
-                     'groupNames', 'amount', 'loanFlag', 'loanDueDate', 'loanStatus', 'note', 'createdBy', 'createdAt', 'customName', 'budgetType', 'postSkip'],
+                     'groupNames', 'amount', 'loanFlag', 'loanDueDate', 'loanStatus', 'note', 'createdBy', 'createdAt', 'customName', 'budgetType', 'postSkip', 'src'],
   Doc_Requests:     ['id', 'fy', 'kind', 'teacherName', 'teacherPos', 'teacherDept', 'activityId', 'activityName',
                      'purpose', 'province', 'dateFrom', 'dateTo', 'people', 'perdiemRate', 'perdiemDays', 'lodgeRate', 'lodgeDays',
                      'transportRoutes', 'transportAmount', 'otherDesc', 'otherAmount', 'total', 'loanContractNo', 'loanDate',
