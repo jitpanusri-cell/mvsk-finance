@@ -287,7 +287,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderShell();
     renderGFy();
     renderTermSeg();
-    await loadDashboard();
+    const pg = S.boot.user.pages || [];
+    if (pg.includes('dashboard')) await loadDashboard();
+    else if (pg.length) go(pg.includes('docs') ? 'docs' : pg[0]);   /* ครูไม่มีสิทธิ์แดชบอร์ด → เปิดเมนูแรกที่ใช้ได้ */
     swrPrune();
     setTimeout(swrPrefetch, 800);
   } catch (e) { fail(e); }
@@ -4649,6 +4651,8 @@ function dcToggleHelp(force) {
 function dcDueInfo(r) {
   if (!dcIsLoan(r)) return null;
   if (r.status === 'closed') return { cls: 'closed', txt: 'ล้างหนี้แล้ว' };
+  if (r.pending > 0.004) return { cls: 'wait', txt: 'รอการเงินรับรอง' };
+  if (r.id && r.status === 'draft' && !(r.loanDueDate && r.loanDueDate < S.boot.today)) return { cls: 'wait', txt: 'รอโอนเงิน' };
   if (!r.loanDueDate) return { cls: 'due', txt: 'ค้างส่งคืน' };
   const d = Math.round((new Date(r.loanDueDate) - new Date(S.boot.today)) / 86400000);
   return d < 0 ? { cls: 'overdue', txt: 'เกินกำหนด ' + (-d) + ' วัน' } : { cls: 'due', txt: 'ค้างส่งคืน · ' + (d ? 'เหลือ ' + d + ' วัน' : 'ครบกำหนดวันนี้') };
@@ -4659,7 +4663,8 @@ function renderDocs() {
   const D = DC.data, L = D.list || [];
   $('dcOrg').textContent = 'งานการเงินและบัญชี' + (D.school && D.school.name ? ' · ' + D.school.name : '');
   const isOpen = r => dcIsLoan(r) && r.status !== 'closed', isClosed = r => dcIsLoan(r) && r.status === 'closed', isAdv = r => !dcIsLoan(r);
-  const FL = { all: ['ทั้งหมด', () => true], open: ['ค้างส่งคืน', isOpen], closed: ['ล้างหนี้แล้ว', isClosed], adv: ['เบิก', isAdv] };
+  const canFin = D.canEdit && D.seeAll !== false, isPay = r => (r.status || 'draft') === 'draft', isChk = r => dcIsLoan(r) && r.pending > 0.004;
+  const FL = { all: ['ทั้งหมด', () => true], pay: ['รอโอน', isPay], check: ['รอรับรอง', isChk], open: ['ค้างส่งคืน', r => isOpen(r) && !isPay(r)], closed: ['ล้างหนี้แล้ว', isClosed], adv: ['เบิก', isAdv] };
   if (!FL[DC.filter]) DC.filter = 'all';
   $('dcFilter').innerHTML = Object.keys(FL).map(k => `<button type="button" role="tab" data-f="${k}" class="${k === DC.filter ? 'on' : ''}" aria-selected="${k === DC.filter}">${FL[k][0]} <span class="dc2-cnt">${L.filter(FL[k][1]).length}</span></button>`).join('');
   $('dcFilter').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { DC.filter = b.dataset.f; renderDocs(); });
@@ -4685,11 +4690,14 @@ function renderDocs() {
     ${rows.map(r => `<tr>
       <td><div class="nm">${esc(r.purpose) || '<span class="muted">(ไม่ระบุเรื่อง)</span>'}</div><div class="act-sub">${esc(r.teacherName)}${r.loanContractNo ? ' · สัญญาเลขที่ ' + esc(r.loanContractNo) : ''}</div></td>
       <td><span class="dc2-type ${typeCls(r)}">${typeOf(r)}</span></td>
-      <td class="num">${money(r.total)}${isOpen(r) && r.returned ? `<div class="act-sub">คงค้าง ${money(r.remain)}</div>` : ''}</td>
+      <td class="num">${money(r.total)}${isOpen(r) && r.outstanding < r.total - 0.004 ? `<div class="act-sub">คงค้าง ${money(r.outstanding)}</div>` : ''}</td>
       <td style="white-space:nowrap">${dateOf(r)}</td>
-      <td>${stOf(r)}</td>
+      <td>${stOf(r)}${r.returnNote ? `<div class="act-sub dcf-note">ส่งกลับแก้: ${esc(r.returnNote)}</div>` : ''}</td>
       <td class="text-end" style="white-space:nowrap">
-        ${D.canEdit && isOpen(r) ? `<button type="button" class="btnx pri sm green" data-return="${r.id}">${ic('check', 'sm')}ส่งคืน</button>` : ''}
+        ${canFin && isPay(r) ? `<button type="button" class="btnx pri sm" data-pay="${r.id}">${ic('receipt', 'sm')}โอนเงินแล้ว</button>` : ''}
+        ${canFin && isChk(r) ? `<button type="button" class="btnx pri sm green" data-chk="${r.id}">${ic('check', 'sm')}ตรวจรับคืน</button>` : ''}
+        ${canFin && r.status === 'transferred' && !r.returned ? ib('pay', r.id, 'receipt', 'แก้วันที่โอน / ยกเลิกการโอน') : ''}
+        ${D.canEdit && isOpen(r) && r.remain > 0.004 && !(canFin && (isPay(r) || isChk(r))) ? `<button type="button" class="btnx pri sm green" data-return="${r.id}">${ic('check', 'sm')}ส่งคืน</button>` : ''}
         ${D.canEdit && isClosed(r) ? ib('return', r.id, 'check', 'แก้ไขการส่งคืน') : ''}
         ${ib('edit', r.id, 'edit', D.canEdit ? 'แก้ไข' : 'เปิดดู')}
         ${ib('print', r.id, 'print', 'พิมพ์เอกสาร')}
@@ -4697,6 +4705,65 @@ function renderDocs() {
   $('dcList').querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openDcModal(b.dataset.edit));
   $('dcList').querySelectorAll('[data-print]').forEach(b => b.onclick = () => openDcPrintModal(b.dataset.print));
   $('dcList').querySelectorAll('[data-return]').forEach(b => b.onclick = () => openDrModal(b.dataset.return));
+  $('dcList').querySelectorAll('[data-pay]').forEach(b => b.onclick = () => dcfPay(b.dataset.pay));
+  $('dcList').querySelectorAll('[data-chk]').forEach(b => b.onclick = () => dcfCheck(b.dataset.chk));
+}
+
+/* ---------- การเงิน: บันทึกโอนเงิน / ตรวจรับการส่งใช้ ---------- */
+const dcName = s => String(s || '').replace(/\s+/g, ' ').trim();
+const dcOtherLoans = (name, id) => dcName(name) ? ((DC.data && DC.data.list) || []).filter(x => dcIsLoan(x) && (x.status === 'transferred' || (x.status !== 'closed' && x.loanDueDate && x.loanDueDate < S.boot.today)) && x.id !== id && dcName(x.teacherName) === dcName(name)) : [];
+const dcOtherHtml = L => `<div class="dcf-warn"><b>${ic('warn', 'sm')}ผู้ยืมยังมีสัญญาค้าง ${L.length} สัญญา</b><ul>${L.map(x => `<li>${esc(x.purpose)} · ${money(x.outstanding)} บาท${x.loanDueDate ? ' · ครบกำหนด ' + thDate(x.loanDueDate, true) : ''}</li>`).join('')}</ul></div>`;
+function dcfOpen(title, body, foot) {
+  if (!$('dcFlowModal')) {
+    const el = document.createElement('div');
+    el.innerHTML = `<div class="modal fade" id="dcFlowModal" tabindex="-1" aria-hidden="true" aria-labelledby="dcfTitle"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content" style="border-radius:16px"><div class="modal-header border-0 pb-0"><h3 class="modal-title" style="font-size:18px" id="dcfTitle"></h3>
+      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button></div><div class="modal-body" id="dcfBody"></div><div class="modal-footer border-0 pt-0" id="dcfFoot"></div></div></div></div>`;
+    document.body.appendChild(el.firstElementChild);
+  }
+  $('dcfTitle').textContent = title; $('dcfBody').innerHTML = body; $('dcfFoot').innerHTML = foot;
+  modal('dcFlowModal').show();
+}
+async function dcfRun(btn, fn, args, msg) {
+  const all = $('dcfFoot').querySelectorAll('button'); all.forEach(b => b.disabled = true);
+  try { const res = await api(fn, ...args); modal('dcFlowModal').hide(); toast(typeof msg === 'function' ? msg(res) : msg); await loadDocs(); }
+  catch (e) { fail(e); all.forEach(b => b.disabled = false); }
+}
+const dcfHead = r => `<div class="dcf-head"><b>${esc(r.purpose)}</b><span>${esc(r.teacherName)}${r.loanContractNo ? ' · สัญญาเลขที่ ' + esc(r.loanContractNo) : ''} · ${money(r.total)} บาท</span></div>`;
+function dcfPay(id) {
+  const r = DC.data.list.find(x => x.id === id); if (!r) return;
+  const loan = dcIsLoan(r), edit = r.status === 'transferred', other = loan && !edit ? dcOtherLoans(r.teacherName, r.id) : [];
+  dcfOpen(edit ? 'แก้วันที่โอนเงิน' : 'บันทึกว่าโอนเงินแล้ว', dcfHead(r) + (other.length ? dcOtherHtml(other) : '') +
+    `<div class="row g-3"><div class="col-sm-6"><label class="flabel" for="dcfDate">วันที่โอนเงิน</label><input class="inp" type="date" id="dcfDate" max="${S.boot.today}" value="${r.payDate || S.boot.today}"></div>
+    ${loan ? `<div class="col-sm-6"><label class="flabel" for="dcfDue">ครบกำหนดส่งคืน</label><input class="inp" type="date" id="dcfDue"><div class="small-x muted mt-1">${dcIsTravel(r) ? '15 วันหลังกลับจากไปราชการ' : '30 วันหลังรับเงิน'} แก้ได้</div></div>` : ''}
+    ${other.length ? '<div class="col-12"><label class="flabel" for="dcfReason">เหตุผลที่ให้ยืมทั้งที่มีหนี้ค้าง</label><input class="inp" id="dcfReason"></div>' : ''}</div>`,
+    (edit ? '<button type="button" class="btnx sec" id="dcfUndo">ยกเลิกการโอน</button>' : '') + '<button type="button" class="btnx pri" id="dcfOk">บันทึก</button>');
+  let touched = false;
+  const calc = () => { if (loan && !touched) $('dcfDue').value = dcDueOf(r.kind, $('dcfDate').value, r.dateTo); };
+  if (loan) { if (r.loanDueDate) { $('dcfDue').value = r.loanDueDate; touched = true; } else calc(); $('dcfDue').oninput = () => { touched = !!$('dcfDue').value; }; }
+  $('dcfDate').onchange = calc;
+  $('dcfOk').onclick = e => {
+    const reason = other.length ? $('dcfReason').value.trim() : '';
+    if (other.length && !reason) { $('dcfReason').focus(); fail(new Error('กรุณาระบุเหตุผลที่ให้ยืมเพิ่ม')); return; }
+    dcfRun(e.target, 'markDocTransferred', [{ id: r.id, payDate: $('dcfDate').value, dueDate: loan ? $('dcfDue').value : '', reason: reason }], x => 'บันทึกโอนเงินแล้ว' + (x && x.dueDate ? ' · ครบกำหนด ' + thDate(x.dueDate, true) : ''));
+  };
+  if (edit) $('dcfUndo').onclick = e => { if (confirm('ยกเลิกการโอนเงินรายการนี้?')) dcfRun(e.target, 'undoDocTransferred', [r.id], 'ยกเลิกการโอนแล้ว'); };
+}
+function dcfCheck(id) {
+  const r = DC.data.list.find(x => x.id === id); if (!r) return;
+  const P = r.returns.filter(t => t.pending), after = Math.round((r.outstanding - r.pending) * 100) / 100, late = r.loanDueDate && P.some(t => t.date > r.loanDueDate);
+  dcfOpen('ตรวจรับการส่งคืนเงินยืม', dcfHead(r) +
+    `<table class="tbl mb-3"><thead><tr><th>วันที่</th><th>รายการ</th><th class="num">จำนวนเงิน</th></tr></thead><tbody>
+    ${P.map(t => `<tr><td style="white-space:nowrap">${thDate(t.date, true)}</td><td>${t.kind === 'cash' ? 'เงินสดคืน' : esc(t.note || 'ใบสำคัญ')}</td><td class="num">${money(t.amount)}</td></tr>`).join('')}
+    <tr class="tot"><td colspan="2">รวมที่ยื่น</td><td class="num">${money(r.pending)}</td></tr></tbody></table>
+    ${late ? `<div class="dcf-warn"><b>${ic('warn', 'sm')}ส่งคืนหลังกำหนด ${thDate(r.loanDueDate, true)}</b></div>` : ''}
+    <p class="mb-3">${after <= 0.004 ? 'รับรองแล้ว <b>ปิดหนี้ครบยอด</b>' : 'รับรองแล้วยังค้างอีก <b>' + money(after) + ' บาท</b>'}</p>
+    ${r.isSelf ? '<div class="dcf-warn"><b>เป็นสัญญาของคุณเอง ต้องให้เจ้าหน้าที่คนอื่นรับรอง</b></div>' : `<label class="flabel" for="dcfNo">ใบรับเลขที่</label><input class="inp mb-3" id="dcfNo" value="${esc((P.find(t => t.receiptNo) || {}).receiptNo || '')}">
+    <label class="flabel" for="dcfWhy">เหตุผล (กรณีส่งกลับให้แก้)</label><input class="inp" id="dcfWhy" placeholder="เช่น ขาดใบเสร็จค่าอาหาร">`}`,
+    r.isSelf ? '' : `<button type="button" class="btnx sec" id="dcfNoBtn">ส่งกลับให้แก้</button><button type="button" class="btnx pri green" id="dcfOk">รับรอง</button>`);
+  if (r.isSelf) return;
+  $('dcfOk').onclick = e => dcfRun(e.target, 'confirmLoanReturn', [r.id, $('dcfNo').value.trim()], x => x && x.closed ? 'รับรองแล้ว ปิดหนี้เรียบร้อย' : 'รับรองแล้ว ยังมียอดค้าง');
+  $('dcfNoBtn').onclick = e => { const w = $('dcfWhy').value.trim(); if (!w) { $('dcfWhy').focus(); fail(new Error('กรุณาระบุเหตุผลที่ส่งกลับ')); return; } dcfRun(e.target, 'rejectLoanReturn', [r.id, w], 'ส่งกลับให้แก้แล้ว'); };
 }
 
 /* เลือกประเภท (การ์ดตัวเลือก) + แสดง/ซ่อนช่องตามประเภท: ยืม → ช่องสัญญา, เดินทาง → เบี้ยเลี้ยง/ที่พัก/พาหนะ/วันเวลาเดินทาง */
@@ -4720,12 +4787,12 @@ function dcApplyKind() {
   const s2 = document.querySelector('#dcModal .dc2-steps li:nth-child(2)');
   if (s2) s2.lastChild.textContent = loan ? 'ดูสัญญา แล้วพิมพ์' : 'ดูบันทึกข้อความ แล้วพิมพ์';
   $('dcSideTotalLbl').textContent = loan ? 'ยอดยืมทั้งสิ้น' : 'ยอดขอเบิก';
-  const can = DC.data && DC.data.canEdit;
+  const can = DC.data && DC.data.canEdit && !DC.locked;
   $('btnDcSave').style.display = can ? '' : 'none';
   $('btnDcSave').innerHTML = ic('check', 'sm') + '<span>' + (loan ? 'บันทึกสัญญา' : 'บันทึกการขอเบิก') + '</span>';
   $('btnDcPrintNow').innerHTML = ic('print', 'sm') + '<span>' + (can ? 'บันทึกและพิมพ์' : 'พิมพ์') + (loan ? 'สัญญา' : '') + '</span>';
   $('btnDcChecklist').innerHTML = ic('docs', 'sm') + '<span>เอกสารที่ต้องแนบ</span>';
-  $('dcSaveHint').textContent = can ? '' : 'ไม่มีสิทธิ์บันทึก — ดูและพิมพ์ได้อย่างเดียว';
+  $('dcSaveHint').textContent = can ? '' : DC.locked ? 'โอนเงินแล้ว ดูและพิมพ์ได้อย่างเดียว หากต้องแก้ไข แจ้งการเงิน' : 'ไม่มีสิทธิ์บันทึก — ดูและพิมพ์ได้อย่างเดียว';
   const att = $('dcAttach'); if (att) att.remove();
 }
 function dcAutoDue() {
@@ -4750,8 +4817,9 @@ function dcRecalc() {
 function dcRenderSide() {
   const o = dcCollect(), loan = dcIsLoanKind(o.kind), travel = dcIsTravelKind(o.kind);
   const kv = (k, v) => `<div class="dc2-kv-r"><span>${k}</span><b>${v}</b></div>`;
+  const debt = loan ? dcOtherLoans(o.teacherName, o.id) : [];
   $('dcSideDue').innerHTML = loan
-    ? kv('ส่งคืนภายใน', o.loanDueDate ? thDate(o.loanDueDate, true) : (travel ? '15 วันหลังกลับ' : '30 วันหลังรับเงิน')) +
+    ? (debt.length ? dcOtherHtml(debt) : '') + kv('ส่งคืนภายใน', o.loanDueDate ? thDate(o.loanDueDate, true) : (travel ? '15 วันหลังกลับ' : '30 วันหลังรับเงิน')) +
       ((!o.loanContractNo || !o.loanDueDate) ? kv('เลขที่ / วันครบกำหนด', '<span class="muted">การเงินกรอก</span>') : '')
     : `<div class="dc2-after"><div class="small-x muted">หลังยื่นเอกสาร</div><ol><li>การเงินตรวจหลักฐาน</li><li>ผู้อำนวยการอนุมัติ</li><li>โอนเงินเข้าบัญชีผู้ขอเบิก</li></ol></div>`;
   const miss = [];
@@ -4795,6 +4863,7 @@ function openDcModal(id, presetKind) {
     : (loan ? 'สร้างสัญญายืมเงิน' : 'ขอเบิกเงิน (สำรองจ่ายไปก่อน)');
   $('fDcId').value = r ? r.id : '';
   $('fDcKind').value = kind;
+  DC.locked = !!(r && D.seeAll === false && r.status !== 'draft');
   dcFillLists();
   /* ครู: เติมชื่อตัวเองให้ (รายการใหม่) */
   $('fDcTeacher').value = r ? r.teacherName : (D.seeAll === false && D.myName ? D.myName : '');
@@ -4889,7 +4958,7 @@ function dcValidate(o) {
 async function dcSaveQuiet(btn) {
   const o = dcCollect();
   if (!dcValidate(o)) return null;
-  if (!DC.data.canEdit) return dcLocalRecord(o);
+  if (!DC.data.canEdit || DC.locked) return dcLocalRecord(o);
   if (btn) btn.disabled = true;
   try {
     const id = await api('saveDocRequest', o);
@@ -4905,7 +4974,7 @@ async function saveDcModal(andPrint) {
   const btn = andPrint ? $('btnDcPrintNow') : $('btnDcSave');
   const rec = await dcSaveQuiet(btn); if (!rec) return;
   const main = DC_DOCSET[rec.kind][0][0];
-  if (DC.data.canEdit) toast('บันทึกแล้ว — แก้ไขหรือพิมพ์ซ้ำได้จาก "รายการของฉัน"');
+  if (DC.data.canEdit && !DC.locked) toast('บันทึกแล้ว — แก้ไขหรือพิมพ์ซ้ำได้จาก "รายการของฉัน"');
   modal('dcModal').hide();
   if (andPrint) setTimeout(() => mvPrint(main, rec), 350);
 }
@@ -4917,7 +4986,7 @@ async function deleteDcModal() {
 /* =================== ส่งคืนเงินยืม (ล้างหนี้) =================== */
 /* สัญญาค้างส่งคืน เรียงตามวันครบกำหนด (ใกล้สุดก่อน) */
 const dcOpenLoans = () => ((DC.data && DC.data.list) || []).filter(r => dcIsLoan(r) && r.status !== 'closed')
-  .sort((a, b) => String(a.loanDueDate || '9999').localeCompare(String(b.loanDueDate || '9999')));
+  .sort((a, b) => (a.remain <= 0.004) - (b.remain <= 0.004) || String(a.loanDueDate || '9999').localeCompare(String(b.loanDueDate || '9999')));
 /* การ์ด "ส่งคืนเงินยืม": มีสัญญาค้าง → เปิดสัญญาที่ใกล้ครบกำหนด (มีหลายสัญญาให้เลือก) / ไม่มี → สัญญาทำนอกระบบ */
 function openDcReturn() {
   const L = dcOpenLoans();
@@ -4945,9 +5014,9 @@ function openDrModal(reqId, showPick) {
   DC.drUI = dcItemsUI($('dcDrItemsUI'), [], () => dcDrSum());
   const canSave = DC.data.canEdit && !DC.drMan;
   $('btnDrSave').style.display = canSave ? '' : 'none';
-  $('btnDrSave').innerHTML = ic('check', 'sm') + '<span>บันทึกส่งคืน</span>';
+  $('btnDrSave').innerHTML = ic('check', 'sm') + '<span>' + (DC.data.seeAll === false ? 'ยื่นส่งคืน' : 'บันทึกส่งคืน') + '</span>';
   $('btnDrSavePrint').className = 'btnx w-100 ' + (canSave ? 'sec' : 'pri green');
-  $('btnDrSavePrint').innerHTML = ic('print', 'sm') + '<span>' + (canSave ? 'บันทึกและพิมพ์บันทึก' : 'พิมพ์บันทึกข้อความ') + '</span>';
+  $('btnDrSavePrint').innerHTML = ic('print', 'sm') + '<span>' + (canSave ? (DC.data.seeAll === false ? 'ยื่นและพิมพ์บันทึก' : 'บันทึกและพิมพ์บันทึก') : 'พิมพ์บันทึกข้อความ') + '</span>';
   dcStep('dcReturnModal', 1);
   if ($('printSaveBar')) $('printSaveBar').style.display = 'none';
   dcDrPick(!!showPick);
@@ -4989,7 +5058,7 @@ function dcDrRender(r) {
     const x = dcDueInfo(r);
     $('dcDrInfo').innerHTML = `<div class="dc2-contract-l"><span class="small-x muted">สัญญาที่ส่งคืน${r.loanContractNo ? ' · เลขที่ ' + esc(r.loanContractNo) : ''}</span>
       <b>${esc(r.purpose)} · ยืม ${money(r.total)} บาท</b>
-      <span>${esc(r.teacherName)}${r.loanDate ? ' · รับเงิน ' + thDate(r.loanDate, true) : ''}${r.loanDueDate ? ' · ส่งคืนภายใน ' + thDate(r.loanDueDate, true) : ''} ${x ? `<span class="dc-loan-pill ${x.cls}">${x.txt}</span>` : ''}</span></div>
+      <span>${esc(r.teacherName)}${r.loanDate ? ' · ยืมวันที่ ' + thDate(r.loanDate, true) : ''}${r.payDate ? ' · โอนเงิน ' + thDate(r.payDate, true) : ''}${r.loanDueDate ? ' · ส่งคืนภายใน ' + thDate(r.loanDueDate, true) : ''} ${x ? `<span class="dc-loan-pill ${x.cls}">${x.txt}</span>` : ''}</span></div>
     <div class="d-flex gap-2 flex-wrap">${btns}</div>`;
   }
   const c = $('dcDrInfo').querySelector('[data-chg]'); if (c) c.onclick = () => dcDrPick($('dcDrPick').hidden);
@@ -4999,7 +5068,7 @@ function dcDrRender(r) {
   $('dcDrHist').innerHTML = `<thead><tr><th>ครั้งที่</th><th>วันที่</th><th>รายการ</th><th>ใบรับเลขที่</th><th class="num">จำนวนเงิน</th><th class="num">คงค้าง</th><th></th></tr></thead><tbody>
     ${L.map(t => `<tr><td class="ct">${t.seq}</td><td>${thDate(t.date, true)}</td><td>${t.kind === 'cash' ? '<span class="st ok">เงินสด</span> ' : ''}${esc(t.note || (t.kind === 'cash' ? 'เงินสดเหลือจ่าย' : 'ใบสำคัญ'))}</td>
       <td>${esc(t.receiptNo)}</td><td class="num">${money(t.amount)}</td><td class="num">${money(t.remain)}</td>
-      <td class="text-end">${DC.data.canEdit && t.id ? `<button class="btnx sec icon sm" style="width:34px;min-height:34px" data-drdel="${t.id}" title="ลบรายการนี้ (แก้ไข)">${ic('trash', 'sm')}</button>` : ''}</td></tr>`).join('')}</tbody>`;
+      <td class="text-end">${t.pending ? '<span class="dc-loan-pill wait">รอรับรอง</span> ' : ''}${DC.data.canEdit && t.id && (t.pending || DC.data.seeAll !== false) ? `<button class="btnx sec icon sm" style="width:34px;min-height:34px" data-drdel="${t.id}" title="ลบรายการนี้ (แก้ไข)">${ic('trash', 'sm')}</button>` : ''}</td></tr>`).join('')}</tbody>`;
   $('dcDrHist').querySelectorAll('[data-drdel]').forEach(b => b.onclick = async () => {
     if (!confirm('ลบรายการส่งใช้นี้? (ยอดคงค้างจะคำนวณใหม่ ถ้าล้างหนี้แล้วจะกลับเป็นยังไม่ล้างหนี้)')) return;
     b.disabled = true;
@@ -5029,7 +5098,7 @@ function dcDrSum() {
   $('dcDrDue').innerHTML = r.loanDueDate ? (dd && dd > r.loanDueDate ? `<span class="dc-loan-pill overdue">ส่งหลังกำหนด (${thDate(r.loanDueDate, true)})</span>` : `<span class="dc-loan-pill ${x ? x.cls : 'due'}">ภายในกำหนด ${thDate(r.loanDueDate, true)}</span>`) : '<span class="muted">สัญญาไม่ได้ระบุวันครบกำหนด</span>';
   $('dcDrSum').className = 'dc2-sum' + (!sum ? '' : ok ? ' ok' : ' bad');
   $('dcDrSum').innerHTML = DC.drMan && !left ? 'กรอกจำนวนเงินที่ยืมในข้อมูลสัญญาก่อน' : !sum ? `กรอกหลักฐานการจ่าย และเงินสดคืน (ถ้ามี) ให้รวมเท่ากับยอดคงค้าง ${money(left)} บาท`
-    : (ok ? `<b>${ic('check', 'sm')}ครบยอด ล้างหนี้ได้</b>` : diff > 0 ? `<b>${ic('warn', 'sm')}ยังขาดอีก ${money(diff)} บาท</b>` : `<b>${ic('warn', 'sm')}เกินยอดคงค้าง ${money(-diff)} บาท</b>`) +
+    : (ok ? `<b>${ic('check', 'sm')}ครบยอด${DC.data && DC.data.seeAll === false && !DC.drMan ? ' ยื่นให้การเงินรับรองได้' : ' ล้างหนี้ได้'}</b>` : diff > 0 ? `<b>${ic('warn', 'sm')}ยังขาดอีก ${money(diff)} บาท</b>` : `<b>${ic('warn', 'sm')}เกินยอดคงค้าง ${money(-diff)} บาท</b>`) +
       `<span>ยอด${r.returned ? 'คงค้าง' : 'ยืม'} ${money(left)} = หลักฐาน ${money(rcp)} + เงินสดคืน ${money(cash)}</span>`;
   const kv = (k, v, c) => `<div class="dc2-kv-r${c ? ' ' + c : ''}"><span>${k}</span><b>${v}</b></div>`;
   $('dcDrSide').innerHTML = `<div class="small-x muted mb-1">สรุปการส่งคืน</div>` + kv('ยอดยืม', money(r.total)) + (r.returned ? kv('ส่งคืนแล้วก่อนหน้า', money(r.returned)) : '') +
@@ -5065,7 +5134,7 @@ async function saveDrModal(andPrint) {
   try {
     const res = await api('saveLoanReturnBatch', o);
     DC.dirty = true; modal('dcReturnModal').hide();
-    toast(res && res.remain <= 0.004 ? 'บันทึกส่งคืนแล้ว — ล้างหนี้เรียบร้อย' : 'บันทึกส่งคืนเงินยืมแล้ว');
+    toast(res && res.pending ? 'ยื่นส่งคืนแล้ว รอการเงินรับรอง' : res && res.remain <= 0.004 ? 'บันทึกส่งคืนแล้ว — ล้างหนี้เรียบร้อย' : 'บันทึกส่งคืนเงินยืมแล้ว');
     if (andPrint && tmp) setTimeout(() => mvPrint('f4', tmp), 350);
   } catch (e) { fail(e); }
   btn.disabled = false;
@@ -5181,15 +5250,15 @@ function printDcLoanRegister() {
   const D = DC.data, sc = dcSchoolInfo();
   const L = D.list.filter(r => dcIsLoan(r) && (!r.fy || r.fy === +D.fy)).slice().sort((a, b) => String(a.loanDate || '').localeCompare(String(b.loanDate || '')) || String(a.loanContractNo).localeCompare(String(b.loanContractNo), 'th', { numeric: true }));
   if (!L.length) { toast('ยังไม่มีสัญญายืมเงินที่บันทึกเข้าระบบในปีงบนี้'); return; }
-  const sum = (r, kind) => (r.returns || []).filter(t => kind === 'cash' ? t.kind === 'cash' : t.kind !== 'cash').reduce((x, t) => x + t.amount, 0);
+  const sum = (r, kind) => (r.returns || []).filter(t => !t.pending).filter(t => kind === 'cash' ? t.kind === 'cash' : t.kind !== 'cash').reduce((x, t) => x + t.amount, 0);
   const rows = L.map((r, i) => {
-    const dates = [...new Set((r.returns || []).map(t => thDate(t.date, true)))].join(', ');
+    const dates = [...new Set((r.returns || []).filter(t => !t.pending).map(t => thDate(t.date, true)))].join(', ');
     return `<tr><td class="ct">${i + 1}</td><td class="ct">${esc(r.loanContractNo)}</td><td class="ct">${r.loanDate ? thDate(r.loanDate, true) : ''}</td>
       <td>${esc(r.teacherName)}</td><td>${esc(r.purpose)}</td><td class="num">${money(r.total)}</td><td class="ct">${r.loanDueDate ? thDate(r.loanDueDate, true) : ''}</td>
-      <td class="ct">${dates}</td><td class="num">${gM(sum(r, 'receipt'))}</td><td class="num">${gM(sum(r, 'cash'))}</td><td class="num">${r.remain > 0.004 ? money(r.remain) : '-'}</td>
+      <td class="ct">${dates}</td><td class="num">${gM(sum(r, 'receipt'))}</td><td class="num">${gM(sum(r, 'cash'))}</td><td class="num">${r.outstanding > 0.004 ? money(r.outstanding) : '-'}</td>
       <td class="ct">${r.status === 'closed' ? 'ล้างหนี้แล้ว' : (r.loanDueDate && r.loanDueDate < S.boot.today ? 'เกินกำหนด' : '')}</td></tr>`;
   });
-  const T = k => L.reduce((x, r) => x + (k === 'total' ? r.total : k === 'remain' ? Math.max(0, r.remain) : sum(r, k)), 0);
+  const T = k => L.reduce((x, r) => x + (k === 'total' ? r.total : k === 'remain' ? Math.max(0, r.outstanding) : sum(r, k)), 0);
   printDoc(`<div class="sheet gf land">
     <div class="ttl" style="margin-bottom:0">ทะเบียนคุมสัญญาการยืมเงิน</div>
     <p class="ct">${esc(sc.name)} ปีงบประมาณ ${D.fy}</p>

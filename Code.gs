@@ -12,7 +12,7 @@
  *******************************************************************/
 
 const APP_VERSION = '3.2.0';
-const SCHEMA_VERSION = '15';
+const SCHEMA_VERSION = '16';
 
 /* ---------- รายการเงิน 5 รายการ (ค่าเริ่มต้น — แก้ไขได้ในชีต FundTypes) ---------- */
 const DEFAULT_FUNDS = [
@@ -57,8 +57,8 @@ const SCHEMA = {
                      'purpose', 'province', 'dateFrom', 'dateTo', 'people', 'perdiemRate', 'perdiemDays', 'lodgeRate', 'lodgeDays',
                      'transportRoutes', 'transportAmount', 'otherDesc', 'otherAmount', 'total', 'loanContractNo', 'loanDate',
                      'loanDueDate', 'fund', 'amount', 'status', 'transferredAt', 'ktbItemId', 'note', 'createdBy', 'createdAt',
-                     'teacherLevel', 'orderRef', 'departPlace', 'departAt', 'returnPlace', 'returnAt', 'address', 'itemsText', 'attachCount', 'docDate'],
-  Doc_LoanReturns:  ['id', 'requestId', 'seq', 'date', 'kind', 'amount', 'remain', 'receiptNo', 'note', 'createdBy', 'createdAt'],
+                     'teacherLevel', 'orderRef', 'departPlace', 'departAt', 'returnPlace', 'returnAt', 'address', 'itemsText', 'attachCount', 'docDate', 'payDate', 'returnNote'],
+  Doc_LoanReturns:  ['id', 'requestId', 'seq', 'date', 'kind', 'amount', 'remain', 'receiptNo', 'note', 'createdBy', 'createdAt', 'status', 'checkedBy', 'checkedAt'],
   PrintLog:         ['id', 'title', 'page', 'fileUrl', 'createdBy', 'createdAt']
 };
 

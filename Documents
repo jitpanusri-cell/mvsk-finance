@@ -82,7 +82,8 @@ function getDocsData(fy) {
   const list = readObjects_('Doc_Requests').filter(r => docIsMine_(u, r) &&
     (Number(r.fy) === fy || (Number(r.fy) < fy && isLoanKind_(r.kind) && r.status !== 'closed'))).map(r => {   // เงินยืมค้างข้ามปีงบต้องยังเห็นจนกว่าจะล้างหนี้
     const returns = allRet.filter(x => x.requestId === r.id);
-    const returned = round2_(returns.reduce((x, t) => x + num_(t.amount), 0));
+    const returned = round2_(returns.reduce((x, t) => x + num_(t.amount), 0));      // รวมที่ยื่นแล้วแต่รอการเงินรับรอง
+    const pending = round2_(returns.filter(docRetPending_).reduce((x, t) => x + num_(t.amount), 0));
     return {
       id: r.id, fy: Number(r.fy), kind: r.kind, kindLabel: DOC_KINDS[r.kind] || r.kind,
       teacherName: String(r.teacherName || ''), teacherPos: String(r.teacherPos || ''), teacherDept: String(r.teacherDept || ''),
@@ -98,9 +99,11 @@ function getDocsData(fy) {
       departPlace: String(r.departPlace || ''), departAt: docDt_(r.departAt), returnPlace: String(r.returnPlace || ''), returnAt: docDt_(r.returnAt),
       address: String(r.address || ''), itemsText: String(r.itemsText || ''), docDate: r.docDate || '',
       returned: returned, remain: round2_(num_(r.total) - returned),
+      pending: pending, nPending: returns.filter(docRetPending_).length, outstanding: round2_(num_(r.total) - returned + pending),   // outstanding = หนี้ที่ยังไม่ล้างจริง
+      payDate: r.payDate || '', returnNote: String(r.returnNote || ''), isSelf: docIsSelf_(u, r),
       createdBy: String(r.createdBy || ''), createdAt: docDt_(r.createdAt),
       returns: returns.map(t => ({ id: t.id, seq: num_(t.seq), date: t.date, kind: t.kind, amount: round2_(num_(t.amount)),
-        remain: round2_(num_(t.remain)), receiptNo: String(t.receiptNo || ''), note: String(t.note || '') }))
+        remain: round2_(num_(t.remain)), receiptNo: String(t.receiptNo || ''), note: String(t.note || ''), pending: docRetPending_(t) }))
     };
   });
   return {
@@ -118,6 +121,12 @@ function docIsMine_(u, r) {
   const by = String(r.createdBy || '').toLowerCase();
   return by === String(u.email || '').toLowerCase() || (!!u.name && String(r.teacherName || '').trim() === String(u.name).trim());
 }
+/** รายการส่งใช้ที่ยื่นแล้วรอการเงินรับรอง (ข้อมูลเดิมช่อง status ว่าง = รับรองแล้ว) */
+function docRetPending_(t) { return String(t.status || '') === 'pending'; }
+/** ผู้ใช้คนนี้เป็นผู้ยืมเอง (ห้ามรับรองการส่งใช้ของตัวเอง) */
+function docIsSelf_(u, r) { return !!String(u.name || '').trim() && String(r.teacherName || '').trim() === String(u.name).trim(); }
+function docRequireFin_(u) { if (['admin', 'finance'].indexOf(u.role) < 0) throw new Error('เฉพาะเจ้าหน้าที่การเงินทำรายการนี้ได้'); }
+function docIsoOk_(v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')); }
 /** ครูแก้/ลบสัญญาได้เฉพาะก่อนการเงินโอนเงิน หลังจากนั้นให้การเงินเป็นผู้แก้ */
 function docRequireOpen_(u, r) {
   if (u.role === 'teacher' && r && (String(r.status || 'draft') !== 'draft' || r.transferredAt || r.ktbItemId))
@@ -167,12 +176,14 @@ function saveDocRequest(obj) {
       if (!cur) throw new Error('ไม่พบรายการ');
       docRequireMine_(u, cur);
       docRequireOpen_(u, cur);
+      if (String(cur.status || 'draft') !== 'draft' && (rec.kind !== cur.kind || !same_(rec.total, num_(cur.total))))
+        throw new Error('รายการนี้โอนเงินแล้ว แก้ประเภทหรือยอดเงินไม่ได้ ต้องยกเลิกการโอนก่อน');
       rec.status = cur.status; rec.fy = Number(cur.fy) || rec.fy;   // แก้สัญญาข้ามปีงบ ให้คงปีงบเดิม
       if (isLoanKind_(rec.kind)) {
         // เลขที่สัญญา / วันครบกำหนด: ผู้ใช้กรอกเอง ว่าง = เว้นเส้นประในเอกสาร (ไม่รันเลขให้)
         rec.loanContractNo = inNo;
         rec.loanDate = inDate || cur.loanDate || todayIso_();
-        rec.loanDueDate = inDue;
+        rec.loanDueDate = inDue || (String(cur.status || 'draft') !== 'draft' ? cur.loanDueDate : '');
       } else { rec.loanContractNo = ''; rec.loanDate = ''; rec.loanDueDate = ''; }
       updateObject_('Doc_Requests', obj.id, rec);
       audit_('update', 'Doc_Requests', obj.id, rec);
@@ -203,6 +214,8 @@ function deleteDocRequest(id) {
     if (!cur) throw new Error('ไม่พบรายการ');
     docRequireMine_(u, cur);
     docRequireOpen_(u, cur);
+    if (String(cur.status || 'draft') !== 'draft' || readObjects_('Doc_LoanReturns').some(x => x.requestId === id))
+      throw new Error('รายการนี้โอนเงินหรือส่งใช้แล้ว ลบไม่ได้');
     deleteWhere_('Doc_Requests', o => o.id === id);
     deleteWhere_('Doc_LoanReturns', o => o.requestId === id);
     audit_('delete', 'Doc_Requests', id, cur);
@@ -210,45 +223,104 @@ function deleteDocRequest(id) {
   });
 }
 
-/** ทำเครื่องหมายว่าโอนเงินแล้ว (เชื่อมกับรายการแจ้งโอน KTB) */
-function markDocTransferred(id, ktbItemId) {
+/** สัญญายืมอื่นของผู้ยืมคนเดียวกันที่ยังไม่ล้างหนี้ (ระเบียบฯ ข้อ 59: ไม่ให้ยืมรายใหม่ถ้ายังไม่ชำระรายเก่า) */
+function docOtherLoans_(cur) {
+  const nm = String(cur.teacherName || '').replace(/\s+/g, ' ').trim();
+  return readObjects_('Doc_Requests').filter(r => r.id !== cur.id && isLoanKind_(r.kind) &&
+    (r.status === 'transferred' || (r.status !== 'closed' && r.loanDueDate && r.loanDueDate < todayIso_())) &&   // ร่างที่ยังไม่โอนไม่นับเป็นหนี้
+    String(r.teacherName || '').replace(/\s+/g, ' ').trim() === nm);
+}
+
+/**
+ * การเงินบันทึกว่าโอนเงินแล้ว (หรือแก้วันที่โอน)
+ * o: {id, payDate, dueDate?, reason?, ktbItemId?} — เงินยืม: dueDate ว่าง = คิดตามระเบียบ (เดินทาง 15 วันหลังกลับ / อื่น ๆ 30 วันหลังรับเงิน)
+ * ผู้ยืมมีสัญญาอื่นค้าง ต้องระบุ reason จึงบันทึกได้ (เก็บในประวัติ)
+ */
+function markDocTransferred(o) {
   const u = requireWrite_('docs');
-  if (u.role === 'teacher') throw new Error('เฉพาะเจ้าหน้าที่การเงินบันทึกการโอนเงินได้');
+  docRequireFin_(u);
+  ensureSchema_();
+  o = o || {};
+  if (!docIsoOk_(o.payDate)) throw new Error('กรุณาระบุวันที่โอนเงิน');
+  if (o.payDate > todayIso_()) throw new Error('วันที่โอนเงินเป็นวันล่วงหน้าไม่ได้');
   return withLock_(() => {
-    const rec = { status: 'transferred', transferredAt: new Date(), ktbItemId: String(ktbItemId || '') };
-    if (!updateObject_('Doc_Requests', id, rec)) throw new Error('ไม่พบรายการ');
-    audit_('update', 'Doc_Requests', id, rec);
+    const cur = readObjects_('Doc_Requests').find(r => r.id === o.id);
+    if (!cur) throw new Error('ไม่พบรายการ');
+    if (cur.status === 'closed') throw new Error('รายการนี้ล้างหนี้แล้ว');
+    const rec = { status: 'transferred', payDate: "'" + o.payDate, transferredAt: new Date() };
+    if (o.ktbItemId) rec.ktbItemId = String(o.ktbItemId);
+    const loan = isLoanKind_(cur.kind);
+    if (loan) {
+      const due = docIsoOk_(o.dueDate) ? String(o.dueDate) : docLoanDue_(cur.kind, o.payDate, cur.dateTo);
+      if (due < o.payDate) throw new Error('วันครบกำหนดต้องไม่ก่อนวันที่โอนเงิน');
+      rec.loanDueDate = due;
+      const other = String(cur.status || 'draft') === 'draft' ? docOtherLoans_(cur) : [];
+      if (other.length && !String(o.reason || '').trim())
+        throw new Error('ผู้ยืมยังมีสัญญาค้าง ' + other.length + ' สัญญา ต้องระบุเหตุผลก่อนบันทึกโอน');
+    }
+    updateObject_('Doc_Requests', o.id, rec);
+    audit_('transfer', 'Doc_Requests', o.id, { payDate: o.payDate, dueDate: rec.loanDueDate || '', reason: String(o.reason || ''), before: { status: cur.status, payDate: cur.payDate, loanDueDate: cur.loanDueDate } });
+    return { payDate: o.payDate, dueDate: rec.loanDueDate || '' };
+  });
+}
+
+/** ยกเลิกการโอน (บันทึกผิด) — ทำได้เมื่อยังไม่มีการส่งใช้ */
+function undoDocTransferred(id) {
+  const u = requireWrite_('docs');
+  docRequireFin_(u);
+  return withLock_(() => {
+    const cur = readObjects_('Doc_Requests').find(r => r.id === id);
+    if (!cur) throw new Error('ไม่พบรายการ');
+    if (cur.status !== 'transferred') throw new Error('รายการนี้ยังไม่ได้บันทึกโอน หรือล้างหนี้แล้ว');
+    if (readObjects_('Doc_LoanReturns').some(x => x.requestId === id)) throw new Error('มีการส่งใช้แล้ว ต้องลบรายการส่งใช้ก่อน');
+    updateObject_('Doc_Requests', id, { status: 'draft', payDate: '', transferredAt: '' });
+    audit_('undoTransfer', 'Doc_Requests', id, cur);
     return true;
   });
 }
 
-/** บันทึกรายการส่งใช้เงินยืม (ครั้งที่ ลำดับอัตโนมัติ) */
-function saveLoanReturn(obj) {
+/** การเงินรับรองรายการส่งใช้ที่ยื่นไว้ทั้งหมดของสัญญา → ครบยอดจึงปิดหนี้ */
+function confirmLoanReturn(requestId, receiptNo) {
   const u = requireWrite_('docs');
-  obj = obj || {};
-  const req = readObjects_('Doc_Requests').find(r => r.id === obj.requestId);
-  if (!req) throw new Error('ไม่พบสัญญายืมเงิน');
-  docRequireMine_(u, req);
-  if (!isLoanKind_(req.kind)) throw new Error('รายการนี้เป็นการขอเบิก ไม่ใช่สัญญายืมเงิน');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(obj.date || ''))) throw new Error('กรุณาระบุวันที่');
-  const amount = round2_(num_(obj.amount));
-  if (!(amount > 0)) throw new Error('จำนวนเงินต้องมากกว่า 0');
+  docRequireFin_(u);
+  ensureSchema_();
   return withLock_(() => {
-    const prior = readObjects_('Doc_LoanReturns').filter(x => x.requestId === req.id);
-    const returnedBefore = prior.reduce((x, t) => x + num_(t.amount), 0);
-    const remain = round2_(num_(req.total) - returnedBefore - amount);
-    if (remain < -0.004) throw new Error('ยอดส่งใช้เกินยอดคงค้าง ' + money_(-remain) + ' บาท');
-    const rec = { id: newId_('DL'), requestId: req.id, seq: prior.length + 1, date: obj.date, kind: obj.kind || 'receipt',
-      amount: amount, remain: remain, receiptNo: String(obj.receiptNo || ''), note: String(obj.note || ''),
-      createdBy: u.email, createdAt: new Date() };
-    appendObject_('Doc_LoanReturns', rec);
-    audit_('create', 'Doc_LoanReturns', rec.id, rec);
-    if (remain <= 0.004) {
-      updateObject_('Doc_Requests', req.id, { status: 'closed' });
-      if (req.ktbItemId) setKtbLoanStatus(req.ktbItemId, 'ส่งใช้แล้ว');
-    }
-    return rec.id;
+    const req = readObjects_('Doc_Requests').find(r => r.id === requestId);
+    if (!req) throw new Error('ไม่พบสัญญายืมเงิน');
+    if (docIsSelf_(u, req)) throw new Error('รับรองการส่งใช้เงินยืมของตัวเองไม่ได้ ให้เจ้าหน้าที่คนอื่นรับรอง');
+    const P = readObjects_('Doc_LoanReturns').filter(x => x.requestId === requestId && docRetPending_(x));
+    if (!P.length) throw new Error('ไม่มีรายการรอรับรอง (อาจรับรองไปแล้ว)');
+    const no = String(receiptNo || '').trim(), upd = { status: 'ok', checkedBy: u.email, checkedAt: new Date() };
+    if (no) upd.receiptNo = no;
+    P.forEach(t => updateObject_('Doc_LoanReturns', t.id, upd));
+    updateObject_('Doc_Requests', requestId, { returnNote: '' });
+    audit_('confirm', 'Doc_LoanReturns', requestId, { ids: P.map(t => t.id), amount: round2_(P.reduce((x, t) => x + num_(t.amount), 0)), receiptNo: no });
+    const left = docLoanLeft_(req);
+    docSyncLoanStatus_(req, left);
+    return { remain: left, closed: left <= 0.004 };
   });
+}
+
+/** การเงินส่งกลับให้แก้: ลบรายการที่ยื่นไว้ (เก็บสำเนาในประวัติ) และแจ้งเหตุผลให้ผู้ยืมเห็น */
+function rejectLoanReturn(requestId, reason) {
+  const u = requireWrite_('docs');
+  docRequireFin_(u);
+  ensureSchema_();
+  reason = String(reason || '').trim();
+  if (!reason) throw new Error('กรุณาระบุเหตุผลที่ส่งกลับ');
+  return withLock_(() => {
+    const P = readObjects_('Doc_LoanReturns').filter(x => x.requestId === requestId && docRetPending_(x));
+    if (!P.length) throw new Error('ไม่มีรายการรอรับรอง');
+    audit_('reject', 'Doc_LoanReturns', requestId, { reason: reason, rows: P });
+    updateObject_('Doc_Requests', requestId, { returnNote: reason });
+    deleteWhere_('Doc_LoanReturns', x => x.requestId === requestId && docRetPending_(x));
+    return true;
+  });
+}
+
+/** หนี้คงเหลือจริง = ยอดยืม − รายการส่งใช้ที่รับรองแล้ว */
+function docLoanLeft_(req) {
+  return round2_(num_(req.total) - readObjects_('Doc_LoanReturns').filter(x => x.requestId === req.id && !docRetPending_(x)).reduce((x, t) => x + num_(t.amount), 0));
 }
 
 /**
@@ -265,11 +337,16 @@ function saveLoanReturnBatch(obj) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(obj.date || ''))) throw new Error('กรุณาระบุวันที่ส่งใช้');
   const items = (obj.items || []).map(it => ({ t: String(it.t || '').trim(), amt: round2_(num_(it.amt)) })).filter(it => it.amt > 0);
   const cash = round2_(num_(obj.cash));
+  ensureSchema_();
+  // ครูยื่น หรือผู้ยืมเป็นผู้บันทึกเอง → รอการเงินรับรองก่อนจึงล้างหนี้
+  const st = u.role === 'teacher' || docIsSelf_(u, req) ? 'pending' : 'ok';
+  const chk = st === 'ok' ? { status: 'ok', checkedBy: u.email, checkedAt: new Date() } : { status: 'pending' };
   if (!items.length && !(cash > 0)) throw new Error('กรุณากรอกรายการหลักฐานการจ่าย หรือเงินสดคืน');
   return withLock_(() => {
     const prior = readObjects_('Doc_LoanReturns').filter(x => x.requestId === req.id);
     const seq = prior.reduce((m, t) => Math.max(m, num_(t.seq)), 0) + 1;
     let left = round2_(num_(req.total) - prior.reduce((x, t) => x + num_(t.amount), 0));
+    if (req.status === 'closed' || left <= 0.004) throw new Error('สัญญานี้ส่งใช้ครบยอดแล้ว');
     const over = round2_(items.reduce((x, it) => x + it.amt, 0) + cash - left);
     if (cash > 0 && over > 0.004) throw new Error('ใบสำคัญรวมเงินสดคืนเกินยอดคงค้าง ' + money_(over) + ' บาท');   // ใบสำคัญเกินยอดยืมได้ (เบิกเพิ่ม) แต่ต้องไม่มีเงินสดคืน
     const now = new Date(), rows = [];
@@ -277,10 +354,12 @@ function saveLoanReturnBatch(obj) {
       amount: it.amt, remain: left, receiptNo: String(obj.receiptNo || ''), note: it.t, createdBy: u.email, createdAt: now }); });
     if (cash > 0) { left = round2_(left - cash); rows.push({ id: newId_('DL'), requestId: req.id, seq: seq, date: obj.date, kind: 'cash',
       amount: cash, remain: left, receiptNo: String(obj.receiptNo || ''), note: 'เงินสดเหลือจ่าย', createdBy: u.email, createdAt: now }); }
+    rows.forEach(x => Object.assign(x, chk));
     appendObjects_('Doc_LoanReturns', rows);
-    audit_('create', 'Doc_LoanReturns', req.id, { seq: seq, count: rows.length });
-    docSyncLoanStatus_(req, left);
-    return { seq: seq, remain: left };
+    if (req.returnNote) updateObject_('Doc_Requests', req.id, { returnNote: '' });
+    audit_('create', 'Doc_LoanReturns', req.id, { seq: seq, count: rows.length, status: st });
+    if (st === 'ok') docSyncLoanStatus_(req, docLoanLeft_(req));
+    return { seq: seq, remain: left, pending: st === 'pending' };
   });
 }
 
@@ -292,10 +371,11 @@ function deleteLoanReturn(returnId) {
     if (!t) throw new Error('ไม่พบรายการส่งใช้');
     const req = readObjects_('Doc_Requests').find(r => r.id === t.requestId);
     docRequireMine_(u, req);
+    if (u.role === 'teacher' && !docRetPending_(t)) throw new Error('การเงินรับรองแล้ว ลบไม่ได้ หากต้องแก้ไข กรุณาแจ้งเจ้าหน้าที่การเงิน');
     deleteWhere_('Doc_LoanReturns', o => o.id === returnId);
     audit_('delete', 'Doc_LoanReturns', returnId, t);
     if (req) {
-      const left = round2_(num_(req.total) - readObjects_('Doc_LoanReturns').filter(x => x.requestId === req.id).reduce((x, r) => x + num_(r.amount), 0));
+      const left = docLoanLeft_(req);
       docSyncLoanStatus_(req, left);
     }
     return true;
@@ -308,7 +388,7 @@ function docSyncLoanStatus_(req, left) {
     if (req.status !== 'closed') updateObject_('Doc_Requests', req.id, { status: 'closed' });
     if (req.ktbItemId) { try { setKtbLoanStatus(req.ktbItemId, 'ส่งใช้แล้ว'); } catch (e) { /* ไม่มีสิทธิ์เมนู KTB — ข้าม */ } }
   } else if (req.status === 'closed') {
-    updateObject_('Doc_Requests', req.id, { status: req.transferredAt || req.ktbItemId ? 'transferred' : 'draft' });
+    updateObject_('Doc_Requests', req.id, { status: req.payDate || req.transferredAt || req.ktbItemId ? 'transferred' : 'draft' });
     if (req.ktbItemId) { try { setKtbLoanStatus(req.ktbItemId, 'รอส่งใช้เงินยืม'); } catch (e) { /* ข้าม */ } }
   }
 }

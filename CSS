@@ -731,6 +731,11 @@ table.dc-it tfoot .dc-it-total{color:#A5500C;font-size:16px}
 .dc2-type{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13.5px;font-weight:600;white-space:nowrap;background:var(--c-blue-bg);color:#1F4FB8}
 .dc2-type.ret{background:var(--c-green-bg);color:#15703F} .dc2-type.adv{background:var(--c-orange-bg);color:#9A4A0B}
 .dc-loan-pill{font-size:13px;padding:2px 10px;white-space:nowrap}
+.dcf-head{display:flex;flex-direction:column;gap:2px;margin-bottom:14px}
+.dcf-head span{color:var(--muted,#5B6678);font-size:14px}
+.dcf-warn{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:14px}
+.dcf-warn ul{margin:4px 0 0;padding-left:20px}
+.dcf-note{color:var(--bad);white-space:normal;max-width:220px}
 .dc-loan-pill.wait{background:#EEF1F5;color:#3D4656}
 .dc2-ib{width:38px!important;min-height:38px!important}
 .btnx.green{background:var(--c-green)!important;border-color:var(--c-green)!important;color:#fff;box-shadow:0 3px 10px rgba(21,147,91,.22)!important}
