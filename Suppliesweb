@@ -89,7 +89,7 @@
   <footer class="ft" id="contact">
     <div class="wrap cols">
       <div>
-        <div class="fb"><img src="https://drive.google.com/thumbnail?id=1PVf5EA7ntHrhJBLbwOuobqWfd9mvscY8&sz=w200" alt=""><span><b>งานพัสดุและสินทรัพย์</b>กลุ่มบริหารงานงบประมาณ โรงเรียนมหาวชิราวุธ จังหวัดสงขลา</span></div>
+        <div class="fb"><img src="https://drive.google.com/thumbnail?id=1PVf5EA7ntHrhJBLbwOuobqWfd9mvscY8&sz=w200" alt=""><span><b>งานพัสดุและสินทรัพย์</b>กลุ่มบริหารงบประมาณ โรงเรียนมหาวชิราวุธ จังหวัดสงขลา</span></div>
         <p>เลขที่ 19 ถนนราชดำเนิน ตำบลบ่อยาง<br>อำเภอเมืองสงขลา จังหวัดสงขลา 90000</p>
       </div>
       <div>
@@ -101,7 +101,7 @@
         <ul><li><a href="mailto:mvskschool@gmail.com">mvskschool@gmail.com</a></li></ul>
       </div>
     </div>
-    <div class="bt"><div class="wrap"><span>© 2569 กลุ่มบริหารงานงบประมาณ โรงเรียนมหาวชิราวุธ จังหวัดสงขลา</span><img src="https://hits.sh/mvsk.ac.th/supplies.svg?style=flat&label=views&color=13294b&labelColor=555555" alt="" height="20"></div></div>
+    <div class="bt"><div class="wrap"><span>© 2569 กลุ่มบริหารงบประมาณ โรงเรียนมหาวชิราวุธ จังหวัดสงขลา</span><img src="https://hits.sh/mvsk.ac.th/supplies.svg?style=flat&label=views&color=13294b&labelColor=555555" alt="" height="20"></div></div>
   </footer>
 
   <div class="modal" id="modal" role="dialog" aria-modal="true">

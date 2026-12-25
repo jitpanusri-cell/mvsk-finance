@@ -31,7 +31,7 @@ function pwHead_(sh, head) {
 
 function pwSs_() {
   const id = pwStr_(getSetting_('prSheetId'));
-  if (!id) throw new Error('ยังไม่ได้ผูกชีตเว็บไซต์กลุ่มบริหารงานงบประมาณ (แท็บ ตั้งค่า)');
+  if (!id) throw new Error('ยังไม่ได้ผูกชีตเว็บไซต์กลุ่มบริหารงบประมาณ (แท็บ ตั้งค่า)');
   try { return SpreadsheetApp.openById(id); }
   catch (e) { throw new Error('เปิดชีตเว็บไซต์ไม่ได้ — บัญชีที่ Deploy ระบบนี้ต้องมีสิทธิ์แก้ไขชีตนั้น'); }
 }
@@ -210,8 +210,8 @@ function setPwSheet(urlOrId, webUrl) {
     try { ss = SpreadsheetApp.openById(id); } catch (e) { throw new Error('เปิดชีตไม่ได้ ตรวจลิงก์และสิทธิ์แก้ไข'); }
     pwNewsSheet_(ss); pwSlideSheet_(ss); pwFinSheet_(ss); pwFinSheet_(ss, 'sup'); pwFinSheet_(ss, 'pay');
   }
-  pwSetSetting_('prSheetId', 'ชีตเว็บไซต์กลุ่มบริหารงานงบประมาณ (ID)', id);
-  pwSetSetting_('prWebUrl', 'ลิงก์เว็บไซต์กลุ่มบริหารงานงบประมาณ', pwStr_(webUrl));
+  pwSetSetting_('prSheetId', 'ชีตเว็บไซต์กลุ่มบริหารงบประมาณ (ID)', id);
+  pwSetSetting_('prWebUrl', 'ลิงก์เว็บไซต์กลุ่มบริหารงบประมาณ', pwStr_(webUrl));
   audit_('update', 'Settings', 'prSheetId', { value: id });
   return getPwData();
 }

@@ -116,7 +116,7 @@
           <a href="https://drive.google.com/file/d/1zjeZ-AjS92v2coOzxFu01LRL7OB4D1jd/view?usp=sharing" target="_blank" rel="noopener"><svg class="ic"><use href="#i-download"/></svg>คู่มือการเบิกเงินเยี่ยมบ้าน<svg class="ic sm"><use href="#i-arrow"/></svg></a>
           <a href="https://drive.google.com/file/d/13f1lR8pkpezsddCNb_ex1gvfWb1TZvUf/view?usp=drive_link" target="_blank" rel="noopener"><svg class="ic"><use href="#i-file"/></svg>ประกาศหลักเกณฑ์ มว 69<svg class="ic sm"><use href="#i-arrow"/></svg></a>
           <a href="#payment" data-go="payment"><svg class="ic"><use href="#i-coins"/></svg>ขั้นตอนชำระเงินบำรุงการศึกษา<svg class="ic sm"><use href="#i-arrow"/></svg></a>
-          <a href="https://script.google.com/a/macros/mvsk.ac.th/s/AKfycbyZJdbVKke-UxMNIs3YzrC_syttaATtJUjXPetrssfBIqf_IDbW-PuaHi8nXS-UyKZZDQ/exec"><svg class="ic"><use href="#i-home"/></svg>กลับหน้ากลุ่มบริหารงานงบประมาณ<svg class="ic sm"><use href="#i-arrow"/></svg></a>
+          <a href="https://script.google.com/a/macros/mvsk.ac.th/s/AKfycbyZJdbVKke-UxMNIs3YzrC_syttaATtJUjXPetrssfBIqf_IDbW-PuaHi8nXS-UyKZZDQ/exec"><svg class="ic"><use href="#i-home"/></svg>กลับหน้ากลุ่มบริหารงบประมาณ<svg class="ic sm"><use href="#i-arrow"/></svg></a>
         </div>
       </div>
     </section>
@@ -133,7 +133,7 @@
   <footer class="ft" id="contact">
     <div class="wrap cols">
       <div>
-        <div class="fb"><img src="https://drive.google.com/thumbnail?id=1PVf5EA7ntHrhJBLbwOuobqWfd9mvscY8&sz=w200" alt=""><span><b>งานการเงินและบัญชี</b>กลุ่มบริหารงานงบประมาณ โรงเรียนมหาวชิราวุธ จังหวัดสงขลา</span></div>
+        <div class="fb"><img src="https://drive.google.com/thumbnail?id=1PVf5EA7ntHrhJBLbwOuobqWfd9mvscY8&sz=w200" alt=""><span><b>งานการเงินและบัญชี</b>กลุ่มบริหารงบประมาณ โรงเรียนมหาวชิราวุธ จังหวัดสงขลา</span></div>
         <p>เลขที่ 19 ถนนราชดำเนิน ตำบลบ่อยาง<br>อำเภอเมืองสงขลา จังหวัดสงขลา 90000</p>
       </div>
       <div>
@@ -145,7 +145,7 @@
         <ul><li><a href="mailto:mvskschool@gmail.com">mvskschool@gmail.com</a></li></ul>
       </div>
     </div>
-    <div class="bt"><div class="wrap"><span>© 2569 กลุ่มบริหารงานงบประมาณ โรงเรียนมหาวชิราวุธ จังหวัดสงขลา</span><img src="https://hits.sh/mvsk.ac.th/finance.svg?style=flat&label=views&color=13294b&labelColor=555555" alt="" height="20"></div></div>
+    <div class="bt"><div class="wrap"><span>© 2569 กลุ่มบริหารงบประมาณ โรงเรียนมหาวชิราวุธ จังหวัดสงขลา</span><img src="https://hits.sh/mvsk.ac.th/finance.svg?style=flat&label=views&color=13294b&labelColor=555555" alt="" height="20"></div></div>
   </footer>
 
   <div class="modal" id="modal" role="dialog" aria-modal="true">

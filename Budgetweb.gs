@@ -36,7 +36,7 @@ function doGet(e) {
   const pages = {
     finan: ['finan', 'งานการเงินและบัญชี - โรงเรียนมหาวชิราวุธ'],
     Supplies: ['Supplies', 'งานพัสดุและสินทรัพย์ - โรงเรียนมหาวชิราวุธ'],
-    Budget: ['Budget', 'กลุ่มบริหารงานงบประมาณ - โรงเรียนมหาวชิราวุธ'],
+    Budget: ['Budget', 'กลุ่มบริหารงบประมาณ - โรงเรียนมหาวชิราวุธ'],
     Sign: ['Sign', 'เข้าสู่ระบบ - MVSK Finance'],
     MainTeacher: ['MainTeacher', 'ระบบสำหรับครู - MVSK'],
     Loan: ['Loan', 'ยืม ส่งคืน เบิก - งานการเงินและบัญชี'],
@@ -44,8 +44,8 @@ function doGet(e) {
     bank: ['Group', GROUPS.bank.title + ' - โรงเรียนมหาวชิราวุธ'],
     control: ['Group', GROUPS.control.title + ' - โรงเรียนมหาวชิราวุธ'],
     office: ['Group', GROUPS.office.title + ' - โรงเรียนมหาวชิราวุธ'],
-    student: ['Group', GROUPS.student.title + ' - กลุ่มบริหารงานงบประมาณ'],
-    teacher: ['Group', GROUPS.teacher.title + ' - กลุ่มบริหารงานงบประมาณ'],
+    student: ['Group', GROUPS.student.title + ' - กลุ่มบริหารงบประมาณ'],
+    teacher: ['Group', GROUPS.teacher.title + ' - กลุ่มบริหารงบประมาณ'],
     PrintSign: ['PrintSign', 'ระบบพิมพ์ใบลงชื่อค่าอุปกรณ์การเรียนและเครื่องแบบนักเรียน']
   };
   const p = pages[page] || pages.Budget;

@@ -54,7 +54,7 @@
     <div class="dynamic-island">
       <a href="<?= url ?>" class="island-brand">
         <img src="https://drive.google.com/thumbnail?id=1PVf5EA7ntHrhJBLbwOuobqWfd9mvscY8&sz=w500" alt="Logo" class="island-logo-img">
-        <div><span class="brand-group">กลุ่มบริหารงานงบประมาณ</span><span class="brand-school">โรงเรียนมหาวชิราวุธ จังหวัดสงขลา</span></div>
+        <div><span class="brand-group">กลุ่มบริหารงบประมาณ</span><span class="brand-school">โรงเรียนมหาวชิราวุธ จังหวัดสงขลา</span></div>
       </a>
       <button class="mobile-menu-toggle" id="burger" aria-label="เมนู"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <div class="island-menu-container" id="nav">

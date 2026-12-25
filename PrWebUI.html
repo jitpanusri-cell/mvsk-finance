@@ -119,7 +119,7 @@ go = function (page) {
 document.querySelector('main.main').insertAdjacentHTML('beforeend', `
 <section class="page" id="page-webpr">
   <div class="page-head">
-    <div><h1>เว็บไซต์กลุ่มบริหารงานงบประมาณ</h1></div>
+    <div><h1>เว็บไซต์กลุ่มบริหารงบประมาณ</h1></div>
     <div class="controls">
       <a class="btnx sec" id="pwOpenWeb" target="_blank" rel="noopener" hidden></a>
       <button class="btnx gold" id="pwSaveOrder" hidden style="background:var(--gold);color:#fff;border-color:var(--gold)">บันทึกลำดับ</button>
@@ -147,7 +147,7 @@ document.querySelector('main.main').insertAdjacentHTML('beforeend', `
   <div data-pwt="conf" hidden>
     <div class="cardx mb-grid" style="max-width:720px">
       <div class="mb-3" id="pwConfInfo"></div>
-      <label class="flabel" for="pwSheet">ลิงก์ Google ชีตของเว็บไซต์กลุ่มบริหารงานงบประมาณ</label>
+      <label class="flabel" for="pwSheet">ลิงก์ Google ชีตของเว็บไซต์กลุ่มบริหารงบประมาณ</label>
       <input class="inp mb-3" id="pwSheet" placeholder="docs.google.com/spreadsheets/d/...">
       <label class="flabel" for="pwWeb">ลิงก์หน้าเว็บไซต์ (exec)</label>
       <input class="inp mb-3" id="pwWeb" placeholder="script.google.com/.../exec">
@@ -299,7 +299,7 @@ function renderPw() {
   const t = D.linked ? PW.tab : 'conf';
   document.querySelectorAll('[data-pwt]').forEach(s => s.hidden = s.dataset.pwt !== t);
   $('pwNotLinked').hidden = D.linked;
-  $('pwNotLinked').innerHTML = D.linked ? '' : '<b>ยังไม่ได้ผูกชีตเว็บไซต์</b> — ' + (D.canAdmin ? 'วางลิงก์ Google ชีตของเว็บกลุ่มบริหารงานงบประมาณด้านล่าง' : 'ให้ผู้ดูแลระบบตั้งค่าก่อน');
+  $('pwNotLinked').innerHTML = D.linked ? '' : '<b>ยังไม่ได้ผูกชีตเว็บไซต์</b> — ' + (D.canAdmin ? 'วางลิงก์ Google ชีตของเว็บกลุ่มบริหารงบประมาณด้านล่าง' : 'ให้ผู้ดูแลระบบตั้งค่าก่อน');
   $('pwOpenWeb').hidden = !D.webUrl;
   if (D.webUrl) { $('pwOpenWeb').href = D.webUrl; $('pwOpenWeb').innerHTML = ic('ext') + 'เปิดหน้าเว็บ'; }
   $('pwAdd').hidden = !D.linked || t === 'conf';

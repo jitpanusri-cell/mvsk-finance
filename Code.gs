@@ -110,7 +110,7 @@ function doGet() {
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
     .setFaviconUrl(FAVICON_URL_);
 }
-/* ไอคอนแท็บเบราว์เซอร์ (ตราโรงเรียน) — รูปเดียวกับเว็บกลุ่มบริหารงานงบประมาณ */
+/* ไอคอนแท็บเบราว์เซอร์ (ตราโรงเรียน) — รูปเดียวกับเว็บกลุ่มบริหารงบประมาณ */
 const FAVICON_URL_ = 'https://drive.google.com/uc?id=1zC_TJwmzziZAPRap48Nr4gxK9_Cjs4-e&export=download&format=png';
 
 /** แทรกไฟล์ HTML ย่อย (CSS.html / JS.html) ใน Index.html */

@@ -4,7 +4,7 @@
   <base target="_top">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>กลุ่มบริหารงานงบประมาณ - โรงเรียนมหาวชิราวุธ จังหวัดสงขลา</title>
+  <title>กลุ่มบริหารงบประมาณ - โรงเรียนมหาวชิราวุธ จังหวัดสงขลา</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600&display=swap" rel="stylesheet">
   <style>
@@ -91,9 +91,9 @@
     .link-more .ic { transition: transform .25s var(--ease); }
     .link-more:hover .ic { transform: translateX(4px); }
 
-    #news { background: #fff; }
-    .cat { font-size: 14.5px; font-weight: 600; font-family: 'IBM Plex Sans Thai'; }
-    .c-alert { color: #b42318; } .c-finance-alert { color: #a15c07; } .c-supplies-alert { color: #067647; } .c-plan-alert { color: #1d4ed8; } .c-bank-alert { color: #0e7490; } .c-control-alert { color: #7c3aed; } .c-office-alert { color: #475467; } .c-student-alert { color: #c2410c; } .c-teacher-alert { color: #0f766e; } .c-general { color: var(--navy); } .c-document { color: #4e46a5; }
+    #news { background: linear-gradient(180deg, #dfeafc 0, #f3f7fe 420px, #fff 1100px); padding-top: 0; }
+    .cat { font-size: 14px; font-weight: 600; font-family: 'IBM Plex Sans Thai'; color: #fff; padding: 3px 13px; border-radius: 99px; background: var(--navy); }
+    .c-alert { background: #b42318; } .c-finance-alert { background: #a15c07; } .c-supplies-alert { background: #067647; } .c-plan-alert { background: #1d4ed8; } .c-bank-alert { background: #0e7490; } .c-control-alert { background: #7c3aed; } .c-office-alert { background: #475467; } .c-student-alert { background: #c2410c; } .c-teacher-alert { background: #0f766e; } .c-general { background: var(--navy); } .c-document { background: #4e46a5; }
     .item { cursor: pointer; }
     .item:focus-visible, .q:focus-visible, .tabs button:focus-visible { outline: 3px solid var(--gold-2); outline-offset: 3px; }
     .ph { position: relative; overflow: hidden; background: #e6eef9; aspect-ratio: 4 / 3; }
@@ -111,67 +111,80 @@
     .meta .nf { display: inline-flex; gap: 4px; align-items: center; }
     .top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .dt { display: inline-flex; align-items: center; gap: 8px; color: var(--navy); font-family: 'IBM Plex Sans Thai'; font-weight: 600; font-size: 14.5px; }
-    .tt { color: var(--ink); font-family: 'IBM Plex Sans Thai'; font-weight: 600; font-size: 17.5px; line-height: 1.5; text-wrap: balance; transition: color .2s; }
+    .tt { color: var(--ink); font-family: 'IBM Plex Sans Thai'; font-weight: 600; font-size: 17.5px; line-height: 1.5; transition: color .2s; }
     .item:hover .tt { color: #1d4ed8; }
     .ex { color: var(--ink-2); font-size: 16px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-    .files { display: flex; flex-wrap: wrap; gap: 10px; }
-    .file { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; padding: 9px 16px; border-radius: 10px; color: var(--navy); background: #fff; border: 1px solid #c9d3e2; transition: background .2s, border-color .2s; max-width: 100%; }
-    .file .ic { color: var(--gold); }
-    .file span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .file:hover { border-color: var(--navy); background: #f4f7fc; }
 
-    /* แถบเรื่องด่วน */
-    .urgent { display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center; background: #fff4f2; border: 1px solid #f3c6bf; border-radius: 14px; padding: 16px 22px; margin-bottom: 36px; }
-    .urgent[hidden] { display: none; }
-    .urgent .lb { background: #b42318; color: #fff; font-family: 'IBM Plex Sans Thai'; font-weight: 600; font-size: 15px; padding: 5px 14px; border-radius: 99px; white-space: nowrap; }
-    .urgent .tt { font-size: 17.5px; }
-    .urgent .ex { -webkit-line-clamp: 2; font-size: 15.5px; }
-    .urgent .go { color: #b42318; font-family: 'IBM Plex Sans Thai'; font-weight: 600; white-space: nowrap; display: inline-flex; gap: 6px; align-items: center; }
+    /* แถบเรื่องด่วน เต็มความกว้าง ต่อจากภาพใหญ่ */
+    .urgent { display: block; background: #b42318; color: #fff; margin-bottom: 64px; }
+    .urgent[hidden] { display: none; } .urgent[hidden] + .wrap { padding-top: 72px; }
+    .urgent .wrap { display: grid; grid-template-columns: auto 1fr auto; gap: 20px; align-items: center; padding-top: 18px; padding-bottom: 18px; }
+    .urgent .lb { background: #fff; color: #b42318; font-family: 'IBM Plex Sans Thai'; font-weight: 700; font-size: 16px; padding: 5px 16px; border-radius: 99px; }
+    .urgent .tt, .urgent:hover .tt { color: #fff; font-size: 18px; }
+    .urgent .ex { color: #ffe3df; font-size: 16px; -webkit-line-clamp: 2; }
+    .urgent .go { font-family: 'IBM Plex Sans Thai'; font-weight: 600; white-space: nowrap; display: inline-flex; gap: 8px; align-items: center; }
+    .urgent .go .ic { transition: transform .3s var(--ease); } .urgent:hover .go .ic { transform: translateX(6px); }
 
-    /* ข่าวเด่น + รายการล่าสุด */
-    .feat { display: grid; grid-template-columns: 1.12fr 1fr; gap: 44px; align-items: start; }
-    .lead .ph { border-radius: 16px; }
-    .lead .nb { display: grid; gap: 12px; padding-top: 20px; }
-    .lead .tt { font-size: 26px; line-height: 1.4; }
-    .side { border-top: 2px solid var(--navy); }
-    .row { display: grid; grid-template-columns: 188px 1fr; gap: 20px; padding: 20px 0; border-bottom: 1px solid var(--line); align-items: start; }
-    .row .ph { border-radius: 10px; }
-    .row .nb { display: grid; gap: 6px; }
-    .all { margin-top: 56px; }
-    .bar { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; border-top: 1px solid #dde2ea; border-bottom: 1px solid #dde2ea; padding: 10px 0; margin-bottom: 32px; }
-    .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
-    .tabs button { padding: 8px 14px; font-family: 'IBM Plex Sans Thai'; font-size: 15px; color: var(--ink-2); position: relative; }
-    .tabs button::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: -11px; height: 3px; background: var(--gold); transform: scaleX(0); transition: transform .3s var(--ease); }
-    .tabs button.on { color: var(--navy); font-weight: 600; }
-    .tabs button.on::after { transform: scaleX(1); }
+    /* เวทีข่าวเด่น: 4 ข่าวล่าสุดสลับอัตโนมัติ พื้นหลังมาจากโปสเตอร์ใบนั้น */
+    .spot { position: relative; border-radius: 28px; overflow: hidden; background: var(--navy-2); color: #fff; display: grid; grid-template-columns: 1.22fr 1fr; gap: 0 44px; padding: 36px; box-shadow: 0 30px 70px rgba(11, 26, 51, .32); }
+    .spot .bk { position: absolute; inset: -40px; background: center / cover no-repeat; filter: blur(38px) saturate(1.35); opacity: 0; transition: opacity 1.1s var(--ease); }
+    .spot .bk.on { opacity: .55; }
+    .spot::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(100deg, rgba(11, 26, 51, .35), rgba(11, 26, 51, .93) 58%); }
+    .spot::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: #fbbc04; z-index: 3; }
+    .spot .st, .spot .tx { position: relative; z-index: 2; display: grid; min-width: 0; }
+    .spot .st > *, .spot .tx > * { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity .6s var(--ease), transform .8s var(--ease), visibility 0s .6s; }
+    .spot .st > .on, .spot .tx > .on { opacity: 1; visibility: visible; transform: none; transition: opacity .6s var(--ease), transform .8s var(--ease); }
+    .spot .st > * { transform: scale(.96); align-self: center; } .spot .tx > * { transform: translateX(28px); align-self: center; }
+    .spot .ph { border-radius: 16px; box-shadow: 0 18px 44px rgba(0, 0, 0, .45); }
+    .spot .rt { position: relative; z-index: 2; display: grid; grid-template-rows: 1fr auto; gap: 28px; min-width: 0; }
+    .spot .meta { color: #cfdaec; font-size: 15.5px; }
+    .spot .tt, .spot .item:hover .tt { color: #fff; font-size: 32px; line-height: 1.38; margin: 14px 0 12px; }
+    .spot .ex { color: #d5deec; font-size: 17px; }
+    .spot .cta { display: inline-flex; align-items: center; gap: 10px; margin-top: 22px; background: #fbbc04; color: var(--navy-2); font-family: 'IBM Plex Sans Thai'; font-weight: 600; font-size: 17px; padding: 12px 24px; border-radius: 12px; transition: background .2s; }
+    .spot .item:hover .cta { background: #ffd04a; }
+    .thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .thumbs button { position: relative; border-radius: 10px; overflow: hidden; opacity: .6; transition: opacity .3s, box-shadow .3s; }
+    .thumbs button .ph { border-radius: 0; box-shadow: none; }
+    .thumbs button:hover { opacity: 1; } .thumbs button.on { opacity: 1; box-shadow: 0 0 0 3px #fbbc04; }
+
+    .all { margin-top: 64px; }
+    .bar { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; margin-bottom: 30px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tabs button { padding: 9px 20px; font-family: 'IBM Plex Sans Thai'; font-weight: 500; font-size: 15.5px; color: var(--navy); background: #fff; border-radius: 99px; box-shadow: inset 0 0 0 1px #c5d3ea; transition: background .2s, color .2s; }
+    .tabs button:hover { background: #e4edfc; }
+    .tabs button.on { background: var(--navy); color: #fbbc04; font-weight: 600; box-shadow: none; }
     .srch { position: relative; width: 300px; max-width: 100%; }
-    .srch .ic { position: absolute; left: 0; top: 50%; transform: translateY(-50%); color: var(--ink-3); }
-    .srch input { width: 100%; height: 40px; border: 0; border-bottom: 1px solid var(--line); padding: 0 0 0 28px; font: inherit; outline: none; background: transparent; transition: border-color .2s; }
-    .srch input:focus { border-bottom-color: var(--navy); }
+    .srch .ic { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--ink-3); }
+    .srch input { width: 100%; height: 44px; border: 1px solid #c5d3ea; border-radius: 99px; padding: 0 18px 0 42px; font: inherit; outline: none; background: #fff; transition: border-color .2s; }
+    .srch input:focus { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(251, 188, 4, .4); }
     .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px 28px; }
-    .grid .ph { border-radius: 14px; transition: box-shadow .3s var(--ease); }
-    .grid .item:hover .ph { box-shadow: 0 10px 28px rgba(19, 41, 75, .18); }
-    .grid .nb { display: grid; gap: 6px; padding-top: 14px; }
+    .grid .item { background: #fff; border-radius: 20px; overflow: hidden; box-shadow: 0 2px 4px rgba(19, 41, 75, .05), 0 12px 32px rgba(19, 41, 75, .1); transition: transform .4s var(--ease), box-shadow .4s var(--ease); position: relative; }
+    .grid .item::after { content: ''; position: absolute; left: 0; bottom: 0; height: 5px; width: 100%; background: #fbbc04; transform: scaleX(0); transform-origin: left; transition: transform .45s var(--ease); }
+    .grid .item:hover { transform: translateY(-8px); box-shadow: 0 4px 8px rgba(19, 41, 75, .06), 0 26px 50px rgba(19, 41, 75, .2); }
+    .grid .item:hover::after { transform: scaleX(1); }
+    .grid .nb { display: grid; gap: 10px; padding: 18px 22px 24px; }
+    .grid .tt { font-size: 18.5px; }
     .empty { grid-column: 1 / -1; text-align: center; color: var(--ink-3); padding: 40px 0; }
     .btn-out { display: inline-flex; align-items: center; gap: 10px; border: 1px solid var(--navy); color: var(--navy); padding: 11px 26px; font-family: 'IBM Plex Sans Thai'; font-weight: 500; transition: all .25s; }
     .btn-out:hover { background: var(--navy); color: #fff; }
     .center { text-align: center; margin-top: 44px; }
 
-    /* บริการที่ใช้บ่อย: ผู้ปกครอง | ครู */
-    .svc { background: #eef3fa; }
-    .svcs { display: grid; grid-template-columns: 1fr 1.9fr; gap: 24px; }
-    .pn { border-radius: 18px; padding: 30px 32px 32px; background: #fff; }
-    .pn h3 { font-size: 21px; font-weight: 600; color: var(--navy); margin-bottom: 18px; }
-    .pn.dk { background: var(--navy); color: #d5deec; display: flex; flex-direction: column; }
-    .pn.dk h3 { color: #fff; margin-bottom: 8px; }
-    .pay { margin-top: auto; background: #fbbc04; color: var(--navy-2); font-family: 'IBM Plex Sans Thai'; font-weight: 600; font-size: 17px; border-radius: 12px; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; gap: 10px; transition: background .2s; }
-    .pay:hover { background: #ffd04a; }
-    .pn.dk .lk { margin-top: 14px; color: #fff; text-decoration: underline; text-underline-offset: 4px; }
-    .qs { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
-    .q { display: flex; align-items: center; gap: 14px; padding: 15px 2px; border-top: 1px solid var(--line); color: var(--navy); font-family: 'IBM Plex Sans Thai'; font-weight: 500; font-size: 17px; }
-    .q .ic:first-child { color: var(--gold); width: 24px; height: 24px; }
-    .q .ic:last-child { margin-left: auto; color: var(--ink-3); transition: transform .25s var(--ease); }
-    .q:hover { color: #1d4ed8; } .q:hover .ic:last-child { transform: translateX(4px); color: #1d4ed8; }
+    /* บริการที่ใช้บ่อย: การ์ดกระจกแบบเดียวกับภาพใหญ่ + รัศมีสายฟ้าจากตราโรงเรียน */
+    .svc { background: linear-gradient(135deg, #1b478f, #13294b 62%); color: #fff; position: relative; overflow: hidden; }
+    .rays { position: absolute; right: -240px; top: 50%; width: 1000px; height: 1000px; margin-top: -500px; color: #fbbc04; opacity: .16; pointer-events: none; }
+    .svc .wrap { position: relative; }
+    .svc .sh h2 { color: #fff; } .svc .sh h2::after { background: #fbbc04; }
+    .svcs { display: grid; grid-template-columns: 1fr 2fr; gap: 22px; }
+    .pay { background: #fbbc04; color: var(--navy-2); border-radius: 24px; padding: 30px; display: flex; flex-direction: column; font-family: 'IBM Plex Sans Thai'; box-shadow: 0 18px 44px rgba(0, 0, 0, .25); transition: transform .4s var(--ease), background .2s; }
+    .pay:hover { transform: translateY(-6px); background: #ffc824; }
+    .pay .ic.lg { width: 52px; height: 52px; }
+    .pay b { font-size: 29px; font-weight: 700; line-height: 1.3; margin: 18px 0 8px; }
+    .pay p { font-size: 16.5px; font-weight: 500; }
+    .pay .g { margin-top: auto; padding-top: 22px; display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 17px; }
+    .qs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .q { background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .18); border-radius: 20px; padding: 22px; min-height: 148px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; font-family: 'IBM Plex Sans Thai'; font-weight: 600; font-size: 18px; line-height: 1.4; transition: transform .35s var(--ease), background .3s, border-color .3s; }
+    .q .ic { width: 34px; height: 34px; color: #fbbc04; stroke-width: 1.5; }
+    .q:hover { transform: translateY(-6px); background: rgba(255, 255, 255, .17); border-color: #fbbc04; }
 
     footer { background: var(--navy-2); color: #aab5c7; font-size: 15px; }
     footer .cols { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 40px; padding: 56px 32px 40px; }
@@ -215,21 +228,20 @@
 
     @media (max-width: 1080px) {
       .grid { grid-template-columns: repeat(2, 1fr); }
-      .feat, .svcs { grid-template-columns: 1fr; }
-      .pay { margin-top: 20px; }
+      .spot { grid-template-columns: 1fr; gap: 28px; }
+      .svcs { grid-template-columns: 1fr; }
       footer .cols { grid-template-columns: 1fr 1fr; }
     }
     @media (max-width: 640px) {
       .wrap { padding: 0 18px; }
       section { padding: 48px 0; }
       .sh h2 { font-size: 27px; }
-      .urgent { grid-template-columns: 1fr; gap: 10px; padding: 16px 18px; margin-bottom: 28px; } .urgent .lb { justify-self: start; } .urgent .ex { -webkit-line-clamp: 6; }
-      .lead .tt { font-size: 21px; }
-      .row { grid-template-columns: 112px 1fr; gap: 14px; padding: 16px 0; }
-      .row .tt, .grid .tt { font-size: 16.5px; }
-      .grid { grid-template-columns: 1fr; }
-      .tabs { flex-wrap: nowrap; overflow-x: auto; margin: 0 -18px; padding: 0 18px 11px; scrollbar-width: none; } .tabs button { white-space: nowrap; } .bar { padding-bottom: 12px; } .srch { width: 100%; }
-      .pn { padding: 24px 20px; } .qs { grid-template-columns: 1fr; }
+      .urgent { margin-bottom: 44px; } .urgent .wrap { grid-template-columns: 1fr; gap: 10px; } .urgent .lb { justify-self: start; } .urgent .ex { -webkit-line-clamp: 6; }
+      .spot { padding: 16px 16px 20px 22px; border-radius: 20px; margin: 0 -6px; } .spot .ph { border-radius: 10px; } .spot .tt, .spot .item:hover .tt { font-size: 22px; } .thumbs { gap: 8px; }
+      .grid { grid-template-columns: 1fr; gap: 24px; }
+      .tabs { flex-wrap: nowrap; overflow-x: auto; margin: 0 -18px; padding: 2px 18px; scrollbar-width: none; max-width: 100vw; } .tabs button { white-space: nowrap; } .srch { width: 100%; }
+      .rays { opacity: .09; }
+      .qs { grid-template-columns: 1fr 1fr; gap: 12px; } .q { padding: 18px; min-height: 132px; font-size: 16.5px; }
       footer .cols { grid-template-columns: 1fr; gap: 28px; padding: 40px 18px 28px; }
       .modal { padding: 0; } .sheet .bd { padding: 20px 18px 28px; }
     }
@@ -247,7 +259,7 @@
     <div class="hero-in">
       <div class="site-header">
         <img src="https://drive.google.com/thumbnail?id=1PVf5EA7ntHrhJBLbwOuobqWfd9mvscY8&sz=w500" alt="MVSK LOGO" class="logo">
-        <h1 class="finance-title">กลุ่มบริหารงานงบประมาณ</h1>
+        <h1 class="finance-title">กลุ่มบริหารงบประมาณ</h1>
         <span class="school-subtitle-th">โรงเรียนมหาวชิราวุธ จังหวัดสงขลา</span>
         <span class="school-subtitle-en">MAHAVAJIRAVUDH CHANGWATSONGKHLA SCHOOL</span>
       </div>
@@ -305,35 +317,10 @@
     </div>
   </div>
 
-  <section class="svc" id="services">
-    <div class="wrap">
-      <div class="sh rv"><h2>บริการที่ใช้บ่อย</h2></div>
-      <div class="svcs">
-        <div class="pn dk rv">
-          <h3>ผู้ปกครองและนักเรียน</h3>
-          <p>พิมพ์ใบแจ้งชำระเงิน แล้วจ่ายผ่าน Mobile Banking ได้ทุกธนาคาร</p>
-          <a class="pay" href="https://schoolbillingdev31.com/SBMVSK/Pages/PrintReportPayInForStudent.aspx" target="_blank" rel="noopener">ชำระเงินบำรุงการศึกษา<svg class="ic"><use href="#i-external"/></svg></a>
-          <a class="lk" href="<?= getScriptUrl(); ?>?page=student">ดูขั้นตอนและข่าวสำหรับนักเรียน</a>
-        </div>
-        <div class="pn rv">
-          <h3>ครูและบุคลากร</h3>
-          <div class="qs">
-            <a class="q" href="<?= getScriptUrl(); ?>?page=Loan&t=loan"><svg class="ic"><use href="#i-receipt"/></svg>ทำสัญญายืมเงิน<svg class="ic sm"><use href="#i-arrow"/></svg></a>
-            <a class="q" href="<?= getScriptUrl(); ?>?page=Loan&t=return"><svg class="ic"><use href="#i-refresh"/></svg>ส่งคืนเงินยืม<svg class="ic sm"><use href="#i-arrow"/></svg></a>
-            <a class="q" href="<?= getScriptUrl(); ?>?page=Loan&t=adv"><svg class="ic"><use href="#i-coins"/></svg>ขอเบิกเงิน<svg class="ic sm"><use href="#i-arrow"/></svg></a>
-            <a class="q" href="https://drive.google.com/drive/folders/1MAVZSuX1EqYbylITkW2Agn09qH5XHEIA?usp=sharing" target="_blank" rel="noopener"><svg class="ic"><use href="#i-file"/></svg>แบบฟอร์มการเงิน<svg class="ic sm"><use href="#i-external"/></svg></a>
-            <a class="q" href="https://drive.google.com/drive/folders/15tkyyaOcauqCc4JJLilAJgmJBd_7ROIN?usp=sharing" target="_blank" rel="noopener"><svg class="ic"><use href="#i-check"/></svg>ตัวอย่างการกรอกแบบฟอร์ม<svg class="ic sm"><use href="#i-external"/></svg></a>
-            <a class="q" href="<?= getScriptUrl(); ?>?page=teacher"><svg class="ic"><use href="#i-users"/></svg>บริการสำหรับครูทั้งหมด<svg class="ic sm"><use href="#i-arrow"/></svg></a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <section id="news">
+    <div class="urgent item" id="urgent" hidden></div>
     <div class="wrap">
       <div class="sh rv"><h2>ข่าวประชาสัมพันธ์</h2><a class="link-more" href="#all" data-go="all">ค้นหาข่าวทั้งหมด<svg class="ic"><use href="#i-down"/></svg></a></div>
-      <div class="urgent item" id="urgent" hidden></div>
       <div class="feat" id="feat"></div>
       <div class="all" id="all">
         <div class="bar rv">
@@ -347,10 +334,28 @@
   </section>
 
 
+  <section class="svc" id="services">
+    <svg class="rays" viewBox="0 0 1000 1000" aria-hidden="true"><path d="M690 500L800 500L790 516L880 505L867 522L990 515M685 542L792 567L779 580L869 589L853 603L974 623M671 582L770 630L754 640L840 669L821 679L935 726M649 618L735 687L716 693L794 740L773 746L874 817M618 649L687 735L668 736L733 800L712 801L794 892M582 671L630 770L611 768L661 844L640 841L699 948M542 685L567 792L549 786L580 871L560 863L595 981M500 690L500 800L484 790L495 880L478 867L485 990M458 685L433 792L420 779L411 869L397 853L377 974M418 671L370 770L360 754L331 840L321 821L274 935M382 649L313 735L307 716L260 794L254 773L183 874M351 618L265 687L264 668L200 733L199 712L108 794M329 582L230 630L232 611L156 661L159 640L52 699M315 542L208 567L214 549L129 580L137 560L19 595M310 500L200 500L210 484L120 495L133 478L10 485M315 458L208 433L221 420L131 411L147 397L26 377M329 418L230 370L246 360L160 331L179 321L65 274M351 382L265 313L284 307L206 260L227 254L126 183M382 351L313 265L332 264L267 200L288 199L206 108M418 329L370 230L389 232L339 156L360 159L301 52M458 315L433 208L451 214L420 129L440 137L405 19M500 310L500 200L516 210L505 120L522 133L515 10M542 315L567 208L580 221L589 131L603 147L623 26M582 329L630 230L640 246L669 160L679 179L726 65M618 351L687 265L693 284L740 206L746 227L817 126M649 382L735 313L736 332L800 267L801 288L892 206M671 418L770 370L768 389L844 339L841 360L948 301M685 458L792 433L786 451L871 420L863 440L981 405" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>
+    <div class="wrap">
+      <div class="sh rv"><h2>บริการที่ใช้บ่อย</h2></div>
+      <div class="svcs">
+        <a class="pay rv" href="https://schoolbillingdev31.com/SBMVSK/Pages/PrintReportPayInForStudent.aspx" target="_blank" rel="noopener"><svg class="ic lg"><use href="#i-card"/></svg><b>ชำระเงินบำรุงการศึกษา</b><p>พิมพ์ใบแจ้งชำระเงิน แล้วจ่ายผ่าน Mobile Banking ได้ทุกธนาคาร</p><span class="g">พิมพ์ใบแจ้งชำระเงิน<svg class="ic"><use href="#i-external"/></svg></span></a>
+        <div class="qs">
+          <a class="q rv" href="<?= getScriptUrl(); ?>?page=Loan&t=loan"><svg class="ic"><use href="#i-receipt"/></svg>ทำสัญญายืมเงิน</a>
+          <a class="q rv" href="<?= getScriptUrl(); ?>?page=Loan&t=return"><svg class="ic"><use href="#i-refresh"/></svg>ส่งคืนเงินยืม</a>
+          <a class="q rv" href="<?= getScriptUrl(); ?>?page=Loan&t=adv"><svg class="ic"><use href="#i-coins"/></svg>ขอเบิกเงิน</a>
+          <a class="q rv" href="https://drive.google.com/drive/folders/1MAVZSuX1EqYbylITkW2Agn09qH5XHEIA?usp=sharing" target="_blank" rel="noopener"><svg class="ic"><use href="#i-file"/></svg>แบบฟอร์มการเงิน</a>
+          <a class="q rv" href="https://drive.google.com/drive/folders/15tkyyaOcauqCc4JJLilAJgmJBd_7ROIN?usp=sharing" target="_blank" rel="noopener"><svg class="ic"><use href="#i-edit"/></svg>ตัวอย่างการกรอกแบบฟอร์ม</a>
+          <a class="q rv" href="<?= getScriptUrl(); ?>?page=student"><svg class="ic"><use href="#i-cap"/></svg>ข่าวและขั้นตอนสำหรับนักเรียน</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <footer id="contact">
     <div class="wrap cols">
       <div>
-        <div class="fb"><img src="https://drive.google.com/thumbnail?id=1PVf5EA7ntHrhJBLbwOuobqWfd9mvscY8&sz=w200" alt=""><span><b>กลุ่มบริหารงานงบประมาณ</b>โรงเรียนมหาวชิราวุธ จังหวัดสงขลา</span></div>
+        <div class="fb"><img src="https://drive.google.com/thumbnail?id=1PVf5EA7ntHrhJBLbwOuobqWfd9mvscY8&sz=w200" alt=""><span><b>กลุ่มบริหารงบประมาณ</b>โรงเรียนมหาวชิราวุธ จังหวัดสงขลา</span></div>
         <p>เลขที่ 19 ถนนราชดำเนิน ตำบลบ่อยาง<br>อำเภอเมืองสงขลา จังหวัดสงขลา 90000</p>
       </div>
       <div>
@@ -366,7 +371,7 @@
         <ul><li><a href="mailto:mvskschool@gmail.com">mvskschool@gmail.com</a></li></ul>
       </div>
     </div>
-    <div class="bt"><div class="wrap"><span>© 2569 กลุ่มบริหารงานงบประมาณ โรงเรียนมหาวชิราวุธ จังหวัดสงขลา</span><img src="https://hits.sh/mvsk.ac.th/budget_home.svg?style=flat&label=views&color=13294b&labelColor=555555" alt="" height="20"></div></div>
+    <div class="bt"><div class="wrap"><span>© 2569 กลุ่มบริหารงบประมาณ โรงเรียนมหาวชิราวุธ จังหวัดสงขลา</span><img src="https://hits.sh/mvsk.ac.th/budget_home.svg?style=flat&label=views&color=13294b&labelColor=555555" alt="" height="20"></div></div>
   </footer>
 
   <div class="modal" id="modal" role="dialog" aria-modal="true">
@@ -378,7 +383,7 @@
 
   <script>
     var TYPES = { 'alert': 'ด่วนที่สุด', 'finance-alert': 'งานการเงิน', 'supplies-alert': 'งานพัสดุ', 'plan-alert': 'งานแผนงาน', 'bank-alert': 'ธนาคารโรงเรียน', 'control-alert': 'ควบคุมภายใน', 'office-alert': 'งานสำนักงาน', 'student-alert': 'นักเรียน', 'teacher-alert': 'ครู', 'general': 'ข่าวทั่วไป', 'document': 'เอกสาร/ดาวน์โหลด' };
-    var DEF_SLIDE = { imageUrl: 'https:' + String.fromCharCode(47, 47) + 'drive.google.com/thumbnail?id=1z1tiStUX6sSO5Fg1by-5HPU7mJ2oX8No&sz=w1920', title: 'กลุ่มบริหารงานงบประมาณ', subtitle: 'โรงเรียนมหาวชิราวุธ จังหวัดสงขลา' };
+    var DEF_SLIDE = { imageUrl: 'https:' + String.fromCharCode(47, 47) + 'drive.google.com/thumbnail?id=1z1tiStUX6sSO5Fg1by-5HPU7mJ2oX8No&sz=w1920', title: 'กลุ่มบริหารงบประมาณ', subtitle: 'โรงเรียนมหาวชิราวุธ จังหวัดสงขลา' };
     var PAGE = 6, DUR = 7000;
     var ST = { featIds: [], news: [], slides: [], type: 'all', q: '', shown: PAGE, cur: 0, timer: null, openId: '' };
     var BASE = (document.getElementById('baseUrl').textContent || '').trim();
@@ -429,11 +434,6 @@
       ph.querySelectorAll('.dots i').forEach(function (el, j) { el.classList.toggle('on', j === i); });
     }
     setInterval(function () { if (!document.hidden) document.querySelectorAll('.ph[data-n]').forEach(function (ph) { if (Number(ph.dataset.n) > 1) step(ph, 1); }); }, 7000);
-    function files(a, max) {
-      return a.links.length ? '<div class="files">' + a.links.slice(0, max).map(function (l) {
-        return '<a class="file" href="' + esc(safeUrl(l.url)) + '" target="_blank" rel="noopener">' + icon('file', 'sm') + '<span>' + esc(l.name) + '</span></a>';
-      }).join('') + '</div>' : '';
-    }
     function dateText(a) { return String(a.date || '').replace(/^วันที่\s*/, '').replace(/พ\.ศ\.\s*/, ''); }
     function datePill(a) { return a.date ? '<span class="dt">' + icon('calendar', 'sm') + esc(dateText(a)) + '</span>' : ''; }
     function meta(a, nf) {
@@ -445,9 +445,22 @@
     function card(a, cls) {
       return '<article class="item rv ' + (cls || '') + '"' + open_(a) + '>' + photo(a) + '<div class="nb">' + meta(a, true) + '<h3 class="tt">' + esc(a.title) + '</h3></div></article>';
     }
-    function lead(a) {
-      return '<article class="lead item rv"' + open_(a) + '>' + photo(a) + '<div class="nb">' + meta(a) + '<h3 class="tt">' + esc(a.title) + '</h3>' + (a._t ? '<p class="ex">' + esc(a._t) + '</p>' : '') + files(a, 3) + '</div></article>';
+    function spot(L) {
+      var on = function (i) { return i ? '' : ' on'; };
+      return '<div class="spot rv" id="spot">' + L.map(function (a, i) { return '<div class="bk' + on(i) + '" style="' + (imgs(a)[0] ? bg(imgs(a)[0]) : '') + '"></div>'; }).join('') +
+        '<div class="st">' + L.map(function (a, i) { return '<div class="item' + on(i) + '" data-open="' + esc(a.id) + '">' + photo(a) + '</div>'; }).join('') + '</div>' +
+        '<div class="rt"><div class="tx">' + L.map(function (a, i) { return '<article class="item' + on(i) + '"' + open_(a) + '>' + meta(a, true) + '<h3 class="tt">' + esc(a.title) + '</h3>' + (a._t ? '<p class="ex">' + esc(a._t) + '</p>' : '') + '<span class="cta">อ่านรายละเอียด' + icon('arrow', 'sm') + '</span></article>'; }).join('') + '</div>' +
+        (L.length > 1 ? '<div class="thumbs">' + L.map(function (a, i) { return '<button type="button" class="' + on(i) + '" data-spot="' + i + '" aria-label="' + esc(a.title) + '"><div class="ph"><div class="im on" style="' + (imgs(a)[0] ? bg(imgs(a)[0]) : '') + '"></div></div></button>'; }).join('') + '</div>' : '') + '</div></div>';
     }
+    var SP = { i: 0, hold: false };
+    function goSpot(i) {
+      var el = $('spot'); if (!el) return; SP.i = i;
+      ['.bk', '.st > *', '.tx > *', '.thumbs button'].forEach(function (q) { el.querySelectorAll(q).forEach(function (x, k) { x.classList.toggle('on', k === i); }); });
+    }
+    setInterval(function () {
+      var el = $('spot'), n = el ? el.querySelectorAll('.thumbs button').length : 0;
+      if (n > 1 && !SP.hold && !document.hidden && !el.matches(':hover') && !el.contains(document.activeElement) && !matchMedia('(prefers-reduced-motion: reduce)').matches) goSpot((SP.i + 1) % n);
+    }, 6500);
     function renderFeat() {
       var L = ST.news.slice().sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); });
       /* เรื่องด่วน: ข่าวประเภทด่วนที่สุดที่ประกาศไม่เกิน 60 วัน */
@@ -456,11 +469,11 @@
       $('urgent').hidden = !u;
       if (u) {
         ['tabindex', 'role', 'data-open'].forEach(function (k, i) { $('urgent').setAttribute(k, ['0', 'button', u.id][i]); });
-        $('urgent').innerHTML = '<span class="lb">ด่วน</span><div><h3 class="tt">' + esc(u.title) + '</h3>' + (u._t ? '<p class="ex">' + esc(u._t) + '</p>' : '') + '</div><span class="go">อ่านประกาศ' + icon('arrow', 'sm') + '</span>';
+        $('urgent').innerHTML = '<div class="wrap"><span class="lb">ด่วน</span><div><h3 class="tt">' + esc(u.title) + '</h3>' + (u._t ? '<p class="ex">' + esc(u._t) + '</p>' : '') + '</div><span class="go">อ่านประกาศ' + icon('arrow', 'sm') + '</span></div>';
       }
       L = L.slice(0, 4);
       ST.featIds = L.concat(u ? [u] : []).map(function (x) { return x.id; });
-      $('feat').innerHTML = L.length ? lead(L[0]) + (L.length > 1 ? '<div class="side">' + L.slice(1).map(function (a) { return card(a, 'row'); }).join('') + '</div>' : '') : '<div class="empty">ยังไม่มีข่าวประชาสัมพันธ์</div>';
+      $('feat').innerHTML = L.length ? spot(L) : '<div class="empty">ยังไม่มีข่าวประชาสัมพันธ์</div>'; SP.i = 0;
     }
 
     function renderAll() {
@@ -537,6 +550,7 @@
       if (t.closest('a.file')) return;
       var gl = t.closest('[data-gal]'); if (gl) { step(gl.closest('.ph'), Number(gl.dataset.gal)); return; }
       var g = t.closest('[data-go]'); if (g) { e.preventDefault(); $(g.dataset.go).scrollIntoView({ behavior: 'smooth' }); $('nav').classList.remove('show'); return; }
+      var sp = t.closest('[data-spot]'); if (sp) { SP.hold = true; goSpot(Number(sp.dataset.spot)); return; }
       var o = t.closest('[data-open]'); if (o) { openNews(o.dataset.open); return; }
       if (t.closest('[data-close]') || t === $('modal')) { closeNews(); return; }
       if (t.closest('#copyLink')) { copy(BASE + '?news=' + encodeURIComponent(ST.openId)); return; }
