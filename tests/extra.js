@@ -164,7 +164,7 @@ t('ทะเบียนคุมแบบ 2570: ผูกไฟล์ไม่�
   eq(R[0].uses[0].date, '2026-11-12'); eq(s.d[2][22], 'รหัสอ้างอิง'); eq(s.d[3][6], 720720); });
 t('ทะเบียนคุมแบบ 2570: บันทึกใช้เงินลงช่องครั้งที่ 1–5 ไม่แตะช่องอื่น และไม่ทับยอดที่คนอื่นแก้ในไฟล์', () => { const { W, s } = reg70(); W.run('importLedgerFromExt(2570)'); const id = W.run("getLedgerData(2570).rows[1].id");
   for (let k = 1; k <= 6; k++) eq(W.run(`saveLedgerUse({ledgerId:'${id}',date:'2026-12-0${k}',amount:${k}}).warn`), ''); eq([7, 9, 11, 13, 15].map(c => s.d[4][c]), [1, 2, 3, 4, 11]); eq(+s.d[4][16], +beD(2569, 12, 6)); eq([s.d[4][1], s.d[4][20]], ['ว2', 'คืน']); eq(s.f['5,18'], '=H5+J5+L5+N5+P5');
-  s.d[4][7] = 500; if (!/ถูกแก้โดยตรง/.test(W.run(`saveLedgerUse({ledgerId:'${id}',date:'2026-12-07',amount:1}).warn`))) throw new Error('ไม่เตือน'); eq(s.d[4][7], 500);
+  s.d[4][7] = 500; throws(() => W.run(`saveLedgerUse({ledgerId:'${id}',date:'2026-12-07',amount:1})`)); eq(s.d[4][7], 500);
   eq(W.run("saveLedgerEntry({date:'2026-12-08',item:'ใหม่',amount:100}).warn"), ''); eq([s.d[5][5], s.d[5][6]], ['ใหม่', 100]); });
 t('ทะเบียนคุมแบบเดิม (A–J + K) ยังเขียนเหมือนเดิม', () => { const W = base(), s = new W.Sheet('a'); s.maxC = 11; s.d = [['วัน เดือน ปี', 'รหัสแหล่งเงิน', 'รหัสกิจกรรมหลัก', 'รหัสงบประมาณ', 'รายการ', 'จำนวนเงินรับ', 'จ่ายไปแล้ว', 'คงเหลือ', 'ผู้รับผิดชอบ', 'หมายเหตุ', '']]; W.ext.OLD = { getSheets: () => [s], getName: () => 'x', getUrl: () => 'u' }; W.run("setLedgerExt(2570,'OLD')");
   eq(W.run("saveLedgerEntry({date:'2026-12-08',item:'ก',amount:100,paid:30}).warn"), ''); eq(s.d[1].slice(4, 7), ['ก', 100, 30]); if (!/^BL-/.test(s.d[1][10])) throw new Error('ไม่มีรหัส'); });
@@ -180,3 +180,15 @@ t('ดึงยอดหนังสือจัดสรรจากแผ่�
   const s = new W.Sheet('ปีงบ70'); s.d = V; W.ext['16S5lI8S1XAW15YRNbUjc9A3Ztb78d2QrqhhKDRrH7pk'] = { getSheetByName: n => n === 'ปีงบ70' ? s : null };
   W.run("importLegacySheets(['ปีงบ70'])"); W.run("importLegacySheets(['ปีงบ70'])"); const A = W.run("readObjects_('Allocations')"); eq(A.map(a => [a.term, a.fy, a.total, a.docNo, a.docDate, a.TEACH]), [['2/2569', 2570, 8479240, 'ว19522', '2026-11-02', 6068160], ['2/2569', 2570, 3578000, 'ว21487', '2026-11-30', 2560500]]);
   const T = W.run("getDashboard(2570,'ALL').total"); eq([T.allocated, T.received], [12057240, 12057240]); });
+
+const syncWorld = () => { const { W, s } = reg70(); const csv = require('fs').readFileSync(__dirname + '/alloc70.csv', 'utf8').split('\n').map(l => (l.match(/("([^"]*)"|[^,]*)(,|$)/g) || []).map(x => x.replace(/,$/, '').replace(/^"|"$/g, '')));
+  const a = new W.Sheet('ปีงบ70'); a.d = csv; W.ext['16S5lI8S1XAW15YRNbUjc9A3Ztb78d2QrqhhKDRrH7pk'] = { getSheets: () => [a], getSheetByName: () => a };
+  const f = { t: 1, rows: null }; W.files['1ogMXXMQv6p132xcoQCY2X5ZQPB7prktN'] = { getLastUpdated: () => new Date(f.t), getBlob: () => ({ file: __dirname + '/bankbook.xlsx', setContentType() { return this; } }) };
+  W.run("offSetSetting_('ledgerSpreadsheetId_' + fyOf_(todayIso_()),'x','F70')"); return { W, s, a, f }; };
+t('ซิงก์ทุกไฟล์: รอบแรกดึงครบ รอบสองไม่เปลี่ยน แก้ในไฟล์แล้วตามมา', () => { const { W, s, a, f } = syncWorld(); if (W.run('fyOf_(todayIso_())') !== 2570) return;
+  const r1 = W.run('syncNow()'); eq([r1.alloc.ok, r1.ledger.ok, r1.bank.ok], [true, true, true], JSON.stringify(r1)); eq(W.run("getBankBook('2026-12')").close, 1234.5); const n = W.run("readObjects_('AuditLog').length");
+  const r2 = W.run('syncNow()'); eq([r2.alloc.msg, r2.bank.msg, r2.ledger.msg], ['ไม่มีการเปลี่ยนแปลง', 'ไม่มีการเปลี่ยนแปลง', 'รายการใหม่ 0 แก้ไข 0']); eq(W.run("readObjects_('AuditLog').length"), n);
+  s.d[4][7] = 500; s.d[4][8] = beD(2569, 12, 1); s.d[4][5] = 'HCEC แก้'; eq(W.run('syncNow()').ledger.msg, 'รายการใหม่ 0 แก้ไข 1'); const R = W.run('getLedgerData(2570).rows[1]'); eq([R.item, R.paid, R.uses[0].date], ['HCEC แก้', 500, '2026-12-01']);
+  eq(W.run(`saveLedgerUse({ledgerId:'${R.id}',date:'2026-12-02',amount:7}).warn`), ''); eq([s.d[4][7], s.d[4][9]], [500, 7]); eq(W.run('syncNow()').ledger.msg, 'รายการใหม่ 0 แก้ไข 0');
+  f.t = 2; const id = W.run("getBankBook('2026-12').rows[0].id"); W.run(`updateObject_('BankBook','${id}',{'in':999})`); const b = W.run('syncNow()').bank; eq(b.msg, 'เพิ่ม 1 ปรับ 0 เอาออก 1'); eq(W.run("getBankBook('2026-12')").close, 1234.5); });
+t('ซิงก์: เปิดไฟล์ไม่ได้ไม่ล้มทั้งชุด ตัวตั้งเวลาปลอมและครูเรียกไม่ได้', () => { const { W } = syncWorld(); W.files = {}; const r = W.run('syncNow()'); eq([r.alloc.ok, r.bank.ok], [true, false]); throws(() => W.run('hourlySync({triggerUid:1})')); W.me = 'n@mvsk.ac.th'; ['syncNow()', 'setupSync()', 'saveSyncLinks({})', "readBankBookFile('')", 'importBankBook({})'].forEach(c => throws(() => W.run(c), c)); });

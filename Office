@@ -434,7 +434,7 @@ function getBankData(account, asOf) {
 const BANKBOOK = { account: '901-6-06469-9', bank: 'ธนาคาร กรุงไทย จำกัด(มหาชน)', fund: 'เงินงบประมาณ' };
 function bbOpen_() { try { const o = JSON.parse(getSetting_('bankBookOpen') || 'null'); return o && /^\d{4}-\d\d$/.test(o.ym) ? { ym: o.ym, amount: round2_(num_(o.amount)) } : null; } catch (e) { return null; } }
 function bbRows_() {
-  return readObjects_('BankBook').map(r => ({ id: offStr_(r.id), seq: num_(r.seq), dt: offStr_(r.dt), docNo: offStr_(r.docNo), item: offStr_(r.item), 'in': round2_(num_(r['in'])), out: round2_(num_(r.out)), owner: offStr_(r.owner), note: offStr_(r.note) }))
+  return readObjects_('BankBook').map(r => ({ id: offStr_(r.id), seq: num_(r.seq), dt: offStr_(r.dt), docNo: offStr_(r.docNo), item: offStr_(r.item), 'in': round2_(num_(r['in'])), out: round2_(num_(r.out)), owner: offStr_(r.owner), note: offStr_(r.note), src: offStr_(r.src) }))
     .sort((a, b) => a.dt.localeCompare(b.dt) || a.seq - b.seq);
 }
 /** ยอดยกมาต้นเดือน = ยอดตั้งต้น + รับ − จ่าย ของทุกเดือนก่อนหน้า (null = ยังไม่ตั้ง หรือเป็นเดือนก่อนเดือนตั้งต้น) */
@@ -475,7 +475,7 @@ function saveBankBookRow(o) {
     if (o.id) {
       const old = bbRows_().find(r => r.id === o.id);
       if (!old) throw new Error('ไม่พบรายการ');
-      updateObject_('BankBook', o.id, Object.assign(bbCell_(rec), { updatedAt: new Date() }));
+      updateObject_('BankBook', o.id, Object.assign(bbCell_(rec), { updatedAt: new Date(), src: old.src ? 'edited' : '' }));
       audit_('update', 'BankBook', o.id, { before: old, after: rec });
       return o.id;
     }
@@ -497,10 +497,12 @@ function deleteBankBookRow(id) {
 }
 /**
  * นำเข้าจากไฟล์ Excel ทะเบียนคุม data = { rows: [{dt, docNo, item, in, out, owner, note}], bring: {'2026-10': ยอดยกมา} }
- * นำเข้าซ้ำได้: รายการเดิม (เวลา+ยอดเงินตรงกัน) ไม่เพิ่มซ้ำ แต่เติมช่องที่ในระบบยังว่างให้
+ * นำเข้าซ้ำได้: รายการเดิม (เวลา+ยอดเงินตรงกัน) ไม่เพิ่มซ้ำ · src = file ข้อความตามไฟล์เสมอ และถ้าถูกลบ/แก้ยอดในไฟล์จะเอาออก
+ * src = edited (แก้ในระบบแล้ว) หรือว่าง (กรอกในระบบ) → ไม่ลบ เติมเฉพาะช่องที่ยังว่าง
  */
-function importBankBook(data) {
-  const u = offWrite_();
+function importBankBook(data) { offWrite_(); return bbImport_(data); }
+function bbImport_(data) {
+  const u = currentUser_();
   data = data || {};
   const list = [].concat(data.rows || []).map(bbClean_);
   if (!list.length) throw new Error('ไม่พบรายการในไฟล์');
@@ -511,18 +513,22 @@ function importBankBook(data) {
     const add = [], now = new Date();
     list.forEach(r => {
       const old = (have[key(r)] || []).shift();
-      if (!old) { add.push(Object.assign({ id: newId_('BB'), seq: ++seq, account: BANKBOOK.account, createdBy: u.email, createdAt: now, updatedAt: now }, bbCell_(r))); return; }
+      if (!old) { add.push(Object.assign({ id: newId_('BB'), seq: ++seq, account: BANKBOOK.account, createdBy: u.email, createdAt: now, updatedAt: now, src: 'file' }, bbCell_(r))); return; }
       const f = {};
-      ['docNo', 'item', 'owner', 'note'].forEach(k => { if (r[k] && !old[k]) f[k] = r[k]; });
+      ['docNo', 'item', 'owner', 'note'].forEach(k => { if (r[k] && r[k] !== old[k] && (!old[k] || old.src === 'file')) f[k] = r[k]; });
       if (Object.keys(f).length) { updateObject_('BankBook', old.id, Object.assign(f, { updatedAt: now })); updated++; }
     });
+    const inFile = {}; list.forEach(r => { inFile[r.dt.slice(0, 7)] = 1; });
+    const gone = {}; Object.keys(have).forEach(k => have[k].forEach(r => { if (r.src === 'file' && inFile[r.dt.slice(0, 7)]) gone[r.id] = 1; }));
+    const removed = Object.keys(gone).length;
+    if (removed) deleteWhere_('BankBook', r => !!gone[offStr_(r.id)]);
     appendObjects_('BankBook', add);
     const yms = Object.keys(data.bring || {}).filter(k => /^\d{4}-\d\d$/.test(k)).sort(), open = bbOpen_();
     if (yms.length && (!open || yms[0] < open.ym)) bbSetOpen_(yms[0], data.bring[yms[0]]);
     const all = bbRows_(), op = bbOpen_();
     const diff = yms.filter(k => { const b = bbBring_(all, op, k); return b !== null && !same_(b, round2_(num_(data.bring[k]))); });
-    audit_('import', 'BankBook', '', { added: add.length, updated: updated });
-    return { added: add.length, updated: updated, skipped: list.length - add.length, diff: diff, last: list[list.length - 1].dt.slice(0, 7) };
+    if (add.length || updated || removed) audit_('import', 'BankBook', '', { added: add.length, updated: updated, removed: removed });
+    return { added: add.length, updated: updated, removed: removed, skipped: list.length - add.length, diff: diff, last: list[list.length - 1].dt.slice(0, 7) };
   });
 }
 
@@ -697,7 +703,7 @@ function getCloseData(fy) {
     return { ym: m.ym, label: thMonthLabel_(m.ym), closed: closed, ended: ended, by: p ? offStr_(p.by) : '', at: p ? String(p.at || '').slice(0, 10) : '', note: p ? offStr_(p.note) : '', checks: ended && !closed ? offMonthChecks_(m.ym, pend) : [] }; });
   const bal = getBalanceReport(fy, R.to);
   const carry = bal.rows.map(r => ({ code: r.code, name: r.name, received: r.received, spent: r.spent, refunded: r.refunded, balance: r.balance, next: round2_(num_(s['open_' + (fy + 1) + '_' + r.code])) }));
-  return { fy: fy, today: today, canEdit: offCanEdit_(u), isAdmin: u.role === 'admin', months: months, carry: carry, canCarry: months[11].closed, carriedAt: offStr_(s['carried_' + fy]), backup: getBackupStatus_() };
+  return { fy: fy, today: today, canEdit: offCanEdit_(u), isAdmin: u.role === 'admin', months: months, carry: carry, canCarry: months[11].closed, carriedAt: offStr_(s['carried_' + fy]), backup: getBackupStatus_(), sync: getSyncStatus_() };
 }
 function closeMonth(ym, note) {
   const u = offWrite_();
@@ -778,4 +784,142 @@ function nightlyBackup(e) {
   const uid = e && e.triggerUid;
   if (!uid || !ScriptApp.getProjectTriggers().some(t => t.getUniqueId() === String(uid))) throw new Error('เรียกได้จากตัวตั้งเวลาเท่านั้น');
   doBackup_();
+}
+
+/* ================================================================
+ * 5) ซิงก์ไฟล์ที่ผูกไว้ (ทุกชั่วโมง): หนังสือจัดสรร / ทะเบียนคุม / สมุดเงินฝากธนาคาร
+ *    ชีตเว็บไซต์และทะเบียนหนังสือเข้า อ่านเขียนตรงอยู่แล้ว ไม่ต้องซิงก์
+ * ================================================================ */
+const BANKBOOK_FILE_DEFAULT = '1ogMXXMQv6p132xcoQCY2X5ZQPB7prktN';
+function syncHash_(t) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, String(t), Utilities.Charset.UTF_8)); }
+function syncFileId_(v) { v = String(v || '').trim(); return (v.match(/\/d\/([\w-]{20,})/) || [])[1] || v; }
+function syncJobs_() {
+  const s = getSettingsMap_(), fy = fyOf_(todayIso_());
+  return [
+    { k: 'alloc', name: 'หนังสือจัดสรร', id: syncFileId_(s.legacySpreadsheetId) || ALLOC_FILE_DEFAULT, run: syncAlloc_ },
+    { k: 'ledger', name: 'ทะเบียนคุมเงินงบประมาณ ' + fy, id: ledgerExtId_(fy), run: () => ledgerSyncFile_(fy) },
+    { k: 'bank', name: 'ทะเบียนคุมสมุดเงินฝากธนาคาร', id: syncFileId_(s.bankBookFileId) || BANKBOOK_FILE_DEFAULT, run: syncBank_ }
+  ];
+}
+function syncAlloc_(id) {
+  let ss; try { ss = SpreadsheetApp.openById(id); } catch (e) { throw new Error('เปิดไฟล์ไม่ได้ เจ้าของไฟล์ต้องแชร์ให้บัญชีของระบบ'); }
+  const P = PropertiesService.getScriptProperties(), done = [], warn = [];
+  ss.getSheets().filter(sh => /^ปีงบ\s*\d{2}$/.test(sh.getName())).forEach(sh => {
+    const n = sh.getName(), h = syncHash_(id + JSON.stringify(sh.getDataRange().getDisplayValues()));
+    if (P.getProperty('SYNC_H_' + n) === h) return;
+    try { const r = importLegacySheet(n); P.setProperty('SYNC_H_' + n, h); done.push(n + ' ' + r.allocations + ' งวด'); }
+    catch (e) { warn.push(n + ': ' + e.message); }
+  });
+  return { msg: done.length ? 'ดึงใหม่ ' + done.join(', ') : 'ไม่มีการเปลี่ยนแปลง', warn: warn.join('\n') };
+}
+function syncBank_(id) {
+  let f; try { f = DriveApp.getFileById(id); } catch (e) { throw new Error('เปิดไฟล์ไม่ได้ เจ้าของไฟล์ต้องแชร์ให้บัญชีของระบบ'); }
+  const P = PropertiesService.getScriptProperties(), v = id + '|' + f.getLastUpdated().getTime();
+  if (P.getProperty('SYNC_H_bank') === v) return { msg: 'ไม่มีการเปลี่ยนแปลง', warn: '' };
+  const r = bbImport_(bbParseXlsx_(f.getBlob()));
+  P.setProperty('SYNC_H_bank', v);
+  return { msg: 'เพิ่ม ' + r.added + ' ปรับ ' + r.updated + ' เอาออก ' + r.removed, warn: r.diff.length ? 'ยอดยกมาไม่ตรงไฟล์ เดือน ' + r.diff.map(thMonthLabel_).join(', ') : '' };
+}
+function syncAll_() {
+  const P = PropertiesService.getScriptProperties(), st = {};
+  syncJobs_().forEach(j => {
+    const at = Utilities.formatDate(new Date(), 'GMT+7', 'yyyy-MM-dd HH:mm');
+    try { if (!j.id) throw new Error('ยังไม่ได้ผูกไฟล์'); const r = j.run(j.id); st[j.k] = { at: at, ok: !r.warn, msg: r.msg, warn: String(r.warn || '').slice(0, 600) }; }
+    catch (e) { st[j.k] = { at: at, ok: false, msg: 'ซิงก์ไม่สำเร็จ', warn: String(e.message || e).slice(0, 600) }; }
+  });
+  P.setProperty('SYNC_STATUS', JSON.stringify(st));
+  return st;
+}
+function getSyncStatus_() {
+  const P = PropertiesService.getScriptProperties(); let st = {};
+  try { st = JSON.parse(P.getProperty('SYNC_STATUS') || '{}'); } catch (e) { st = {}; }
+  return { on: P.getProperty('SYNC_ON') === '1', items: syncJobs_().map(j => Object.assign({ k: j.k, name: j.name, url: /^[\w-]{20,}$/.test(j.id) ? 'https://drive.google.com/open?id=' + j.id : '' }, st[j.k] || {})) };
+}
+function syncNow() { offWrite_(); return syncAll_(); }
+function setupSync() {
+  requireOwnerOrAdmin_();
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'hourlySync').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('hourlySync').timeBased().everyHours(1).create();
+  PropertiesService.getScriptProperties().setProperty('SYNC_ON', '1');
+  audit_('syncSetup', '', '', 'ทุกชั่วโมง');
+  return syncAll_();
+}
+/** เรียกจากตัวตั้งเวลาเท่านั้น */
+function hourlySync(e) {
+  const uid = e && e.triggerUid;
+  if (!uid || !ScriptApp.getProjectTriggers().some(t => t.getUniqueId() === String(uid))) throw new Error('เรียกได้จากตัวตั้งเวลาเท่านั้น');
+  _curUserCache_ = { email: 'ซิงก์อัตโนมัติ', name: 'ซิงก์อัตโนมัติ', role: 'admin', roleLabel: 'ระบบ', pages: ['dashboard', 'allocation'], rooms: [] };
+  syncAll_();
+}
+/** เปลี่ยนไฟล์ที่ผูก o = {alloc, ledger, bank} (ลิงก์หรือ ID, ว่าง = ไม่เปลี่ยน) */
+function saveSyncLinks(o) {
+  requireWrite_('settings');
+  o = o || {};
+  const a = syncFileId_(o.alloc), l = syncFileId_(o.ledger), b = syncFileId_(o.bank);
+  [a, l, b].forEach(x => { if (x && !/^[\w-]{20,}$/.test(x)) throw new Error('ลิงก์ไฟล์ไม่ถูกต้อง'); });
+  if (l && l !== ledgerExtId_(fyOf_(todayIso_()))) setLedgerExt(fyOf_(todayIso_()), l);
+  withLock_(() => {
+    if (a) offSetSetting_('legacySpreadsheetId', 'ไฟล์หนังสือจัดสรร', a);
+    if (b) offSetSetting_('bankBookFileId', 'ไฟล์ทะเบียนคุมสมุดเงินฝากธนาคาร', b);
+    audit_('update', 'Settings', 'ไฟล์ที่ซิงก์', { alloc: a, ledger: l, bank: b });
+  });
+  return true;
+}
+
+/* ---------- อ่านไฟล์ .xlsx ของทะเบียนคุมสมุดเงินฝาก ---------- */
+function xlsxText_(s) { return String(s).replace(/<rPh[\s\S]*?<\/rPh>/g, '').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/&amp;/g, '&'); }
+/** คืน { ชื่อแผ่น: [[ค่า]] } — ตัวเลขเป็น number (วันที่ = เลขวันของ Excel) */
+function xlsxSheets_(blob) {
+  const F = {};
+  try { Utilities.unzip(blob.setContentType('application/zip')).forEach(b => { if (/^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/[^\/]+\.xml)$/.test(b.getName())) F[b.getName()] = b.getDataAsString('UTF-8'); }); }
+  catch (e) { throw new Error('อ่านไฟล์ไม่ได้ ต้องเป็นไฟล์ .xlsx'); }
+  const at = (t, k) => (t.match(new RegExp('\\s' + k + '="([^"]*)"')) || [])[1] || '';
+  const rel = {}; (String(F['xl/_rels/workbook.xml.rels'] || '').match(/<Relationship\s[^>]*>/g) || []).forEach(t => { rel[at(t, 'Id')] = 'xl/' + at(t, 'Target').replace(/^\/?(xl\/)?/, ''); });
+  const ST = (String(F['xl/sharedStrings.xml'] || '').match(/<si>[\s\S]*?<\/si>|<si\/>/g) || []).map(xlsxText_), out = {};
+  (String(F['xl/workbook.xml'] || '').match(/<sheet\s[^>]*>/g) || []).forEach(t => {
+    const x = F[rel[at(t, 'r:id')]]; if (!x) return;
+    const A = [], re = /<c\s([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g; let c;
+    while ((c = re.exec(x))) {
+      const p = (' ' + c[1]).match(/\sr="([A-Z]+)(\d+)"/); if (!p || c[2] === undefined) continue;
+      const ty = at(' ' + c[1], 't'), v = (c[2].match(/<v>([\s\S]*?)<\/v>/) || [])[1];
+      const val = ty === 'inlineStr' ? xlsxText_(c[2]) : v === undefined ? '' : ty === 's' ? ST[+v] || '' : ty === 'str' || ty === 'e' ? xlsxText_(v) : Number(v);
+      if (val === '') continue;
+      const col = p[1].split('').reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1, row = +p[2] - 1;
+      (A[row] = A[row] || [])[col] = val;
+    }
+    out[xlsxText_(at(t, 'name'))] = Array.from(A, r => Array.from(r || [], v => v === undefined ? '' : v));
+  });
+  return out;
+}
+function bbParseXlsx_(blob) {
+  const S = xlsxSheets_(blob), out = { rows: [], bring: {} }, tx = v => String(v == null ? '' : v).trim();
+  Object.keys(S).forEach(n => {
+    const A = S[n], h = A.findIndex(r => { const x = r.map(tx); return ['รายการ', 'รับ', 'จ่าย', 'คงเหลือ'].every(k => x.indexOf(k) >= 0); });
+    if (h < 0) return;
+    const H = A[h].map(tx), c = k => H.findIndex(x => x.replace(/\s/g, '').indexOf(k) === 0);
+    const C = { d: Math.max(0, c('วันเดือนปี')), doc: c('เอกสารจาก'), item: H.indexOf('รายการ'), 'in': H.indexOf('รับ'), out: H.indexOf('จ่าย'), bal: H.indexOf('คงเหลือ'), owner: c('ผู้ป'), note: c('หมายเหตุ') };
+    if (C.owner < 0 && !H[C.bal + 1]) C.owner = C.bal + 1;
+    let bring = null, ym = '';
+    A.slice(h + 1).forEach(r => {
+      const i = round2_(num_(r[C['in']])), o = round2_(num_(r[C.out])), g = k => C[k] < 0 ? '' : tx(r[C[k]]), v = r[C.d];
+      if (bring === null && /ยอดยกมา/.test(g('item')) && tx(r[C.bal]) !== '') { bring = round2_(num_(r[C.bal])); return; }
+      let dt = '';
+      if (typeof v === 'number' && v > 30000) dt = new Date(Math.round((v - 25569) * 86400) * 1000).toISOString().slice(0, 19).replace('T', ' ');
+      else { const m = tx(v).match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})(?:\D+(\d{1,2}):(\d\d)(?::(\d\d))?)?/); if (m) dt = String(+m[3] < 100 ? +m[3] + 2500 : m[3]) + '-' + pad2_(+m[2]) + '-' + pad2_(+m[1]) + ' ' + pad2_(+(m[4] || 0)) + ':' + (m[5] || '00') + ':' + (m[6] || '00'); }
+      if (!dt || (i > 0) === (o > 0)) return;
+      if (+dt.slice(0, 4) > 2400) dt = (+dt.slice(0, 4) - 543) + dt.slice(4);
+      if (!ym) ym = dt.slice(0, 7);
+      out.rows.push({ dt: dt, docNo: g('doc'), item: g('item'), 'in': i, out: o, owner: g('owner'), note: g('note') });
+    });
+    if (ym && bring !== null) out.bring[ym] = bring;
+  });
+  out.rows = out.rows.map((r, i) => [r, i]).sort((a, b) => a[0].dt.localeCompare(b[0].dt) || a[1] - b[1]).map(x => x[0]);
+  if (!out.rows.length) throw new Error('ไม่พบตารางทะเบียนคุมในไฟล์นี้');
+  return out;
+}
+/** อ่านไฟล์ที่ผู้ใช้เลือก (ยังไม่บันทึก) ให้ดูสรุปก่อนนำเข้า */
+function readBankBookFile(base64) {
+  offWrite_();
+  if (String(base64 || '').length > 8e6) throw new Error('ไฟล์ใหญ่เกินไป');
+  return bbParseXlsx_(Utilities.newBlob(Utilities.base64Decode(base64)));
 }

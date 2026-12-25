@@ -65,7 +65,7 @@ const SCHEMA = {
   Periods:          ['id', 'status', 'by', 'at', 'note'],
   BankStmt:         ['id', 'seq', 'acctNo', 'date', 'time', 'descr', 'out', 'in', 'balance', 'matchIds', 'importedBy', 'importedAt'],
   /* ทะเบียนคุมสมุดเงินฝากธนาคาร: dt = ข้อความ 'yyyy-MM-dd HH:mm:ss' */
-  BankBook:         ['id', 'seq', 'account', 'dt', 'docNo', 'item', 'in', 'out', 'owner', 'note', 'createdBy', 'createdAt', 'updatedAt'],
+  BankBook:         ['id', 'seq', 'account', 'dt', 'docNo', 'item', 'in', 'out', 'owner', 'note', 'createdBy', 'createdAt', 'updatedAt', 'src'],
   CashDaily:        ['id', 'cash', 'cheque', 'treasury', 'banks', 'total', 'note', 'signers', 'updatedBy', 'updatedAt'],
   WHT:              ['id', 'date', 'payee', 'taxId', 'address', 'payeeType', 'incomeType', 'base', 'rate', 'tax', 'certNo', 'remitDate', 'remitRef', 'note', 'createdBy', 'createdAt'],
   ReceiptBooks:     ['id', 'bookNo', 'noFrom', 'noTo', 'receivedDate', 'holder', 'lastUsed', 'cancelled', 'status', 'note', 'createdBy', 'createdAt'],

@@ -17,7 +17,7 @@
 </style>
 <script>
 const OF_ROLES = ['admin', 'finance', 'exec', 'account'];
-const OF_PAGES = { post: 'ลงบัญชีต่อเนื่อง', bank: 'ธนาคาร / เงินคงเหลือประจำวัน', regs: 'ภาษีและทะเบียนคุม', close: 'ปิดงวด / สำรองข้อมูล' };
+const OF_PAGES = { post: 'ลงบัญชีต่อเนื่อง', bank: 'ธนาคาร / เงินคงเหลือประจำวัน', regs: 'ภาษีและทะเบียนคุม', close: 'ซิงก์ไฟล์ / ปิดงวด / สำรองข้อมูล' };
 const OF = { fy: null, post: null, bank: null, cash: null, regs: null, close: null, acct: '', asOf: '', date: '', tab: { post: 'req', bank: 'rec', regs: 'wht' }, up: {} };
 (function () {
   ICON.post = '<path d="M4 7h11M4 12h11M4 17h7"/><path d="m15 17 2 2 4-5"/>';
@@ -264,43 +264,19 @@ function bbForm(r) {
   }, r ? '<div class="mb-2 text-end"><button type="button" class="btnx sec sm" id="ofBbDel" style="color:var(--bad)">ลบรายการนี้</button></div>' : '');
   if (r) $('ofBbDel').onclick = () => { if (confirm('ลบรายการนี้?')) { modal('ofModal').hide(); ofDo('deleteBankBookRow', [r.id], 'ลบแล้ว', loadBank); } };
 }
-/* อ่านไฟล์ทะเบียนคุม: ทุกชีตที่มีหัวตาราง วัน เดือน ปี / รายการ / รับ / จ่าย / คงเหลือ */
-function bbParse(wb) {
-  const out = { rows: [], bring: {} }, tx = v => String(v ?? '').trim();
-  wb.SheetNames.forEach(n => {
-    const A = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' });
-    const h = A.findIndex(r => { const x = r.map(tx); return ['รายการ', 'รับ', 'จ่าย', 'คงเหลือ'].every(k => x.includes(k)); });
-    if (h < 0) return;
-    const H = A[h].map(tx), c = k => H.findIndex(x => x.replace(/\s/g, '').startsWith(k)), C = { d: Math.max(0, c('วันเดือนปี')), doc: c('เอกสารจาก'), item: H.indexOf('รายการ'), 'in': H.indexOf('รับ'), out: H.indexOf('จ่าย'), bal: H.indexOf('คงเหลือ'), owner: c('ผู้ป'), note: c('หมายเหตุ') };
-    if (C.owner < 0 && !H[C.bal + 1]) C.owner = C.bal + 1;
-    let bring = null, ym = '';
-    A.slice(h + 1).forEach(r => {
-      const i = ofAmt(r[C['in']]), o = ofAmt(r[C.out]), g = k => C[k] < 0 ? '' : tx(r[C[k]]);
-      if (bring === null && /ยอดยกมา/.test(g('item')) && r[C.bal] !== '') { bring = ofAmt(r[C.bal]); return; }
-      const v = r[C.d]; let dt = '';
-      if (typeof v === 'number' && v > 30000) { const x = new Date(Math.round(v * 86400 - 25569 * 86400) * 1000).toISOString(); dt = x.slice(0, 10) + ' ' + x.slice(11, 19); if (+dt.slice(0, 4) > 2400) dt = (+dt.slice(0, 4) - 543) + dt.slice(4); }
-      else { const d = ofParseDate(v), t = tx(v).match(/(\d{1,2}):(\d\d)(?::(\d\d))?/); if (d) dt = d + ' ' + (t ? t[1].padStart(2, '0') + ':' + t[2] + ':' + (t[3] || '00') : '00:00:00'); }
-      if (!dt || (i > 0) === (o > 0)) return;
-      if (!ym) ym = dt.slice(0, 7);
-      out.rows.push({ dt: dt, docNo: g('doc'), item: g('item'), 'in': i, out: o, owner: g('owner'), note: g('note') });
-    });
-    if (ym && bring !== null) out.bring[ym] = bring;
-  });
-  out.rows = out.rows.map((r, i) => [r, i]).sort((a, b) => a[0].dt.localeCompare(b[0].dt) || a[1] - b[1]).map(x => x[0]);
-  return out;
-}
 function bbImport() {
   let out = null;
   ofForm('นำเข้าทะเบียนคุมสมุดเงินฝากจากไฟล์ Excel', [], async () => {
     if (!out || !out.rows.length) throw new Error('ยังไม่ได้เลือกไฟล์');
     const r = await api('importBankBook', out); OF.ym = r.last; await loadBank();
     return `เพิ่ม ${r.added} รายการ เติมข้อมูล ${r.updated} รายการ` + (r.diff.length ? ' ควรตรวจยอดยกมาเดือน ' + r.diff.map(bbMonth).join(', ') + ' ไม่ตรงกับไฟล์' : '');
-  }, '<p class="muted">เลือกไฟล์ .xlsx ของทะเบียนคุม อ่านทุกเดือนในไฟล์ นำเข้าซ้ำได้ รายการเดิมไม่ซ้ำ และเติมชื่อรายการที่เคยว่างให้</p><input type="file" id="ofBbFile" accept=".xlsx,.xls" aria-label="เลือกไฟล์"><div id="ofBbPrev2" class="mt-3"></div>', 'นำเข้า');
+  }, '<p class="muted">เลือกไฟล์ .xlsx ของทะเบียนคุม อ่านทุกเดือนในไฟล์ นำเข้าซ้ำได้ รายการเดิมไม่ซ้ำ ปกติระบบดึงจากไฟล์ใน Drive ให้เองทุกชั่วโมง ใช้ช่องนี้เมื่อมีไฟล์อื่น</p><input type="file" id="ofBbFile" accept=".xlsx" aria-label="เลือกไฟล์"><div id="ofBbPrev2" class="mt-3"></div>', 'นำเข้า');
   $('ofMOk').disabled = true;
   $('ofBbFile').onchange = async e => {
     const f = e.target.files[0]; if (!f) return; loading(true);
     try {
-      await loadSheetJs(); out = bbParse(XLSX.read(await f.arrayBuffer(), { type: 'array' }));
+      const b64 = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = () => no(new Error('อ่านไฟล์ไม่ได้')); r.readAsDataURL(f); });
+      out = await api('readBankBookFile', b64);
       const m = {}; out.rows.forEach(r => { const k = r.dt.slice(0, 7); m[k] = m[k] || [0, 0, 0]; m[k][0]++; m[k][1] += r['in']; m[k][2] += r.out; });
       $('ofBbPrev2').innerHTML = out.rows.length ? `<table class="tbl of-tbl"><thead><tr><th>เดือน</th><th class="num">รายการ</th><th class="num">ยอดยกมา</th><th class="num">รับ</th><th class="num">จ่าย</th></tr></thead><tbody>${Object.keys(m).sort().map(k => `<tr><td>${bbMonth(k)}</td><td class="num">${m[k][0]}</td><td class="num">${out.bring[k] === undefined ? '-' : money(out.bring[k])}</td><td class="num">${money(m[k][1])}</td><td class="num">${money(m[k][2])}</td></tr>`).join('')}</tbody></table>` : '<p class="of-bad">ไม่พบตารางทะเบียนคุมในไฟล์นี้</p>';
       $('ofMOk').disabled = !out.rows.length;
@@ -409,9 +385,14 @@ function renderClose() {
   const D = OF.close, E = D.canEdit, B = D.backup, T = k => D.carry.reduce((s, r) => s + r[k], 0);
   $('of-close-sub').textContent = 'เดือนที่ปิดแล้วแก้ยอดไม่ได้ทุกเมนู';
   $('of-close-ctl').innerHTML = ofFySel('close'); ofBindFy('close', loadClose);
-  $('of-close').innerHTML = `<div class="cardx mb-grid"><div class="card-h"><h3>สำรองข้อมูลอัตโนมัติ</h3>${D.isAdmin ? `<div class="of-act"><button class="btnx sec" id="ofBk">สำรองเดี๋ยวนี้</button><button class="btnx pri" id="ofBs">${B.on ? 'ตั้งเวลาใหม่' : 'เปิดสำรองทุกคืน'}</button></div>` : ''}</div><p>${B.on ? '<span class="of-ok">เปิดอยู่</span> ทุกคืนราวตี 2 เก็บย้อนหลัง 30 วัน และไฟล์วันที่ 1 ของทุกเดือน' : '<span class="of-bad">ยังไม่ได้เปิด</span>'}${B.last ? ' · ล่าสุด ' + thDate(B.last.slice(0, 10), true) + ' ' + esc(B.last.slice(11)) + ' น.' : ''}${/^https:/.test(B.url) ? ` · <a href="${esc(B.url)}" target="_blank" rel="noopener">เปิดโฟลเดอร์</a>` : ''}</p>${B.error ? `<div class="of-warn">สำรองครั้งล่าสุดไม่สำเร็จ: ${esc(B.error)}</div>` : ''}</div>
+  const Y = D.sync;
+  $('of-close').innerHTML = `<div class="cardx mb-grid"><div class="card-h"><h3>ซิงก์ไฟล์ที่ผูกไว้</h3><div class="of-act">${D.isAdmin ? '<button class="btnx sec" id="ofSyL">เปลี่ยนไฟล์</button>' : ''}${E ? `<button class="btnx sec" id="ofSyN">ซิงก์เดี๋ยวนี้</button>` : ''}${D.isAdmin && !Y.on ? '<button class="btnx pri" id="ofSyS">เปิดซิงก์ทุกชั่วโมง</button>' : ''}</div></div><p>${Y.on ? '<span class="of-ok">เปิดอยู่</span> ทุกชั่วโมง' : '<span class="of-bad">ยังไม่ได้เปิดซิงก์อัตโนมัติ</span>'}</p><div class="table-responsive"><table class="tbl of-tbl"><thead><tr><th>ไฟล์</th><th>ซิงก์ล่าสุด</th><th>ผล</th></tr></thead><tbody>${Y.items.map(x => `<tr><td>${/^https:/.test(x.url) ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name)}</td><td class="text-nowrap">${x.at ? thDate(x.at.slice(0, 10), true) + ' ' + esc(x.at.slice(11)) + ' น.' : '-'}</td><td>${x.at ? `<span class="${x.ok ? 'of-ok' : 'of-bad'}">${esc(x.msg)}</span>${x.warn ? '<div class="small-x">' + esc(x.warn).split('\n').join('<br>') + '</div>' : ''}` : ''}</td></tr>`).join('')}</tbody></table></div></div><div class="cardx mb-grid"><div class="card-h"><h3>สำรองข้อมูลอัตโนมัติ</h3>${D.isAdmin ? `<div class="of-act"><button class="btnx sec" id="ofBk">สำรองเดี๋ยวนี้</button><button class="btnx pri" id="ofBs">${B.on ? 'ตั้งเวลาใหม่' : 'เปิดสำรองทุกคืน'}</button></div>` : ''}</div><p>${B.on ? '<span class="of-ok">เปิดอยู่</span> ทุกคืนราวตี 2 เก็บย้อนหลัง 30 วัน และไฟล์วันที่ 1 ของทุกเดือน' : '<span class="of-bad">ยังไม่ได้เปิด</span>'}${B.last ? ' · ล่าสุด ' + thDate(B.last.slice(0, 10), true) + ' ' + esc(B.last.slice(11)) + ' น.' : ''}${/^https:/.test(B.url) ? ` · <a href="${esc(B.url)}" target="_blank" rel="noopener">เปิดโฟลเดอร์</a>` : ''}</p>${B.error ? `<div class="of-warn">สำรองครั้งล่าสุดไม่สำเร็จ: ${esc(B.error)}</div>` : ''}</div>
   <div class="cardx mb-grid"><div class="card-h"><h3>ปิดงวดรายเดือน ปีงบ ${D.fy}</h3></div><div class="table-responsive"><table class="tbl of-tbl"><thead><tr><th>เดือน</th><th>สถานะ</th><th>เรื่องที่ควรเคลียร์ก่อนปิด</th><th></th></tr></thead><tbody>${D.months.map(m => `<tr><td class="text-nowrap">${esc(m.label)}</td><td>${m.closed ? `<span class="of-ok">ปิดแล้ว</span><div class="act-sub">${esc(m.by)}</div>` : m.ended ? 'เปิดอยู่' : '<span class="muted">ยังไม่สิ้นเดือน</span>'}</td><td>${m.closed ? esc(m.note) : m.checks.map(esc).join('<br>') || (m.ended ? '<span class="of-ok">ไม่มี</span>' : '')}</td><td>${m.closed ? (D.isAdmin ? `<button class="btnx sec sm" data-op="${m.ym}">เปิดงวด</button>` : '') : m.ended && E ? `<button class="btnx pri sm" data-cl="${m.ym}">ปิดงวด</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>
   <div class="cardx"><div class="card-h"><h3>ยกยอดไปปีงบ ${D.fy + 1}</h3>${E && D.canCarry ? '<button class="btnx pri" id="ofCf">ยกยอด</button>' : ''}</div>${D.canCarry ? '' : '<p class="muted">ต้องปิดงวดเดือนกันยายนก่อนจึงยกยอดได้</p>'}<div class="table-responsive"><table class="tbl of-tbl"><thead><tr><th>รายการเงิน</th><th class="num">รับ</th><th class="num">จ่าย</th><th class="num">คงเหลือ 30 ก.ย. ${D.fy}</th><th class="num">ยอดยกมาที่ตั้งไว้ในปี ${D.fy + 1}</th></tr></thead><tbody>${D.carry.map(r => `<tr><td>${esc(r.name)}</td><td class="num">${money(r.received)}</td><td class="num">${money(r.spent + r.refunded)}</td><td class="num"><b>${money(r.balance)}</b></td><td class="num ${Math.abs(r.next - r.balance) > 0.004 ? 'of-bad' : 'of-ok'}">${money(r.next)}</td></tr>`).join('')}<tr><td><b>รวม</b></td><td class="num">${money(T('received'))}</td><td class="num">${money(T('spent') + T('refunded'))}</td><td class="num"><b>${money(T('balance'))}</b></td><td class="num">${money(T('next'))}</td></tr></tbody></table></div><p class="muted mt-2">เทียบยอดคงเหลือกับสมุดบัญชีธนาคารก่อนยกยอด ถ้ารายจ่ายในระบบยังลงไม่ครบ ยอดนี้จะสูงกว่าความจริง${D.carriedAt ? ' · ยกยอดล่าสุด ' + thDate(D.carriedAt, true) : ''}</p></div>`;
+  const syMsg = r => { SWR.mem = {}; Object.keys(S._lastLoad).forEach(k => { S._lastLoad[k] = 0; }); return Object.values(r).every(x => x.ok) ? 'ซิงก์ครบทุกไฟล์แล้ว' : 'ซิงก์แล้ว มีเรื่องที่ควรตรวจในตาราง'; };
+  if ($('ofSyN')) $('ofSyN').onclick = () => ofDo('syncNow', [], syMsg, loadClose);
+  if ($('ofSyS')) $('ofSyS').onclick = () => ofDo('setupSync', [], syMsg, loadClose);
+  if ($('ofSyL')) $('ofSyL').onclick = () => ofForm('เปลี่ยนไฟล์ที่ซิงก์', [{ k: 'alloc', l: 'ไฟล์หนังสือจัดสรร (Google ชีต)', w: 12 }, { k: 'ledger', l: 'ไฟล์ทะเบียนคุมปีงบปัจจุบัน (Google ชีต)', w: 12 }, { k: 'bank', l: 'ไฟล์ทะเบียนคุมสมุดเงินฝากธนาคาร (.xlsx)', w: 12 }], async v => { await api('saveSyncLinks', v); await loadClose(); return 'เปลี่ยนไฟล์แล้ว กดซิงก์เดี๋ยวนี้ได้เลย'; }, '<p class="muted">วางลิงก์เฉพาะไฟล์ที่ต้องการเปลี่ยน ช่องที่เว้นว่างใช้ไฟล์เดิม</p>');
   if ($('ofBk')) { $('ofBk').onclick = () => ofDo('backupNow', [], 'สำรองข้อมูลแล้ว', loadClose); $('ofBs').onclick = () => ofDo('setupBackup', [], 'เปิดสำรองทุกคืนแล้ว', loadClose); }
   const root = $('of-close');
   root.querySelectorAll('[data-cl]').forEach(b => { b.onclick = () => { const m = D.months.find(x => x.ym === b.dataset.cl); ofForm('ปิดงวด ' + m.label, [{ k: 'n', l: 'หมายเหตุ' + (m.checks.length ? ' (จำเป็น)' : ''), w: 12 }], async v => { await api('closeMonth', m.ym, v.n); await loadClose(); return 'ปิดงวดแล้ว'; }, m.checks.length ? `<div class="of-warn">ยังมีเรื่องค้าง<br>${m.checks.map(esc).join('<br>')}</div>` : '<p>ไม่มีเรื่องค้าง</p>', 'ปิดงวด'); }; });

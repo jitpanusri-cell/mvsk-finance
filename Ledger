@@ -14,7 +14,7 @@
 
 const LEDGER_SHEETS = {
   BudgetLedger:     ['id', 'fy', 'date', 'sourceCode', 'activityCode', 'budgetCode', 'item', 'amount', 'paidBase',
-                     'owner', 'note', 'extRow', 'createdBy', 'createdAt', 'updatedAt', 'docIn', 'extPaid'],
+                     'owner', 'note', 'extRow', 'createdBy', 'createdAt', 'updatedAt', 'docIn', 'extHash'],
   BudgetLedger_Use: ['id', 'ledgerId', 'date', 'amount', 'detail', 'createdBy', 'createdAt']
 };
 const LEDGER_VIEW_ROLES = ['admin', 'finance', 'exec', 'account'];
@@ -71,7 +71,7 @@ function ledgerRows_(fy) {
         id: r.id, fy: Number(r.fy), date: r.date, sourceCode: String(r.sourceCode || ''), activityCode: String(r.activityCode || ''),
         budgetCode: String(r.budgetCode || ''), item: String(r.item || ''), amount: amount, paidBase: round2_(num_(r.paidBase)),
         paid: paid, remain: round2_(amount - paid), owner: String(r.owner || ''), note: String(r.note || ''),
-        extRow: num_(r.extRow), docIn: String(r.docIn || ''), extPaid: r.extPaid === '' || r.extPaid == null ? null : round2_(num_(r.extPaid)), uses: us, createdAt: r.createdAt
+        extRow: num_(r.extRow), docIn: String(r.docIn || ''), extHash: String(r.extHash || ''), uses: us, createdAt: r.createdAt
       };
     })
     .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.createdAt).localeCompare(String(b.createdAt)));
@@ -114,6 +114,7 @@ function saveLedgerEntry(f) {
   const paidIn = round2_(num_(f.paid));
   if (hasPaid && paidIn < 0) throw new Error('จ่ายไปแล้วติดลบไม่ได้');
   let id = f.id;
+  if (id) ledgerFresh_(id);
   withLock_(() => {
     if (id) {
       const cur = ledgerRows_().find(r => r.id === id);
@@ -162,6 +163,7 @@ function saveLedgerUse(f) {
   const amount = round2_(num_(f.amount));
   if (!(amount > 0)) throw new Error('จำนวนเงินที่ใช้ต้องมากกว่า 0');
   let fy;
+  ledgerFresh_(f.ledgerId);
   withLock_(() => {
     const cur = ledgerRows_().find(r => r.id === f.ledgerId);
     if (!cur) throw new Error('ไม่พบรายการรับเงิน');
@@ -180,6 +182,7 @@ function deleteLedgerUse(id) {
   ledgerWrite_();
   const use = readObjects_('BudgetLedger_Use').find(r => r.id === id);
   if (!use) throw new Error('ไม่พบรายการใช้เงิน');
+  ledgerFresh_(use.ledgerId);
   withLock_(() => deleteWhere_('BudgetLedger_Use', r => r.id === id));
   audit_('delete', 'BudgetLedger_Use', id, { ledgerId: use.ledgerId, amount: use.amount });
   const warn = ledgerSyncOne_(use.ledgerId);
@@ -305,11 +308,11 @@ function ledgerExtLastDataRow_(sh, m) {
   }
   return m.head;
 }
-/** ยอดใช้ไปรวมจากช่อง ใช้ไปครั้งที่ 1–5 ของแถว (แบบใหม่) */
-function ledgerExtUsed_(sh, row, m) {
-  const v = sh.getRange(row, 1, 1, m.note).getValues()[0];
-  return round2_(m.uses.reduce((a, p) => a + num_(v[p[0] - 1]), 0));
+/** ลายนิ้วมือของแถวในไฟล์ (ไม่รวมช่องสูตร) ใช้รู้ว่ามีคนแก้ในไฟล์หลังซิงก์ครั้งก่อน */
+function ledgerExtHash_(vals, m) {
+  return syncHash_(JSON.stringify(vals.slice(0, m.note).map((v, i) => i + 1 === m.paid || i + 1 === m.remain ? '' : v instanceof Date ? v.getTime() : typeof v === 'number' ? v : String(v).trim())));
 }
+function ledgerRowVals_(sh, row, m) { return sh.getRange(row, 1, 1, m.note).getValues()[0]; }
 
 /** เขียนแถว — คืนข้อความเตือน (ว่าง = เขียนครบ) */
 function ledgerExtWrite_(sh, row, r, m, isNew) {
@@ -325,6 +328,8 @@ function ledgerExtWrite_(sh, row, r, m, isNew) {
     sh.getRange(row, 11).setValue(r.id).setFontColor('#9AA3AF').setFontSize(8);
     return '';
   }
+  if (!isNew && r.extHash && r.extHash !== 'pending' && ledgerExtHash_(ledgerRowVals_(sh, row, m), m) !== r.extHash)
+    return 'แถวนี้ถูกแก้ในไฟล์ทะเบียน จึงยังไม่เขียนทับ กรุณากดซิงก์แล้วตรวจอีกครั้ง';
   /* แบบใหม่: วันที่ในไฟล์เก็บปี พ.ศ. เป็นปีของเซลล์ */
   const thDate = iso => { const p = String(iso).split('-').map(Number); return new Date(p[0] + 543, p[1] - 1, p[2]); };
   sh.getRange(row, m.date).setValue(thDate(r.date)).setNumberFormat('d/m/yyyy');
@@ -333,13 +338,6 @@ function ledgerExtWrite_(sh, row, r, m, isNew) {
   sh.getRange(row, m.paid).setFormula('=' + m.uses.map(p => L(p[0]) + row).join('+'));
   sh.getRange(row, m.remain).setFormula('=' + L(m.amount) + row + '-' + L(m.paid) + row);
   sh.getRange(row, m.id).setValue(r.id).setFontColor('#9AA3AF').setFontSize(8);
-  /* มีคนแก้ยอดใช้ในไฟล์โดยตรงหลังเขียนครั้งก่อน → ไม่ทับ */
-  if (!isNew) {
-    const now = ledgerExtUsed_(sh, row, m);
-    if (r.extPaid !== null && !same_(now, r.extPaid) && !same_(now, r.paid))
-      return 'ยอดใช้ไปในไฟล์ทะเบียนถูกแก้โดยตรง (ไฟล์ ' + money_(now) + ' ระบบ ' + money_(r.paid) + ') จึงยังไม่เขียนทับ กรุณาตรวจให้ตรงกันก่อน';
-    if (same_(now, r.paid)) { updateObject_('BudgetLedger', r.id, { extPaid: r.paid }); return ''; }
-  }
   const list = (r.paidBase ? [{ date: '', amount: r.paidBase }] : []).concat(r.uses);
   const n = m.uses.length;
   if (list.length > n) {
@@ -351,7 +349,8 @@ function ledgerExtWrite_(sh, row, r, m, isNew) {
     put(p[0], x ? x.amount : '');
     if (x && x.date) sh.getRange(row, p[1]).setValue(thDate(x.date)).setNumberFormat('d/m/yyyy'); else put(p[1], '');
   });
-  updateObject_('BudgetLedger', r.id, { extPaid: r.paid });
+  SpreadsheetApp.flush();
+  updateObject_('BudgetLedger', r.id, { extHash: ledgerExtHash_(ledgerRowVals_(sh, row, m), m) });
   return '';
 }
 
@@ -376,6 +375,7 @@ function ledgerSyncOne_(id) {
     if (row !== r.extRow) updateObject_('BudgetLedger', r.id, { extRow: row });
     return warn || '';
   } catch (e) {
+    if (r.extHash) updateObject_('BudgetLedger', r.id, { extHash: 'pending' });   // ซิงก์รอบถัดไปเขียนให้
     return 'บันทึกในระบบแล้ว แต่เขียนไฟล์ทะเบียนไม่สำเร็จ: ' + e.message;
   }
 }
@@ -400,14 +400,19 @@ function syncLedgerAll(fy) {
 
 /** นำเข้ารายการที่มีอยู่แล้วในไฟล์ทะเบียน (แถวที่ยังไม่มีรหัสอ้างอิง) */
 function importLedgerFromExt(fy) {
-  const u = ledgerWrite_();
+  ledgerWrite_();
+  const count = importLedgerRows_(fy);
+  return { count: count, data: getLedgerData(Number(fy)) };
+}
+function importLedgerRows_(fy) {
+  const u = currentUser_();
   fy = Number(fy);
   const extId = ledgerExtId_(fy);
   if (!extId) throw new Error('ยังไม่ได้ผูกไฟล์ทะเบียนคุมของปีงบ ' + fy);
   const sh = ledgerExtSheet_(SpreadsheetApp.openById(extId));
   const m = ledgerExtMap_(sh);
   const last = ledgerExtLastDataRow_(sh, m);
-  if (last <= m.head) return { count: 0, data: getLedgerData(fy) };
+  if (last <= m.head) return 0;
   const n = last - m.head;
   ledgerExtIdCol_(sh, m);
   const disp = sh.getRange(m.head + 1, 1, n, m.id).getDisplayValues();
@@ -429,15 +434,73 @@ function importLedgerFromExt(fy) {
         id: id, fy: fy, date: iso, sourceCode: D(m.source), activityCode: D(m.activity), budgetCode: D(m.budget),
         item: String(raw[i][m.item - 1]).trim(), amount: round2_(amount), paidBase: m.v2 ? 0 : paid, owner: D(m.owner),
         note: String(raw[i][m.note - 1] || '').trim(), extRow: row, createdBy: u.email, createdAt: new Date(), updatedAt: new Date(),
-        docIn: m.v2 ? D(m.docIn) : '', extPaid: m.v2 ? paid : ''
+        docIn: m.v2 ? D(m.docIn) : '', extHash: m.v2 ? ledgerExtHash_(raw[i], m) : ''
       }));
       appendObjects_('BudgetLedger_Use', uses.map(x => ({ id: newId_('BU'), ledgerId: id, date: x.date, amount: x.amount, detail: 'นำเข้าจากไฟล์ทะเบียน', createdBy: u.email, createdAt: new Date() })));
       sh.getRange(row, m.id).setValue(id).setFontColor('#9AA3AF').setFontSize(8);
       count++;
     });
   });
-  audit_('import', 'BudgetLedger', '', { fy: fy, count: count });
-  return { count: count, data: getLedgerData(fy) };
+  if (count) audit_('import', 'BudgetLedger', '', { fy: fy, count: count });
+  return count;
+}
+
+/** ดึงแถวที่ถูกแก้ในไฟล์กลับเข้าระบบ (แบบใหม่) — คืน '' หรือเหตุผลที่ดึงไม่ได้ */
+function ledgerPullRow_(r, vals, m, hash) {
+  const tz = Session.getScriptTimeZone(), S = c => String(vals[c - 1] == null ? '' : vals[c - 1]).trim();
+  const amount = round2_(num_(vals[m.amount - 1])), iso = ledgerParseDate_(vals[m.date - 1], S(m.date), tz) || r.date;
+  const fu = m.uses.map(p => ({ amount: round2_(num_(vals[p[0] - 1])), date: ledgerParseDate_(vals[p[1] - 1], S(p[1]), tz) || iso })).filter(x => x.amount > 0);
+  const paid = round2_(fu.reduce((a, x) => a + x.amount, 0));
+  if (!S(m.item) || !(amount > 0)) return 'รายการหรือจำนวนเงินในไฟล์ว่าง';
+  if (paid > amount + 0.004) return 'ยอดใช้ในไฟล์มากกว่าเงินรับ';
+  const sys = r.uses.map(x => x.amount + '|' + x.date).join(','), same = !r.paidBase && sys === fu.slice().sort((a, b) => a.date.localeCompare(b.date)).map(x => x.amount + '|' + x.date).join(',');
+  if (!same) {
+    if (r.uses.length > m.uses.length) return 'ใช้เงินเกิน ' + m.uses.length + ' ครั้ง ต้องแก้ยอดในระบบ';
+    if (readObjects_('Expenses_Finance').some(e => e.ledgerUseId && r.uses.some(x => x.id === e.ledgerUseId))) return 'ยอดใช้ผูกกับรายจ่ายที่ลงบัญชีแล้ว ต้องแก้ในระบบ';
+    const u = currentUser_();
+    deleteWhere_('BudgetLedger_Use', x => x.ledgerId === r.id);
+    appendObjects_('BudgetLedger_Use', fu.map(x => ({ id: newId_('BU'), ledgerId: r.id, date: x.date, amount: x.amount, detail: (r.uses.find(o => same_(o.amount, x.amount) && o.date === x.date) || {}).detail || 'จากไฟล์ทะเบียน', createdBy: u.email, createdAt: new Date() })));
+  }
+  const rec = { date: iso, docIn: S(m.docIn), sourceCode: S(m.source), activityCode: S(m.activity), budgetCode: S(m.budget), item: S(m.item), amount: amount, owner: S(m.owner), note: S(m.note), extHash: hash, updatedAt: new Date() };
+  if (!same) rec.paidBase = 0;
+  updateObject_('BudgetLedger', r.id, ledgerCell_(rec));
+  audit_('sync', 'BudgetLedger', r.id, { before: { item: r.item, amount: r.amount, paid: r.paid }, after: { item: rec.item, amount: amount, paid: paid } });
+  return '';
+}
+/** ก่อนแก้ในระบบ: ถ้าแถวนี้ถูกแก้ในไฟล์ ให้ดึงค่าใหม่มาก่อนและให้ผู้ใช้ตรวจอีกครั้ง */
+function ledgerFresh_(id) {
+  const r = ledgerRows_().find(x => x.id === id);
+  if (!r || !r.extHash || r.extHash === 'pending' || !ledgerExtId_(r.fy)) return;
+  let msg = null;
+  try {
+    const sh = ledgerExtSheet_(SpreadsheetApp.openById(ledgerExtId_(r.fy))), m = ledgerExtMap_(sh), row = m.v2 ? ledgerExtFindRow_(sh, r, m) : 0;
+    if (!row) return;
+    const vals = ledgerRowVals_(sh, row, m), h = ledgerExtHash_(vals, m);
+    if (h !== r.extHash) msg = withLock_(() => ledgerPullRow_(r, vals, m, h));
+  } catch (e) { return; }                                  // เปิดไฟล์ไม่ได้ → บันทึกในระบบก่อน แล้วซิงก์ภายหลัง
+  if (msg !== null) throw new Error(msg ? 'แถวนี้ถูกแก้ในไฟล์ทะเบียนและยังดึงกลับไม่ได้: ' + msg : 'แถวนี้มีคนแก้ในไฟล์ทะเบียน ระบบดึงค่าใหม่มาแล้ว กรุณาเปิดหน้านี้ใหม่ ตรวจ แล้วบันทึกอีกครั้ง');
+}
+/** ซิงก์ทั้งไฟล์: แถวใหม่ในไฟล์ → นำเข้า, แถวที่แก้ในไฟล์ → ดึงเข้าระบบ, แถวที่เคยเขียนไม่สำเร็จ → เขียนให้ */
+function ledgerSyncFile_(fy) {
+  ledgerEnsure_();
+  const sh = ledgerExtSheet_(SpreadsheetApp.openById(ledgerExtId_(fy))), m = ledgerExtMap_(sh), last = ledgerExtLastDataRow_(sh, m);
+  let pulled = 0, pushed = 0; const bad = [], found = {};
+  if (m.v2 && last > m.head && sh.getMaxColumns() >= m.id) {
+    const V = sh.getRange(m.head + 1, 1, last - m.head, m.id).getValues(), rows = {};
+    ledgerRows_(fy).forEach(r => { rows[r.id] = r; });
+    V.forEach(v => {
+      const r = rows[String(v[m.id - 1]).trim()];
+      if (!r) return;
+      found[r.id] = 1;
+      if (r.extHash === 'pending') { const w = ledgerSyncOne_(r.id); if (w) bad.push(r.item + ': ' + w); else pushed++; return; }
+      const h = ledgerExtHash_(v, m);
+      if (h === r.extHash) return;
+      const w = withLock_(() => ledgerPullRow_(r, v, m, h));
+      if (w) bad.push(r.item.slice(0, 40) + ': ' + w); else pulled++;
+    });
+  }
+  const added = importLedgerRows_(fy), miss = m.v2 ? ledgerRows_(fy).filter(r => !r.extHash || (last > m.head && !found[r.id] && r.extHash === 'pending')).length : 0;
+  return { msg: 'รายการใหม่ ' + added + ' แก้ไข ' + pulled + (pushed ? ' เขียนลงไฟล์ ' + pushed : '') + (miss ? ' มีในระบบแต่ไม่มีในไฟล์ ' + miss : ''), warn: bad.join('\n') };
 }
 
 /** อ่านวันที่จากเซลล์: ข้อความ d/m/พ.ศ. (ปี 2 หรือ 4 หลัก) หรือเซลล์วันที่ */
