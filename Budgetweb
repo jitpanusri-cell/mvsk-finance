@@ -91,46 +91,53 @@
     .link-more .ic { transition: transform .25s var(--ease); }
     .link-more:hover .ic { transform: translateX(4px); }
 
-    #news { background: var(--soft); }
-    .cat { font-size: 13px; font-weight: 600; font-family: 'IBM Plex Sans Thai'; }
+    #news { background: #fff; }
+    .cat { font-size: 14.5px; font-weight: 600; font-family: 'IBM Plex Sans Thai'; }
     .c-alert { color: #b42318; } .c-finance-alert { color: #a15c07; } .c-supplies-alert { color: #067647; } .c-plan-alert { color: #1d4ed8; } .c-bank-alert { color: #0e7490; } .c-control-alert { color: #7c3aed; } .c-office-alert { color: #475467; } .c-student-alert { color: #c2410c; } .c-teacher-alert { color: #0f766e; } .c-general { color: var(--navy); } .c-document { color: #4e46a5; }
-    .nc { background: #fff; border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 8px 24px rgba(16, 24, 40, .06); transition: transform .45s var(--ease), box-shadow .45s var(--ease); cursor: pointer; }
-    .nc:hover { transform: translateY(-8px); box-shadow: 0 2px 4px rgba(16, 24, 40, .04), 0 22px 44px rgba(19, 41, 75, .16); }
-    .ph { position: relative; overflow: hidden; background: #e9edf3; aspect-ratio: 4 / 3; border-radius: 0 0 22px 22px; }
-    .ph .im { position: absolute; inset: 0; background: center / cover no-repeat; opacity: 0; transform: scale(1.04); transition: opacity 1.1s var(--ease), transform 7s linear; }
-    .ph .im.on { opacity: 1; transform: scale(1); }
-    .nc:hover .ph .im.on { transform: scale(1.06); transition: opacity 1.1s var(--ease), transform .9s var(--ease); }
+    .item { cursor: pointer; }
+    .item:focus-visible, .q:focus-visible, .tabs button:focus-visible { outline: 3px solid var(--gold-2); outline-offset: 3px; }
+    .ph { position: relative; overflow: hidden; background: #e6eef9; aspect-ratio: 4 / 3; }
+    .ph .im { position: absolute; inset: 0; background: center / contain no-repeat; opacity: 0; transition: opacity .9s var(--ease); }
+    .ph .im.on { opacity: 1; }
     .ph .none { position: absolute; inset: 0; display: grid; place-items: center; color: #b3bccb; }
     .ph .none .ic { width: 46px; height: 46px; stroke-width: 1.2; }
-    .ph .badges { position: absolute; left: 16px; top: 16px; display: flex; gap: 6px; z-index: 2; }
-    .ph .badges span { background: rgba(255, 255, 255, .94); color: var(--navy); font-size: 12.5px; font-weight: 600; padding: 4px 11px; border-radius: 99px; display: inline-flex; gap: 5px; align-items: center; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
-    .ph .badges .pin { background: var(--gold); color: #fff; }
     .ph .dots { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; gap: 6px; z-index: 2; }
     .ph .dots i { width: 7px; height: 7px; border-radius: 99px; background: rgba(255, 255, 255, .55); transition: all .4s var(--ease); }
     .ph .dots i.on { width: 22px; background: #fff; }
-    .ph .cnt { position: absolute; right: 14px; top: 14px; z-index: 2; background: rgba(15, 23, 42, .6); color: #fff; font-size: 12px; padding: 3px 10px; border-radius: 99px; display: inline-flex; gap: 5px; align-items: center; backdrop-filter: blur(6px); }
-    .nb { padding: 24px 26px 26px; display: flex; flex-direction: column; flex: 1; }
+    .ph .cnt { position: absolute; right: 12px; bottom: 12px; z-index: 2; background: rgba(15, 23, 42, .6); color: #fff; font-size: 12px; padding: 3px 10px; border-radius: 99px; display: inline-flex; gap: 5px; align-items: center; backdrop-filter: blur(6px); }
+    .meta { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; font-size: 14.5px; color: #5b6678; }
+    .meta .new { background: #b42318; color: #fff; font-size: 12.5px; font-weight: 600; padding: 1px 9px; border-radius: 99px; }
+    .meta .pin { color: var(--navy); font-weight: 600; display: inline-flex; gap: 4px; align-items: center; }
+    .meta .nf { display: inline-flex; gap: 4px; align-items: center; }
     .top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .dt { display: inline-flex; align-items: center; gap: 8px; background: #eef1f7; color: var(--navy); font-family: 'IBM Plex Sans Thai'; font-weight: 600; font-size: 14.5px; padding: 7px 16px 7px 13px; border-radius: 99px; transition: background .3s, color .3s; }
-    .dt .ic { width: 18px; height: 18px; }
-    .nc:hover .dt { background: var(--navy); color: #fff; }
-    .tt { color: var(--ink); font-weight: 500; font-size: 20px; line-height: 1.45; margin-top: 16px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; transition: color .25s; }
-    .nc:hover .tt { color: var(--navy); }
-    .ex { color: var(--ink-3); margin-top: 10px; font-size: 15.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .files { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; min-width: 0; }
-    .file { display: flex; align-items: center; gap: 9px; font-size: 13.5px; font-weight: 500; padding: 8px 12px; border-radius: 10px; color: var(--ink-2); background: #f3f5f9; transition: background .2s, color .2s; min-width: 0; text-align: left; }
-    .file .ic { color: var(--gold); width: 16px; height: 16px; }
+    .dt { display: inline-flex; align-items: center; gap: 8px; color: var(--navy); font-family: 'IBM Plex Sans Thai'; font-weight: 600; font-size: 14.5px; }
+    .tt { color: var(--ink); font-family: 'IBM Plex Sans Thai'; font-weight: 600; font-size: 17.5px; line-height: 1.5; text-wrap: balance; transition: color .2s; }
+    .item:hover .tt { color: #1d4ed8; }
+    .ex { color: var(--ink-2); font-size: 16px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .files { display: flex; flex-wrap: wrap; gap: 10px; }
+    .file { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; padding: 9px 16px; border-radius: 10px; color: var(--navy); background: #fff; border: 1px solid #c9d3e2; transition: background .2s, border-color .2s; max-width: 100%; }
+    .file .ic { color: var(--gold); }
     .file span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .file:hover { background: #e8edf5; color: var(--navy); }
-    .file.more { background: none; padding: 2px 12px; color: var(--ink-3); font-size: 13px; }
-    .rm { margin-top: auto; padding-top: 18px; display: inline-flex; align-items: center; gap: 8px; font-family: 'IBM Plex Sans Thai'; font-weight: 600; color: var(--navy); font-size: 15px; }
-    .rm .ic { transition: transform .35s var(--ease); }
-    .nc:hover .rm { color: var(--gold); }
-    .nc:hover .rm .ic { transform: translateX(6px); }
-    .feat { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
-    .feat .tt { font-size: 23px; }
-    .feat .ex { -webkit-line-clamp: 3; }
-    .all { margin-top: 64px; }
+    .file:hover { border-color: var(--navy); background: #f4f7fc; }
+
+    /* แถบเรื่องด่วน */
+    .urgent { display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center; background: #fff4f2; border: 1px solid #f3c6bf; border-radius: 14px; padding: 16px 22px; margin-bottom: 36px; }
+    .urgent[hidden] { display: none; }
+    .urgent .lb { background: #b42318; color: #fff; font-family: 'IBM Plex Sans Thai'; font-weight: 600; font-size: 15px; padding: 5px 14px; border-radius: 99px; white-space: nowrap; }
+    .urgent .tt { font-size: 17.5px; }
+    .urgent .ex { -webkit-line-clamp: 2; font-size: 15.5px; }
+    .urgent .go { color: #b42318; font-family: 'IBM Plex Sans Thai'; font-weight: 600; white-space: nowrap; display: inline-flex; gap: 6px; align-items: center; }
+
+    /* ข่าวเด่น + รายการล่าสุด */
+    .feat { display: grid; grid-template-columns: 1.12fr 1fr; gap: 44px; align-items: start; }
+    .lead .ph { border-radius: 16px; }
+    .lead .nb { display: grid; gap: 12px; padding-top: 20px; }
+    .lead .tt { font-size: 26px; line-height: 1.4; }
+    .side { border-top: 2px solid var(--navy); }
+    .row { display: grid; grid-template-columns: 188px 1fr; gap: 20px; padding: 20px 0; border-bottom: 1px solid var(--line); align-items: start; }
+    .row .ph { border-radius: 10px; }
+    .row .nb { display: grid; gap: 6px; }
+    .all { margin-top: 56px; }
     .bar { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; border-top: 1px solid #dde2ea; border-bottom: 1px solid #dde2ea; padding: 10px 0; margin-bottom: 32px; }
     .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
     .tabs button { padding: 8px 14px; font-family: 'IBM Plex Sans Thai'; font-size: 15px; color: var(--ink-2); position: relative; }
@@ -141,30 +148,33 @@
     .srch .ic { position: absolute; left: 0; top: 50%; transform: translateY(-50%); color: var(--ink-3); }
     .srch input { width: 100%; height: 40px; border: 0; border-bottom: 1px solid var(--line); padding: 0 0 0 28px; font: inherit; outline: none; background: transparent; transition: border-color .2s; }
     .srch input:focus { border-bottom-color: var(--navy); }
-    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
-    .grid .tt { font-size: 18px; }
-    .grid .nb { padding: 20px 22px 22px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px 28px; }
+    .grid .ph { border-radius: 14px; transition: box-shadow .3s var(--ease); }
+    .grid .item:hover .ph { box-shadow: 0 10px 28px rgba(19, 41, 75, .18); }
+    .grid .nb { display: grid; gap: 6px; padding-top: 14px; }
     .empty { grid-column: 1 / -1; text-align: center; color: var(--ink-3); padding: 40px 0; }
     .btn-out { display: inline-flex; align-items: center; gap: 10px; border: 1px solid var(--navy); color: var(--navy); padding: 11px 26px; font-family: 'IBM Plex Sans Thai'; font-weight: 500; transition: all .25s; }
     .btn-out:hover { background: var(--navy); color: #fff; }
     .center { text-align: center; margin-top: 44px; }
 
-    .svc { background: var(--soft); }
-    .svcs { display: grid; grid-template-columns: repeat(4, 1fr); }
-    .sv { padding: 10px 28px 14px; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px; }
-    .sv:first-child { border-left: 0; padding-left: 0; }
-    .sv .ic.lg { color: var(--gold); transition: transform .4s var(--ease); }
-    .sv h3 { font-size: 20px; font-weight: 600; color: var(--navy); }
-    .sv .go { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 14.5px; }
-    .sv:hover .ic.lg { transform: translateY(-4px); }
-    .sv:hover .go { color: var(--gold); }
-    .quick { margin-top: 56px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 32px; }
-    .quick a { display: flex; align-items: center; gap: 12px; padding: 16px 0; border-top: 1px solid #d6dbe3; font-family: 'IBM Plex Sans Thai'; font-weight: 500; color: var(--navy); }
-    .quick a .ic:last-child { margin-left: auto; color: var(--ink-3); transition: transform .25s var(--ease); }
-    .quick a:hover .ic:last-child { transform: translateX(4px); color: var(--gold); }
+    /* บริการที่ใช้บ่อย: ผู้ปกครอง | ครู */
+    .svc { background: #eef3fa; }
+    .svcs { display: grid; grid-template-columns: 1fr 1.9fr; gap: 24px; }
+    .pn { border-radius: 18px; padding: 30px 32px 32px; background: #fff; }
+    .pn h3 { font-size: 21px; font-weight: 600; color: var(--navy); margin-bottom: 18px; }
+    .pn.dk { background: var(--navy); color: #d5deec; display: flex; flex-direction: column; }
+    .pn.dk h3 { color: #fff; margin-bottom: 8px; }
+    .pay { margin-top: auto; background: #fbbc04; color: var(--navy-2); font-family: 'IBM Plex Sans Thai'; font-weight: 600; font-size: 17px; border-radius: 12px; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; gap: 10px; transition: background .2s; }
+    .pay:hover { background: #ffd04a; }
+    .pn.dk .lk { margin-top: 14px; color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+    .qs { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
+    .q { display: flex; align-items: center; gap: 14px; padding: 15px 2px; border-top: 1px solid var(--line); color: var(--navy); font-family: 'IBM Plex Sans Thai'; font-weight: 500; font-size: 17px; }
+    .q .ic:first-child { color: var(--gold); width: 24px; height: 24px; }
+    .q .ic:last-child { margin-left: auto; color: var(--ink-3); transition: transform .25s var(--ease); }
+    .q:hover { color: #1d4ed8; } .q:hover .ic:last-child { transform: translateX(4px); color: #1d4ed8; }
 
     footer { background: var(--navy-2); color: #aab5c7; font-size: 15px; }
-    footer .cols { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 48px; padding: 56px 32px 40px; }
+    footer .cols { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 40px; padding: 56px 32px 40px; }
     footer .fb { display: flex; gap: 14px; align-items: center; margin-bottom: 18px; }
     footer .fb img { width: 52px; height: 52px; object-fit: contain; }
     footer .fb b { color: #fff; font-family: 'IBM Plex Sans Thai'; font-weight: 600; font-size: 18px; display: block; }
@@ -187,7 +197,7 @@
     .sheet { background: #fff; width: 100%; max-width: 860px; transform: translateY(16px); transition: transform .3s var(--ease); }
     .modal.show .sheet { transform: none; }
     .sheet { border-radius: 22px; overflow: hidden; }
-    .sheet .ph { aspect-ratio: 4 / 3; width: 100%; border-radius: 0 0 22px 22px; }
+    .sheet .ph { aspect-ratio: 4 / 3; width: 100%; }
     .sheet .ph .nav2 { position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, .9); color: var(--navy); display: grid; place-items: center; box-shadow: 0 4px 12px rgba(0, 0, 0, .15); }
     .sheet .ph .nav2.l { left: 14px; } .sheet .ph .nav2.r { right: 14px; }
     .sheet .bd { padding: 28px 36px 36px; }
@@ -205,19 +215,21 @@
 
     @media (max-width: 1080px) {
       .grid { grid-template-columns: repeat(2, 1fr); }
-      .feat { gap: 22px; }
-      .svcs { grid-template-columns: repeat(2, 1fr); gap: 32px 0; }
-      .sv:nth-child(3) { border-left: 0; padding-left: 0; }
-      .quick { grid-template-columns: repeat(2, 1fr); }
+      .feat, .svcs { grid-template-columns: 1fr; }
+      .pay { margin-top: 20px; }
+      footer .cols { grid-template-columns: 1fr 1fr; }
     }
     @media (max-width: 640px) {
       .wrap { padding: 0 18px; }
-      section { padding: 52px 0; }
+      section { padding: 48px 0; }
       .sh h2 { font-size: 27px; }
-      .grid, .svcs, .quick, .feat { grid-template-columns: 1fr; }
-      .feat .tt, .tt { font-size: 19px; }
-      .nb { padding: 20px; }
-      .sv { border-left: 0; padding-left: 0; }
+      .urgent { grid-template-columns: 1fr; gap: 10px; padding: 16px 18px; margin-bottom: 28px; } .urgent .lb { justify-self: start; } .urgent .ex { -webkit-line-clamp: 6; }
+      .lead .tt { font-size: 21px; }
+      .row { grid-template-columns: 112px 1fr; gap: 14px; padding: 16px 0; }
+      .row .tt, .grid .tt { font-size: 16.5px; }
+      .grid { grid-template-columns: 1fr; }
+      .tabs { flex-wrap: nowrap; overflow-x: auto; margin: 0 -18px; padding: 0 18px 11px; scrollbar-width: none; } .tabs button { white-space: nowrap; } .bar { padding-bottom: 12px; } .srch { width: 100%; }
+      .pn { padding: 24px 20px; } .qs { grid-template-columns: 1fr; }
       footer .cols { grid-template-columns: 1fr; gap: 28px; padding: 40px 18px 28px; }
       .modal { padding: 0; } .sheet .bd { padding: 20px 18px 28px; }
     }
@@ -293,9 +305,35 @@
     </div>
   </div>
 
+  <section class="svc" id="services">
+    <div class="wrap">
+      <div class="sh rv"><h2>บริการที่ใช้บ่อย</h2></div>
+      <div class="svcs">
+        <div class="pn dk rv">
+          <h3>ผู้ปกครองและนักเรียน</h3>
+          <p>พิมพ์ใบแจ้งชำระเงิน แล้วจ่ายผ่าน Mobile Banking ได้ทุกธนาคาร</p>
+          <a class="pay" href="https://schoolbillingdev31.com/SBMVSK/Pages/PrintReportPayInForStudent.aspx" target="_blank" rel="noopener">ชำระเงินบำรุงการศึกษา<svg class="ic"><use href="#i-external"/></svg></a>
+          <a class="lk" href="<?= getScriptUrl(); ?>?page=student">ดูขั้นตอนและข่าวสำหรับนักเรียน</a>
+        </div>
+        <div class="pn rv">
+          <h3>ครูและบุคลากร</h3>
+          <div class="qs">
+            <a class="q" href="<?= getScriptUrl(); ?>?page=Loan&t=loan"><svg class="ic"><use href="#i-receipt"/></svg>ทำสัญญายืมเงิน<svg class="ic sm"><use href="#i-arrow"/></svg></a>
+            <a class="q" href="<?= getScriptUrl(); ?>?page=Loan&t=return"><svg class="ic"><use href="#i-refresh"/></svg>ส่งคืนเงินยืม<svg class="ic sm"><use href="#i-arrow"/></svg></a>
+            <a class="q" href="<?= getScriptUrl(); ?>?page=Loan&t=adv"><svg class="ic"><use href="#i-coins"/></svg>ขอเบิกเงิน<svg class="ic sm"><use href="#i-arrow"/></svg></a>
+            <a class="q" href="https://drive.google.com/drive/folders/1MAVZSuX1EqYbylITkW2Agn09qH5XHEIA?usp=sharing" target="_blank" rel="noopener"><svg class="ic"><use href="#i-file"/></svg>แบบฟอร์มการเงิน<svg class="ic sm"><use href="#i-external"/></svg></a>
+            <a class="q" href="https://drive.google.com/drive/folders/15tkyyaOcauqCc4JJLilAJgmJBd_7ROIN?usp=sharing" target="_blank" rel="noopener"><svg class="ic"><use href="#i-check"/></svg>ตัวอย่างการกรอกแบบฟอร์ม<svg class="ic sm"><use href="#i-external"/></svg></a>
+            <a class="q" href="<?= getScriptUrl(); ?>?page=teacher"><svg class="ic"><use href="#i-users"/></svg>บริการสำหรับครูทั้งหมด<svg class="ic sm"><use href="#i-arrow"/></svg></a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section id="news">
     <div class="wrap">
-      <div class="sh rv"><h2>ข่าวประชาสัมพันธ์</h2><a class="link-more" href="#all" data-go="all">ข่าวทั้งหมด<svg class="ic"><use href="#i-arrow"/></svg></a></div>
+      <div class="sh rv"><h2>ข่าวประชาสัมพันธ์</h2><a class="link-more" href="#all" data-go="all">ค้นหาข่าวทั้งหมด<svg class="ic"><use href="#i-down"/></svg></a></div>
+      <div class="urgent item" id="urgent" hidden></div>
       <div class="feat" id="feat"></div>
       <div class="all" id="all">
         <div class="bar rv">
@@ -308,23 +346,6 @@
     </div>
   </section>
 
-  <section class="svc" id="services">
-    <div class="wrap">
-      <div class="sh rv"><h2>บริการ</h2></div>
-      <div class="svcs">
-        <a class="sv rv" href="<?= getScriptUrl(); ?>?page=finan"><svg class="ic lg"><use href="#i-wallet"/></svg><h3>งานการเงินและบัญชี</h3><span class="go">เข้าสู่หน้างาน<svg class="ic sm"><use href="#i-arrow"/></svg></span></a>
-        <a class="sv rv" href="<?= getScriptUrl(); ?>?page=Supplies"><svg class="ic lg"><use href="#i-box"/></svg><h3>งานพัสดุและสินทรัพย์</h3><span class="go">เข้าสู่หน้างาน<svg class="ic sm"><use href="#i-arrow"/></svg></span></a>
-        <a class="sv rv" href="<?= getScriptUrl(); ?>?page=student"><svg class="ic lg"><use href="#i-cap"/></svg><h3>นักเรียนและผู้ปกครอง</h3><span class="go">เว็บไซต์โรงเรียน<svg class="ic sm"><use href="#i-external"/></svg></span></a>
-        <a class="sv rv" href="<?= getScriptUrl(); ?>?page=teacher"><svg class="ic lg"><use href="#i-users"/></svg><h3>ครูและบุคลากร</h3><span class="go">เว็บไซต์โรงเรียน<svg class="ic sm"><use href="#i-external"/></svg></span></a>
-      </div>
-      <div class="quick rv">
-        <a href="https://drive.google.com/drive/folders/1MAVZSuX1EqYbylITkW2Agn09qH5XHEIA?usp=sharing" target="_blank" rel="noopener"><svg class="ic"><use href="#i-file"/></svg>แบบฟอร์มการเงิน<svg class="ic sm"><use href="#i-arrow"/></svg></a>
-        <a href="https://drive.google.com/drive/folders/15tkyyaOcauqCc4JJLilAJgmJBd_7ROIN?usp=sharing" target="_blank" rel="noopener"><svg class="ic"><use href="#i-receipt"/></svg>ตัวอย่างการกรอกแบบฟอร์ม<svg class="ic sm"><use href="#i-arrow"/></svg></a>
-        <a href="https://schoolbillingdev31.com/SBMVSK/Pages/PrintReportPayInForStudent.aspx" target="_blank" rel="noopener"><svg class="ic"><use href="#i-card"/></svg>ชำระเงินบำรุงการศึกษา<svg class="ic sm"><use href="#i-arrow"/></svg></a>
-        <a href="https://script.google.com/a/macros/mvsk.ac.th/s/AKfycbxYvQpKdRqI3dPfDj_GhFnIceZ6VBC44qI3IzZSN94rjI4ETdT9dym1nOK44cgriRjoxA/exec" target="_blank" rel="noopener"><svg class="ic"><use href="#i-sitemap"/></svg>โครงสร้างฝ่ายการเงิน<svg class="ic sm"><use href="#i-arrow"/></svg></a>
-      </div>
-    </div>
-  </section>
 
   <footer id="contact">
     <div class="wrap cols">
@@ -334,7 +355,11 @@
       </div>
       <div>
         <h4>โทรศัพท์</h4>
-        <ul><li>โรงเรียน 074-311006</li><li>โทรสาร 074-326107</li><li>โครงการ SMA 074-315582</li><li>โครงการ EGL 074-311006 ต่อ 403</li></ul>
+        <ul><li>โรงเรียน <a href="tel:074311006">074-311006</a></li><li>งานการเงิน <a href="tel:074311006">074-311006</a> ต่อ 102</li><li>โทรสาร 074-326107</li><li>โครงการ SMA 074-315582</li><li>โครงการ EGL 074-311006 ต่อ 403</li></ul>
+      </div>
+      <div>
+        <h4>เกี่ยวกับเรา</h4>
+        <ul><li><a href="https://www.mvsk.ac.th" target="_blank" rel="noopener">เว็บไซต์โรงเรียน</a></li><li><a href="https://script.google.com/a/macros/mvsk.ac.th/s/AKfycbxYvQpKdRqI3dPfDj_GhFnIceZ6VBC44qI3IzZSN94rjI4ETdT9dym1nOK44cgriRjoxA/exec" target="_blank" rel="noopener">โครงสร้างฝ่ายการเงิน</a></li></ul>
       </div>
       <div>
         <h4>ส่งเอกสารราชการ</h4>
@@ -394,7 +419,6 @@
       var L = imgs(a);
       return '<div class="ph" data-n="' + L.length + '" data-k="0">' +
         (L.length ? L.map(function (u, i) { return '<div class="im' + (i ? '' : ' on') + '" style="' + bg(u) + '"></div>'; }).join('') : '<div class="none">' + icon('megaphone') + '</div>') +
-        '<div class="badges">' + (a.pinned ? '<span class="pin">' + icon('pin', 'sm') + 'ปักหมุด</span>' : '') + (isNew(a) ? '<span>ใหม่</span>' : '') + '<span class="cat c-' + esc(a.type) + '">' + esc(TYPES[a.type] || '') + '</span></div>' +
         (L.length > 1 ? '<div class="dots">' + L.map(function (u, i) { return '<i class="' + (i ? '' : 'on') + '"></i>'; }).join('') + '</div><span class="cnt">' + icon('image', 'sm') + L.length + '</span>' : '') +
         (gallery && L.length > 1 ? '<button class="nav2 l" data-gal="-1" aria-label="รูปก่อนหน้า">' + icon('arrow', 'sm" style="transform:rotate(180deg)') + '</button><button class="nav2 r" data-gal="1" aria-label="รูปถัดไป">' + icon('arrow', 'sm') + '</button>' : '') + '</div>';
     }
@@ -406,22 +430,37 @@
     }
     setInterval(function () { if (!document.hidden) document.querySelectorAll('.ph[data-n]').forEach(function (ph) { if (Number(ph.dataset.n) > 1) step(ph, 1); }); }, 7000);
     function files(a, max) {
-      if (!a.links.length) return '';
-      return '<div class="files">' + a.links.slice(0, max).map(function (l) {
+      return a.links.length ? '<div class="files">' + a.links.slice(0, max).map(function (l) {
         return '<a class="file" href="' + esc(safeUrl(l.url)) + '" target="_blank" rel="noopener">' + icon('file', 'sm') + '<span>' + esc(l.name) + '</span></a>';
-      }).join('') + (a.links.length > max ? '<button class="file more" data-open="' + esc(a.id) + '">+' + (a.links.length - max) + ' ไฟล์</button>' : '') + '</div>';
+      }).join('') + '</div>' : '';
     }
     function dateText(a) { return String(a.date || '').replace(/^วันที่\s*/, '').replace(/พ\.ศ\.\s*/, ''); }
-    function datePill(a) { return a.date ? '<span class="dt">' + icon('calendar') + esc(dateText(a)) + '</span>' : ''; }
-    function card(a, nFiles) {
-      return '<article class="nc item rv" data-open="' + esc(a.id) + '">' + photo(a) + '<div class="nb"><div class="top">' + datePill(a) + '</div>' +
-        '<h3 class="tt">' + esc(a.title) + '</h3>' + (a._t ? '<p class="ex">' + esc(a._t) + '</p>' : '') + files(a, nFiles) +
-        '<span class="rm">อ่านต่อ' + icon('arrow') + '</span></div></article>';
+    function datePill(a) { return a.date ? '<span class="dt">' + icon('calendar', 'sm') + esc(dateText(a)) + '</span>' : ''; }
+    function meta(a, nf) {
+      return '<div class="meta">' + (a.pinned ? '<span class="pin">' + icon('pin', 'sm') + 'ปักหมุด</span>' : '') + (isNew(a) ? '<span class="new">ใหม่</span>' : '') +
+        '<span class="cat c-' + esc(a.type) + '">' + esc(TYPES[a.type] || '') + '</span>' + (a.date ? '<span>' + esc(dateText(a)) + '</span>' : '') +
+        (nf && a.links.length ? '<span class="nf">' + icon('file', 'sm') + a.links.length + ' ไฟล์</span>' : '') + '</div>';
+    }
+    function open_(a) { return ' tabindex="0" role="button" data-open="' + esc(a.id) + '"'; }
+    function card(a, cls) {
+      return '<article class="item rv ' + (cls || '') + '"' + open_(a) + '>' + photo(a) + '<div class="nb">' + meta(a, true) + '<h3 class="tt">' + esc(a.title) + '</h3></div></article>';
+    }
+    function lead(a) {
+      return '<article class="lead item rv"' + open_(a) + '>' + photo(a) + '<div class="nb">' + meta(a) + '<h3 class="tt">' + esc(a.title) + '</h3>' + (a._t ? '<p class="ex">' + esc(a._t) + '</p>' : '') + files(a, 3) + '</div></article>';
     }
     function renderFeat() {
-      var list = ST.news.slice().sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); }).slice(0, 2);
-      ST.featIds = list.map(function (x) { return x.id; });
-      $('feat').innerHTML = list.length ? list.map(function (a) { return card(a, 4); }).join('') : '<div class="empty">ยังไม่มีข่าวประชาสัมพันธ์</div>';
+      var L = ST.news.slice().sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); });
+      /* เรื่องด่วน: ข่าวประเภทด่วนที่สุดที่ประกาศไม่เกิน 60 วัน */
+      var u = L.filter(function (a) { return (a.types || [a.type]).indexOf('alert') >= 0 && a.createdAt && Date.now() - a.createdAt < 60 * 864e5; })[0];
+      if (u && L.length > 1) L = L.filter(function (a) { return a !== u; }); else u = null;
+      $('urgent').hidden = !u;
+      if (u) {
+        ['tabindex', 'role', 'data-open'].forEach(function (k, i) { $('urgent').setAttribute(k, ['0', 'button', u.id][i]); });
+        $('urgent').innerHTML = '<span class="lb">ด่วน</span><div><h3 class="tt">' + esc(u.title) + '</h3>' + (u._t ? '<p class="ex">' + esc(u._t) + '</p>' : '') + '</div><span class="go">อ่านประกาศ' + icon('arrow', 'sm') + '</span>';
+      }
+      L = L.slice(0, 4);
+      ST.featIds = L.concat(u ? [u] : []).map(function (x) { return x.id; });
+      $('feat').innerHTML = L.length ? lead(L[0]) + (L.length > 1 ? '<div class="side">' + L.slice(1).map(function (a) { return card(a, 'row'); }).join('') + '</div>' : '') : '<div class="empty">ยังไม่มีข่าวประชาสัมพันธ์</div>';
     }
 
     function renderAll() {
@@ -432,9 +471,7 @@
       var q = ST.q.toLowerCase();
       var list = ST.news.filter(function (a) { return (ST.type === 'all' || (a.types || [a.type]).indexOf(ST.type) >= 0) && (!q || (a.title + ' ' + a._t + ' ' + a.date).toLowerCase().indexOf(q) >= 0); });
       if (ST.type === 'all' && !q) list = list.filter(function (a) { return ST.featIds.indexOf(a.id) < 0; });
-      $('grid').innerHTML = list.length ? list.slice(0, ST.shown).map(function (a) {
-        return card(a, 4);
-      }).join('') : '<div class="empty">' + (ST.news.length > ST.featIds.length || ST.q || ST.type !== 'all' ? 'ไม่พบข่าวที่ค้นหา' : 'ข่าวทั้งหมดแสดงด้านบนแล้ว') + '</div>';
+      $('grid').innerHTML = list.length ? list.slice(0, ST.shown).map(function (a) { return card(a); }).join('') : '<div class="empty">' + (ST.q || ST.type !== 'all' ? 'ไม่พบข่าวที่ค้นหา' : 'ข่าวทั้งหมดแสดงด้านบนแล้ว') + '</div>';
       $('moreWrap').hidden = list.length <= ST.shown;
       observe();
     }
@@ -446,7 +483,7 @@
       var i = 0;
       document.querySelectorAll('.rv:not(.in)').forEach(function (el) {
         if (!io) { el.classList.add('in'); return; }
-        if (el.parentNode && (el.parentNode.id === 'grid' || el.parentNode.id === 'feat' || el.classList.contains('sv'))) el.style.transitionDelay = (i++ % 4) * 0.08 + 's';
+        if (el.parentNode && (el.parentNode.id === 'grid' || el.parentNode.id === 'feat')) el.style.transitionDelay = (i++ % 4) * 0.08 + 's';
         io.observe(el);
       });
     }
@@ -468,7 +505,7 @@
       $('count').textContent = String(ST.cur + 1).padStart(2, '0') + ' / ' + String(n).padStart(2, '0');
       var cap = $('cap');
       cap.classList.remove('in'); void cap.offsetWidth;
-      cap.classList.toggle('has', !!s.title);
+      cap.classList.toggle('has', !!s.title && ST.slides.length > 0);
       cap.innerHTML = s.title ? '<b>' + esc(s.title) + '</b>' + (s.subtitle ? '<small>' + esc(s.subtitle) + '</small>' : '') +
         (s.link ? '<a href="' + esc(safeUrl(s.link)) + '" target="_blank" rel="noopener">' + esc(s.linkText || 'อ่านเพิ่มเติม') + icon('arrow', 'sm') + '</a>' : '') : '';
       if (s.title) cap.classList.add('in');
@@ -506,7 +543,7 @@
       var ty = t.closest('[data-type]'); if (ty) { ST.type = ty.dataset.type; ST.shown = PAGE; renderAll(); return; }
       var bi = t.closest('#bars [data-i]'); if (bi) show(Number(bi.dataset.i));
     });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeNews(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeNews(); if (e.key === 'Enter' && e.target.dataset && e.target.dataset.open) openNews(e.target.dataset.open); });
     $('prev').onclick = function () { show(ST.cur - 1); };
     $('next').onclick = function () { show(ST.cur + 1); };
     $('moreBtn').onclick = function () { ST.shown += PAGE; renderAll(); };
