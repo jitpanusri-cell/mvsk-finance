@@ -684,7 +684,7 @@
           <div class="flabel mt-3 mb-2">จำนวนเงินที่ได้รับจัดสรร (บาท)</div>
           <div id="fAlFunds" class="fund-inputs"></div>
           <div class="d-flex justify-content-between align-items-center mt-2 small-x">
-            <label class="d-inline-flex align-items-center gap-2"><input type="checkbox" id="fAlRec" checked style="width:18px;height:18px"> เงินเข้าบัญชีแล้วตามยอดนี้ วันที่
+            <label class="d-inline-flex align-items-center gap-2"><input type="checkbox" id="fAlRec" checked style="width:18px;height:18px"> <span>เงินเข้าบัญชีแล้วตามยอดนี้ <span class="small-x">(ตอนแก้ไข: ติ๊กเมื่อต้องการแทนรายการเงินเข้าเดิม)</span></span> วันที่
               <input class="inp" type="date" id="fAlRecDate" style="width:auto;min-height:34px"></label>
             <span>รวม <b class="num" id="fAlTotal">0.00</b> บาท</span>
           </div>

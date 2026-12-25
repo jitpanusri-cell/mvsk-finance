@@ -206,7 +206,8 @@ function getDashboard(fy, term) {
     const opening = all ? num_(s['open_' + fy + '_' + f.code]) : 0;
     const received = sumBy(rec, f.code);
     const spent = sumBy(exp, f.code);
-    const balance = opening + received - spent;
+    const refunded = all ? refundedRows_(fy).filter(r => r.fund === f.code).reduce((a, r) => a + num_(r.amount), 0) : 0;
+    const balance = opening + received - spent - refunded;
     const base = opening + allocated;
     // เทียบการเงิน vs บัญชี (ทั้งปีงบ)
     const finIn = sumBy(recFyAll, f.code), finOut = sumBy(expFyAll, f.code);
@@ -478,8 +479,15 @@ function currentUser_() {
     ? ['dashboard', 'allocation', 'receipt', 'expense', 'activity', 'account', 'students', 'reconcile', 'balance', 'refund', 'ktb', 'docs', 'print', 'settings', 'users']
     : ROLES[u.role].pages;
   // ครูที่ปรึกษา: ห้องที่รับผิดชอบ เช่น "ม.1/1, ม.1/2" (ว่าง = ทุกห้อง)
-  const rooms = String(u.rooms || '').split(/[,\s]+/).map(x => x.replace(/^ม\.?/, 'ม.')).filter(x => /^ม\.\d\/\d+$/.test(x));
+  const rooms = roomsOf_(u.rooms);
+  // กรอกไว้แต่อ่านไม่ออกเลย → ไม่ให้เห็นห้องใด (เดิมกลายเป็นเห็นทุกห้อง)
+  if (!rooms.length && String(u.rooms || '').trim()) rooms.push('(รูปแบบห้องไม่ถูกต้อง)');
   return (_curUserCache_ = { email: email, name: u.name || email, role: u.role, roleLabel: ROLES[u.role].label, pages: pages, rooms: rooms });
+}
+/** 'ม.1/1, 1/2 ม3/4' → ['ม.1/1','ม.1/2','ม.3/4'] */
+function roomsOf_(v) {
+  return String(v || '').replace(/ม\.?\s*/g, 'ม.').split(/[,;\s]+/).filter(Boolean)
+    .map(x => /^\d\/\d+$/.test(x) ? 'ม.' + x : x).filter(x => /^ม\.\d\/\d+$/.test(x));
 }
 function requirePage_(page) {
   const u = currentUser_();
@@ -532,7 +540,7 @@ function sh_(name) {
  * คอลัมน์ที่ต้องเก็บเป็นข้อความเสมอ — ไม่อย่างนั้น Google Sheets จะแปลงเอง
  * เช่น ภาคเรียน "1/2569" กลายเป็นวันที่ ม.ค. 2569, ห้อง "1/2" กลายเป็นวันที่
  */
-const TEXT_COLS = ['code', 'term', 'tranche', 'countDate', 'docNo', 'refNo', 'voucherNo', 'chequeNo', 'studentId', 'grade', 'room', 'citizenId', 'bankAccount', 'bankAccount', 'loanContractNo', 'departAt', 'returnAt', 'orderRef'];
+const TEXT_COLS = ['id', 'code', 'term', 'tranche', 'countDate', 'docNo', 'refNo', 'voucherNo', 'chequeNo', 'studentId', 'grade', 'room', 'citizenId', 'bankAccount', 'bankAccount', 'loanContractNo', 'departAt', 'returnAt', 'orderRef'];
 
 const _rowCache_ = {};
 
@@ -562,8 +570,8 @@ function tzOffsetMs_(tz) {
  * แทนที่จะข้ามการแคชไปทั้งหมดแบบเดิม — แก้ปัญหาชีตใหญ่ (เช่น Students/StudentPayments
  * ที่มีนักเรียนหลายพันคน) ไม่เคยถูกแคชเลยเพราะข้อมูล JSON ยาวเกิน 90KB */
 const _CACHE_TTL_SEC_ = 45;
-const _CACHE_CHUNK_LEN_ = 90000;   // ต่ำกว่าขีดจำกัด ~100KB ต่อคีย์ของ CacheService
-const _CACHE_MAX_CHUNKS_ = 40;     // เก็บได้สูงสุด ~3.6MB ต่อชีต กันชีตใหญ่เกินจนแคชไม่คุ้ม
+const _CACHE_CHUNK_LEN_ = 30000;   // หน่วยเป็นตัวอักษร: อักษรไทย 1 ตัว = 3 ไบต์ จึงไม่เกิน ~100KB ต่อคีย์
+const _CACHE_MAX_CHUNKS_ = 120;    // เก็บได้สูงสุด ~3.6 ล้านตัวอักษร ต่อชีต กันชีตใหญ่เกินจนแคชไม่คุ้ม
 function _cacheGet_(name) {
   try {
     const cache = CacheService.getScriptCache();

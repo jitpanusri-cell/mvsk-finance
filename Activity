@@ -120,9 +120,10 @@ function deleteActivity(id) {
   return withLock_(() => {
     const n = readObjects_('Expenses_Finance').filter(e => e.activityId === id).length;
     if (n) throw new Error('กิจกรรมนี้มีการตัดงบแล้ว ' + n + ' รายการ ต้องลบรายการตัดงบก่อน');
+    const cur = readObjects_('Activities').find(o => String(o.id) === String(id));
     const removed = deleteWhere_('Activities', o => String(o.id) === String(id));
     if (!removed) throw new Error('ไม่พบกิจกรรม');
-    audit_('delete', 'Activities', id, '');
+    audit_('delete', 'Activities', id, cur);
     return true;
   });
 }
@@ -180,9 +181,10 @@ function saveActivityExpense(obj) {
 function deleteActivityExpense(id) {
   requireWrite_('finance');
   return withLock_(() => {
+    const cur = readObjects_('Expenses_Finance').find(o => String(o.id) === String(id));
     const removed = deleteWhere_('Expenses_Finance', o => String(o.id) === String(id) && String(o.activityId || '') !== '');
     if (!removed) throw new Error('ไม่พบรายการตัดงบ');
-    audit_('delete', 'Expenses_Finance', id, '');
+    audit_('delete', 'Expenses_Finance', id, cur);
     return true;
   });
 }

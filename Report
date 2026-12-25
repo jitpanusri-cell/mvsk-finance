@@ -18,21 +18,23 @@ function getBalanceReport(fy, asOf) {
   const funds = getFunds_(), s = getSettingsMap_();
   const rec = readObjects_('Receipts_Finance').filter(r => Number(r.fy) === fy && String(r.date || '') <= asOf);
   const exp = readExpenses_().filter(e => Number(e.fy) === fy && String(e.date || '') <= asOf);
+  const refunds = refundedRows_(fy).filter(r => String(r.refundDate || '') <= asOf);   // ส่งคืนแล้ว = เงินออกจากบัญชีแล้ว
   const sumBy = (rows, code) => round2_(rows.filter(r => r.fund === code).reduce((x, r) => x + num_(r.amount), 0));
 
   const rows = funds.map(f => {
     const opening = round2_(num_(s['open_' + fy + '_' + f.code]));
     const received = sumBy(rec, f.code), spent = sumBy(exp, f.code);
+    const refunded = round2_(refunds.filter(r => r.fund === f.code).reduce((x, r) => x + num_(r.amount), 0));
     return {
       code: f.code, name: f.name, short: f.short, color: f.color,
-      opening: opening, received: received, spent: spent, balance: round2_(opening + received - spent)
+      opening: opening, received: received, spent: spent, refunded: refunded, balance: round2_(opening + received - spent - refunded)
     };
   });
   const T = k => round2_(rows.reduce((x, r) => x + r[k], 0));
 
   return {
     fy: fy, asOf: asOf, fyFrom: range.from, fyTo: range.to, today: todayIso_(), rows: rows,
-    totals: { opening: T('opening'), received: T('received'), spent: T('spent'), balance: T('balance') },
+    totals: { opening: T('opening'), received: T('received'), spent: T('spent'), refunded: T('refunded'), balance: T('balance') },
     signers: { finOfficer: s.finOfficer || '', deputy: s.deputy || '', director: s.director || '' },
     docPrefix: String(s.docPrefix || ''), garudaUrl: String(s.garudaUrl || '')
   };

@@ -21,7 +21,7 @@ const DOC_KINDS = {
 const DOC_LOAN_KINDS = ['travel', 'loanAct'];
 function isLoanKind_(k) { return DOC_LOAN_KINDS.indexOf(String(k)) >= 0; }
 /**
- * วันครบกำหนดส่งใช้เงินยืม (ระเบียบการเบิกเงินจากคลังฯ พ.ศ. 2562 ข้อ 57)
+ * วันครบกำหนดส่งใช้เงินยืม (ระเบียบการเบิกเงินจากคลังฯ พ.ศ. 2562 ข้อ 65)
  * - เดินทางไปราชการ: ภายใน 15 วัน นับจากวันกลับมาถึง
  * - อื่น ๆ (จัดกิจกรรม/โครงการ): ภายใน 30 วัน นับจากวันที่ได้รับเงินยืม
  */
@@ -79,11 +79,12 @@ function getDocsData(fy) {
   const s = getSettingsMap_(), u = currentUser_();
   const allRet = readObjects_('Doc_LoanReturns');   // อ่านครั้งเดียว (เดิมอ่านซ้ำทุกรายการ)
   // ครู: เห็นเฉพาะ "รายการของฉัน" (ที่ตัวเองสร้าง หรือชื่อผู้ยืม/ผู้ขอเบิกเป็นตัวเอง) — การเงิน/ผู้ดูแลระบบ เห็นทั้งหมด
-  const list = readObjects_('Doc_Requests').filter(r => Number(r.fy) === fy && docIsMine_(u, r)).map(r => {
+  const list = readObjects_('Doc_Requests').filter(r => docIsMine_(u, r) &&
+    (Number(r.fy) === fy || (Number(r.fy) < fy && isLoanKind_(r.kind) && r.status !== 'closed'))).map(r => {   // เงินยืมค้างข้ามปีงบต้องยังเห็นจนกว่าจะล้างหนี้
     const returns = allRet.filter(x => x.requestId === r.id);
     const returned = round2_(returns.reduce((x, t) => x + num_(t.amount), 0));
     return {
-      id: r.id, kind: r.kind, kindLabel: DOC_KINDS[r.kind] || r.kind,
+      id: r.id, fy: Number(r.fy), kind: r.kind, kindLabel: DOC_KINDS[r.kind] || r.kind,
       teacherName: String(r.teacherName || ''), teacherPos: String(r.teacherPos || ''), teacherDept: String(r.teacherDept || ''),
       activityId: String(r.activityId || ''), activityName: String(r.activityName || ''),
       purpose: String(r.purpose || ''), province: String(r.province || ''), dateFrom: r.dateFrom || '', dateTo: r.dateTo || '',
@@ -116,6 +117,11 @@ function docIsMine_(u, r) {
   if (!r || u.role !== 'teacher') return true;
   const by = String(r.createdBy || '').toLowerCase();
   return by === String(u.email || '').toLowerCase() || (!!u.name && String(r.teacherName || '').trim() === String(u.name).trim());
+}
+/** ครูแก้/ลบสัญญาได้เฉพาะก่อนการเงินโอนเงิน หลังจากนั้นให้การเงินเป็นผู้แก้ */
+function docRequireOpen_(u, r) {
+  if (u.role === 'teacher' && r && (String(r.status || 'draft') !== 'draft' || r.transferredAt || r.ktbItemId))
+    throw new Error('การเงินโอนเงิน/ปิดรายการนี้แล้ว หากต้องแก้ไขหรือลบ กรุณาแจ้งเจ้าหน้าที่การเงิน');
 }
 function docRequireMine_(u, r) {
   if (!docIsMine_(u, r)) throw new Error('แก้ไขได้เฉพาะรายการของตัวเอง');
@@ -160,7 +166,8 @@ function saveDocRequest(obj) {
       const cur = readObjects_('Doc_Requests').find(r => r.id === obj.id);
       if (!cur) throw new Error('ไม่พบรายการ');
       docRequireMine_(u, cur);
-      rec.status = cur.status;
+      docRequireOpen_(u, cur);
+      rec.status = cur.status; rec.fy = Number(cur.fy) || rec.fy;   // แก้สัญญาข้ามปีงบ ให้คงปีงบเดิม
       if (isLoanKind_(rec.kind)) {
         // เลขที่สัญญา / วันครบกำหนด: ผู้ใช้กรอกเอง ว่าง = เว้นเส้นประในเอกสาร (ไม่รันเลขให้)
         rec.loanContractNo = inNo;
@@ -195,6 +202,7 @@ function deleteDocRequest(id) {
     const cur = readObjects_('Doc_Requests').find(r => r.id === id);
     if (!cur) throw new Error('ไม่พบรายการ');
     docRequireMine_(u, cur);
+    docRequireOpen_(u, cur);
     deleteWhere_('Doc_Requests', o => o.id === id);
     deleteWhere_('Doc_LoanReturns', o => o.requestId === id);
     audit_('delete', 'Doc_Requests', id, cur);
@@ -229,6 +237,7 @@ function saveLoanReturn(obj) {
     const prior = readObjects_('Doc_LoanReturns').filter(x => x.requestId === req.id);
     const returnedBefore = prior.reduce((x, t) => x + num_(t.amount), 0);
     const remain = round2_(num_(req.total) - returnedBefore - amount);
+    if (remain < -0.004) throw new Error('ยอดส่งใช้เกินยอดคงค้าง ' + money_(-remain) + ' บาท');
     const rec = { id: newId_('DL'), requestId: req.id, seq: prior.length + 1, date: obj.date, kind: obj.kind || 'receipt',
       amount: amount, remain: remain, receiptNo: String(obj.receiptNo || ''), note: String(obj.note || ''),
       createdBy: u.email, createdAt: new Date() };
@@ -261,6 +270,8 @@ function saveLoanReturnBatch(obj) {
     const prior = readObjects_('Doc_LoanReturns').filter(x => x.requestId === req.id);
     const seq = prior.reduce((m, t) => Math.max(m, num_(t.seq)), 0) + 1;
     let left = round2_(num_(req.total) - prior.reduce((x, t) => x + num_(t.amount), 0));
+    const over = round2_(items.reduce((x, it) => x + it.amt, 0) + cash - left);
+    if (cash > 0 && over > 0.004) throw new Error('ใบสำคัญรวมเงินสดคืนเกินยอดคงค้าง ' + money_(over) + ' บาท');   // ใบสำคัญเกินยอดยืมได้ (เบิกเพิ่ม) แต่ต้องไม่มีเงินสดคืน
     const now = new Date(), rows = [];
     items.forEach(it => { left = round2_(left - it.amt); rows.push({ id: newId_('DL'), requestId: req.id, seq: seq, date: obj.date, kind: 'receipt',
       amount: it.amt, remain: left, receiptNo: String(obj.receiptNo || ''), note: it.t, createdBy: u.email, createdAt: now }); });

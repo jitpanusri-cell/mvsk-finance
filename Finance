@@ -143,9 +143,20 @@ function saveExpense(obj) {
     // เตือน (ไม่บล็อก) ถ้าจ่ายเกินเงินคงเหลือของรายการเงินนี้
     const rep = getAllocationReport(fy);
     const fr = rep.fundRows.find(f => f.code === obj.fund);
-    const prevAmt = cur ? num_(cur.amount) : 0;
+    const prevAmt = cur && cur.fund === obj.fund && Number(cur.fy) === fy ? num_(cur.amount) : 0;
     const balanceAfter = fr ? round2_(fr.balance + prevAmt - amount) : 0;
-    const warning = (fr && balanceAfter < -0.004) ? ('จ่ายเกินเงินคงเหลือของ' + fr.name + ' อยู่ ' + money_(-balanceAfter) + ' บาท') : '';
+    const warns = [];
+    if (fr && balanceAfter < -0.004) warns.push('จ่ายเกินเงินจัดสรรของ' + fr.name + ' อยู่ ' + money_(-balanceAfter) + ' บาท');
+    else if (fr) {
+      // เทียบกับเงินที่เข้าบัญชีจริง (จัดสรรแล้วแต่เงินอาจยังไม่เข้า)
+      const received = readObjects_('Receipts_Finance').filter(r => Number(r.fy) === fy && r.fund === obj.fund).reduce((x, r) => x + num_(r.amount), 0);
+      const cash = round2_(fr.opening + received - fr.spent + (cur && cur.fund === obj.fund ? prevAmt : 0) - amount);
+      if (cash < -0.004) warns.push('จ่ายเกินเงินที่เข้าบัญชีจริงของ' + fr.name + ' อยู่ ' + money_(-cash) + ' บาท (เงินจัดสรรยังเข้าไม่ครบ)');
+    }
+    const others = readObjects_('Expenses_Finance').filter(e => Number(e.fy) === fy && String(e.id) !== String(obj.id || ''));
+    if (rec.voucherNo && others.some(e => String(e.voucherNo).trim() === rec.voucherNo)) warns.push('เลขที่ใบสำคัญ ' + rec.voucherNo + ' มีอยู่แล้วในปีงบนี้');
+    if (rec.payee && others.some(e => e.date === rec.date && String(e.payee).trim() === rec.payee && same_(num_(e.amount), amount))) warns.push('มีรายการผู้รับ วันที่ และยอดเดียวกันอยู่แล้ว ตรวจว่าจ่ายซ้ำหรือไม่');
+    const warning = warns.length ? 'บันทึกแล้ว แต่ควรตรวจ: ' + warns.join(' · ') : '';
  
     let id = obj.id;
     if (id) {

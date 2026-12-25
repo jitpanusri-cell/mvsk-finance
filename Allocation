@@ -57,6 +57,8 @@ function saveAllocation(obj) {
     }
     if (syncRec) {
       // เงินเข้าบัญชีของงวดนี้ = ยอดตามหนังสือ แยกรายการเงิน (แทนที่ของเดิมทั้งหมดของงวดนี้)
+      const oldRec = readObjects_('Receipts_Finance').filter(r => String(r.allocId) === String(id));
+      if (oldRec.length) audit_('replace', 'Receipts_Finance', id, oldRec);
       deleteWhere_('Receipts_Finance', o => String(o.allocId) === String(id));
       const now = new Date();
       appendObjects_('Receipts_Finance', getFunds_().filter(f => rec[f.code]).map(f => ({
@@ -71,9 +73,11 @@ function saveAllocation(obj) {
 function deleteAllocation(id) {
   requireWrite_('allocation');
   return withLock_(() => {
+    const cur = readObjects_('Allocations').find(a => String(a.id) === String(id));
+    const curRec = readObjects_('Receipts_Finance').filter(r => String(r.allocId) === String(id));
     if (!deleteWhere_('Allocations', o => String(o.id) === String(id))) throw new Error('ไม่พบรายการ');
     const n = deleteWhere_('Receipts_Finance', o => String(o.allocId) === String(id));
-    audit_('delete', 'Allocations', id, { receipts: n });
+    audit_('delete', 'Allocations', id, { receipts: n, allocation: cur, receiptRows: curRec });
     return true;
   });
 }

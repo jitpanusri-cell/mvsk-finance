@@ -32,7 +32,7 @@ const SWR = {
   pfx: 'swr1|', mem: {}, inflight: {}, writeAt: 0,
   FRESH_MS: 60000, DIRTY_WAIT_MS: 5000, MAX_AGE_MS: 7 * 864e5,
   NO_CACHE: { getDisbMemoData: 1 },
-  MEM_ONLY: { getStudentPageData: 1, getUsersData: 1 },
+  MEM_ONLY: { getStudentPageData: 1, getUsersData: 1, getDocsPageData: 1, getKtbPageData: 1, getKtbPendingLoans: 1 },
   syncing: 0
 };
 const swrIsRead = fn => /^get/.test(fn) && !SWR.NO_CACHE[fn] && !(fn === 'getBootstrapFy' && !swrUser());
@@ -2036,7 +2036,7 @@ function openAlForm(id) {
   $('fAlTranche').value = r ? r.tranche : '';
   $('fAlStatus').value = r ? (r.status === 'ok' ? 'ok' : 'รอตรวจ') : 'ok';
   $('fAlNote').value = r ? r.note.replace(/นำเข้าจากชีต.*$/, '').trim() : '';
-  $('fAlRec').checked = true;
+  $('fAlRec').checked = !r;
   $('fAlRecDate').value = $('fAlDate').value; delete $('fAlRecDate').dataset.touched;
   $('fAlFunds').innerHTML = D.funds.map(f => `<div class="fund-in" style="--c:${f.color}"><label for="fa_${f.code}">${esc(f.name)}</label>
       <input class="inp num" type="number" step="0.01" min="0" id="fa_${f.code}" data-fund="${f.code}" data-t1="${f.term1Only ? 1 : 0}" value="${r && r[f.code] ? r[f.code] : ''}" placeholder="0.00"></div>`).join('');
@@ -2628,19 +2628,19 @@ function renderBalance() {
 }
 
 function renderBlList() {
-  const D = BL.data, R = D.rows, T = D.totals;
-  $('blList').innerHTML = `<thead><tr><th>รายการเงิน</th><th class="num">ยกมา</th><th class="num">เงินเข้าบัญชี</th><th class="num">จ่ายแล้ว</th><th class="num">คงเหลือ</th></tr></thead><tbody>
+  const D = BL.data, R = D.rows, T = D.totals, hasRf = T.refunded > 0.004;
+  $('blList').innerHTML = `<thead><tr><th>รายการเงิน</th><th class="num">ยกมา</th><th class="num">เงินเข้าบัญชี</th><th class="num">จ่ายแล้ว</th>${hasRf ? '<th class="num">ส่งคืนแล้ว</th>' : ''}<th class="num">คงเหลือ</th></tr></thead><tbody>
     ${R.map(r => `<tr><td><span class="fdot" style="background:${r.color}"></span>${esc(r.name)}</td>
-      <td class="num">${money(r.opening)}</td><td class="num">${money(r.received)}</td><td class="num">${money(r.spent)}</td>
+      <td class="num">${money(r.opening)}</td><td class="num">${money(r.received)}</td><td class="num">${money(r.spent)}</td>${hasRf ? `<td class="num">${money(r.refunded)}</td>` : ''}
       <td class="num ${r.balance < -0.004 ? 'neg' : ''}"><b>${money(r.balance)}</b></td></tr>`).join('')}
-    <tr class="tot"><td>รวมทั้งสิ้น</td><td class="num">${money(T.opening)}</td><td class="num">${money(T.received)}</td><td class="num">${money(T.spent)}</td>
+    <tr class="tot"><td>รวมทั้งสิ้น</td><td class="num">${money(T.opening)}</td><td class="num">${money(T.received)}</td><td class="num">${money(T.spent)}</td>${hasRf ? `<td class="num">${money(T.refunded)}</td>` : ''}
       <td class="num ${T.balance < -0.004 ? 'neg' : ''}">${money(T.balance)}</td></tr></tbody>`;
 }
 
 /* ---------- บันทึกข้อความ รายงานเงินคงเหลือ ณ วันที่ ---------- */
 function printBlMemo() {
   const D = BL.data, school = S.boot.school.name, area = S.boot.school.area || '', sg = D.signers;
-  const R = D.rows, T = D.totals;
+  const R = D.rows, T = D.totals, hasRf = T.refunded > 0.004;
   const dots = '.........................................';
   const garuda = garudaImg(D.garudaUrl);
   printDoc(`<div class="sheet memo">
@@ -2650,9 +2650,9 @@ function printBlMemo() {
     <div class="mline"><b class="lb">เรื่อง</b><span class="fillline">รายงานเงินคงเหลือ โครงการสนับสนุนค่าใช้จ่ายในการจัดการศึกษาฯ ปีงบประมาณ พ.ศ. ${D.fy} ณ วันที่ ${thDate(D.asOf)}</span></div>
     <p class="mto">เรียน&nbsp;&nbsp;ผู้อำนวยการ${esc(school)}</p>
     <p class="ind">งานการเงิน ขอรายงานเงินคงเหลือของเงินโครงการสนับสนุนค่าใช้จ่ายในการจัดการศึกษาตั้งแต่ระดับอนุบาลจนจบการศึกษาขั้นพื้นฐาน ประจำปีงบประมาณ พ.ศ. ${D.fy} ณ วันที่ ${thDate(D.asOf)} ดังนี้</p>
-    <table class="mt"><thead><tr><th>รายการ</th><th>ยกมา</th><th>เงินเข้าบัญชี</th><th>จ่ายแล้ว</th><th>คงเหลือ</th></tr></thead><tbody>
-      ${R.map((r, i) => `<tr><td>${i + 1}. ${esc(r.name)}</td><td class="num">${money(r.opening)}</td><td class="num">${money(r.received)}</td><td class="num">${money(r.spent)}</td><td class="num">${money(r.balance)}</td></tr>`).join('')}
-      <tr class="tot"><td class="ct">รวม</td><td class="num">${money(T.opening)}</td><td class="num">${money(T.received)}</td><td class="num">${money(T.spent)}</td><td class="num">${money(T.balance)}</td></tr></tbody></table>
+    <table class="mt"><thead><tr><th>รายการ</th><th>ยกมา</th><th>เงินเข้าบัญชี</th>${hasRf ? '<th>จ่ายแล้ว</th><th>ส่งคืนแล้ว</th>' : '<th>จ่ายแล้ว</th>'}<th>คงเหลือ</th></tr></thead><tbody>
+      ${R.map((r, i) => `<tr><td>${i + 1}. ${esc(r.name)}</td><td class="num">${money(r.opening)}</td><td class="num">${money(r.received)}</td><td class="num">${money(r.spent)}</td>${hasRf ? `<td class="num">${money(r.refunded)}</td>` : ''}<td class="num">${money(r.balance)}</td></tr>`).join('')}
+      <tr class="tot"><td class="ct">รวม</td><td class="num">${money(T.opening)}</td><td class="num">${money(T.received)}</td><td class="num">${money(T.spent)}</td>${hasRf ? `<td class="num">${money(T.refunded)}</td>` : ''}<td class="num">${money(T.balance)}</td></tr></tbody></table>
     <p class="ind">คงเหลือทั้งสิ้น ${money(T.balance)} บาท (${bahtText(T.balance)}) ณ วันที่ ${thDate(D.asOf)}</p>
     <p class="ind">จึงเรียนมาเพื่อโปรดทราบ</p>
     <div class="msig">(ลงชื่อ)${dots}<br>(${esc(sg.finOfficer) || dots})<br>เจ้าหน้าที่การเงิน</div>
@@ -5179,7 +5179,7 @@ function printDcChecklist(r, ck) {
 /* ---------- ทะเบียนคุม (จากรายการที่บันทึกเข้าระบบ) A4 แนวนอน ---------- */
 function printDcLoanRegister() {
   const D = DC.data, sc = dcSchoolInfo();
-  const L = D.list.filter(dcIsLoan).slice().sort((a, b) => String(a.loanDate || '').localeCompare(String(b.loanDate || '')) || String(a.loanContractNo).localeCompare(String(b.loanContractNo), 'th', { numeric: true }));
+  const L = D.list.filter(r => dcIsLoan(r) && (!r.fy || r.fy === +D.fy)).slice().sort((a, b) => String(a.loanDate || '').localeCompare(String(b.loanDate || '')) || String(a.loanContractNo).localeCompare(String(b.loanContractNo), 'th', { numeric: true }));
   if (!L.length) { toast('ยังไม่มีสัญญายืมเงินที่บันทึกเข้าระบบในปีงบนี้'); return; }
   const sum = (r, kind) => (r.returns || []).filter(t => kind === 'cash' ? t.kind === 'cash' : t.kind !== 'cash').reduce((x, t) => x + t.amount, 0);
   const rows = L.map((r, i) => {

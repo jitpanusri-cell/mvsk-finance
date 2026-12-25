@@ -79,6 +79,8 @@ function saveUser(obj) {
   const email = String(obj.email || '').trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('อีเมลไม่ถูกต้อง');
   if (!ROLES[obj.role]) throw new Error('บทบาทไม่ถูกต้อง');
+  const badRooms = String(obj.rooms || '').replace(/ม\.?\s*/g, 'ม.').split(/[,;\s]+/).filter(x => x && !roomsOf_(x).length);
+  if (badRooms.length) throw new Error('ห้องที่รับผิดชอบไม่ถูกต้อง: ' + badRooms.join(', ') + ' (ตัวอย่าง ม.1/1, ม.1/2)');
   const raw = readObjects_('Users');
   const cur = raw.find(r => String(r.email).toLowerCase() === email);
   if (obj.isNew && cur) throw new Error('มีอีเมลนี้อยู่แล้ว');

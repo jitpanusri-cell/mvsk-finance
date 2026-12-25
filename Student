@@ -313,6 +313,7 @@ function getDisbursement(term) {
  */
 function getDisbMemoData(term) {
   requirePage_('students');
+  if (currentUser_().role === 'teacher') throw new Error('เฉพาะเจ้าหน้าที่การเงินพิมพ์เอกสารชุดนี้ได้');   // มีเลขบัตรนักเรียนทั้งโรงเรียน
   if (!/^[12]\/\d{4}$/.test(String(term))) throw new Error('ภาคเรียนไม่ถูกต้อง');
   const sem = String(term).charAt(0), acadYear = Number(String(term).split('/')[1]);
   const funds = sem === '2' ? ['EQUIP'] : ['UNIFORM', 'EQUIP'];
@@ -639,17 +640,48 @@ function closeUnclaimed(term, fund) {
 }
 
 /* ---------- ภายใน ---------- */
-/** รวมยอดรับเงินรายคน → รายจ่าย 1 แถวต่อภาค+รายการเงิน */
+/**
+ * รวมยอดรับเงินรายคน → รายจ่าย 1 แถวต่อ ภาค + รายการเงิน + รอบ + วันที่จ่าย
+ * (เดิมยุบเป็นแถวเดียวลงวันที่รอบล่าสุด ทำให้ยอดของเดือนที่รายงานไปแล้วย้ายเดือน/หายจากรายงาน)
+ */
 function syncStudentExpense_(term, fund) {
   const pays = readObjects_('StudentPayments').filter(p => p.term === term && p.fund === fund);
-  const id = 'SP-' + fund + '-' + String(term).replace('/', '-');
-  const total = round2_(pays.reduce((x, p) => x + num_(p.amount), 0));
-  if (!total) { deleteWhere_('Expenses_Finance', o => String(o.id) === id); return; }
-  const last = pays.map(p => String(p.paidDate)).sort().pop();
-  const rec = { date: last, fy: fyOfTerm_(term), term: term, fund: fund, voucherNo: '', chequeNo: '', project: fundName_(fund),
-    payee: 'นักเรียน ' + pays.length + ' คน', description: 'จ่าย' + fundName_(fund) + 'ให้นักเรียน ภาค ' + term + ' (รวมจากรายชื่อ)',
-    amount: total, note: 'ปรับอัตโนมัติจากเมนูค่าอุปกรณ์การเรียนฯ', source: 'studentpay' };
-  if (!updateObject_('Expenses_Finance', id, rec)) appendObject_('Expenses_Finance', Object.assign({ id: id, createdAt: new Date(), createdBy: 'system' }, rec));
+  const base = 'SP-' + fund + '-' + String(term).replace('/', '-');
+  const groups = {};
+  pays.forEach(p => {
+    const b = num_(p.batch) || 1, d = String(p.paidDate || ''), id = base + '-B' + b + '-' + d.replace(/-/g, '');
+    const G = groups[id] || (groups[id] = { b: b, d: d, n: 0, sum: 0 });
+    G.n++; G.sum += num_(p.amount);
+  });
+  const mine = o => o.source === 'studentpay' && String(o.term) === String(term) && o.fund === fund;
+  const have = {};
+  readObjects_('Expenses_Finance').filter(mine).forEach(e => have[String(e.id)] = e);
+  Object.keys(groups).filter(id => groups[id].sum > 0).forEach(id => {
+    const G = groups[id], amount = round2_(G.sum), payee = 'นักเรียน ' + G.n + ' คน', old = have[id];
+    if (old && same_(num_(old.amount), amount) && old.payee === payee) return;
+    const rec = { date: G.d, fy: fyOfTerm_(term), term: term, fund: fund, project: fundName_(fund), payee: payee,
+      description: 'จ่าย' + fundName_(fund) + 'ให้นักเรียน ภาค ' + term + ' ครั้งที่ ' + G.b + ' (รวมจากรายชื่อ)',
+      amount: amount, note: 'ปรับอัตโนมัติจากเมนูค่าอุปกรณ์การเรียนฯ', source: 'studentpay' };
+    if (old) updateObject_('Expenses_Finance', id, rec);
+    else appendObject_('Expenses_Finance', Object.assign({ id: id, voucherNo: '', chequeNo: '', createdAt: new Date(), createdBy: 'system' }, rec));
+  });
+  // เขียนแถวใหม่ก่อนแล้วค่อยลบแถวที่ไม่ใช้ (รวมแถวรูปแบบเดิม) ในล็อกเดียวกัน
+  deleteWhere_('Expenses_Finance', o => mine(o) && !(groups[String(o.id)] && groups[String(o.id)].sum > 0));
+}
+
+/** รันจาก editor 1 ครั้งหลังอัปเดต: สร้างแถวรายจ่ายนักเรียนใหม่ทุกภาคให้แยกตามรอบ/วันที่ ยอดรวมต้องเท่าเดิม (ดูผลใน Log) */
+function rebuildStudentExpenses() {
+  requireOwnerOrAdmin_();
+  return withLock_(() => {
+    const sum = () => { const m = {}; readObjects_('Expenses_Finance').filter(e => e.source === 'studentpay').forEach(e => { const k = e.term + ' ' + e.fund; m[k] = round2_((m[k] || 0) + num_(e.amount)); }); return m; };
+    const before = sum(), keys = {};
+    readObjects_('StudentPayments').concat(readObjects_('Expenses_Finance').filter(e => e.source === 'studentpay')).forEach(p => keys[p.term + '|' + p.fund] = 1);
+    Object.keys(keys).forEach(k => { const x = k.split('|'); syncStudentExpense_(x[0], x[1]); });
+    const out = { before: before, after: sum() };
+    audit_('rebuild', 'Expenses_Finance', 'studentpay', out);
+    Logger.log(JSON.stringify(out, null, 1));
+    return out;
+  });
 }
 
 function checkTermFund_(term, fund) {

@@ -401,6 +401,7 @@ function pwOrderFin(ids, kind) {
 }
 
 function pwAuthDrive() {
+  requireOwnerOrAdmin_();
   let r = '';
   try { DriveApp.getFolderById(PW_IMG_FOLDER).createFile('pw-auth-test.txt', 'ok').setTrashed(true); r = 'folder OK'; }
   catch (e) { r = 'folder FAIL: ' + e.message; }

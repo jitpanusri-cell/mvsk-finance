@@ -17,6 +17,10 @@ function refundKind_(src) {
   return 'manual';
 }
  
+/** รายการที่ส่งคืนแล้วของปีงบ */
+function refundedRows_(fy) {
+  return readObjects_('Refunds').filter(r => Number(r.fy) === Number(fy) && String(r.status) === 'ส่งคืนแล้ว');
+}
 function getRefundData(fy) {
   requirePage_('refund');
   fy = Number(fy);

@@ -132,6 +132,7 @@ function embedUrl_(u) {
   return u;
 }
 function getFinItems(name) {
+  if (name && !/^(งาน|ขั้นตอนชำระเงิน$)/.test(String(name))) return null;   // เปิดสาธารณะ: อ่านได้เฉพาะชีตเอกสารกลุ่มงาน
   const sh = sheet_(name || 'งานการเงิน');
   if (!sh) return null;
   if (sh.getLastRow() < 2) return [];

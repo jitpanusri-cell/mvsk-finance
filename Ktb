@@ -144,11 +144,16 @@ function saveKtbRows(fy, date, rows, dels, order) {
     if (!(num_(r.amount) > 0)) throw new Error(at + 'จำนวนเงินต้องมากกว่า 0');
     if (!String(r.bankAccount || '').trim()) throw new Error(at + 'กรุณาระบุบัญชีปลายทาง');
     if (!String(r.fundSource || '').trim()) throw new Error(at + 'กรุณาเลือกประเภทเงิน');
+    if (r.isGroup && !String(r.groupNames || '').trim()) throw new Error(at + 'กรุณาระบุรายชื่อย่อยของการโอนแบบกลุ่ม');
   });
   const out = { added: 0, updated: 0, deleted: 0 };
   const newIds = {};
   KTB_SYNC_HOLD = true;
   try {
+  withLock_(() => {   // ล็อกเดียวทั้งชุด + ตรวจว่ารายการเดิมยังอยู่ครบก่อนเริ่มเขียน กันบันทึกค้างครึ่งทางแล้วกดซ้ำเบิ้ล
+  const have = {}; readObjects_('KTB_Items').forEach(x => { have[String(x.id)] = 1; });
+  dels.forEach(id => { if (!have[id]) throw new Error('รายการที่จะลบถูกลบไปแล้ว กรุณาโหลดหน้าใหม่'); });
+  rows.forEach(r => { if (r.id && (!have[String(r.id)] || dels.indexOf(String(r.id)) >= 0)) throw new Error('แถวที่ ' + (r.rowNo || '?') + ': รายการนี้ถูกลบไปแล้ว กรุณาโหลดหน้าใหม่'); });
   dels.forEach(id => { deleteKtbItem(id); out.deleted++; });
   rows.forEach(r => {
     try {
@@ -165,9 +170,10 @@ function saveKtbRows(fy, date, rows, dels, order) {
     }
   });
   // เรียงลำดับรายการทั้งวันตามตาราง (เลข no ต่อเนื่องทั้งวัน)
-  if (order.length) withLock_(() => {
+  if (order.length) {
     const cur = {}; readObjects_('KTB_Items').forEach(x => { cur[String(x.id)] = num_(x.no); });
     order.map(t => newIds[t] || t).forEach((id, i) => { if (cur[id] !== undefined && cur[id] !== i + 1) updateObject_('KTB_Items', id, { no: i + 1 }); });
+  }
   });
   } finally { KTB_SYNC_HOLD = false; }
   const w = ktbSyncLog_(date);
@@ -228,7 +234,7 @@ function ktbAdjustBalance25_(fy, itemId, delta, u) {
     });
   } else if (it.mode === 'manual') {
     const id = fy + '-' + itemId;
-    const cur = readObjects_('Balance25_Manual').find(r => r.id === id);
+    const cur = readObjects_('Balance25_Manual').filter(r => Number(r.fy) === Number(fy) && String(r.itemId) === String(itemId)).pop();
     const v = round2_((cur ? num_(cur.value) : 0) - delta);
     const rec = { id: id, fy: fy, itemId: String(itemId), value: v, updatedAt: new Date(), updatedBy: u.email };
     if (!updateObject_('Balance25_Manual', id, rec)) appendObject_('Balance25_Manual', rec);
@@ -347,7 +353,7 @@ function getKtbPendingLoans(fy) {
       const b = readObjects_('KTB_Batches').find(x => x.id === it.batchId);
       return { id: it.id, name: it.name, amount: round2_(num_(it.amount)), date: b ? b.date : '', loanDueDate: it.loanDueDate,
         daysLeft: it.loanDueDate ? Math.ceil((isoToDate_(it.loanDueDate) - isoToDate_(todayIso_())) / 86400000) : null };
-    }).filter(x => !fy || (x.date && fyOf_(x.date) === fy));
+    }).filter(x => !fy || (x.date && fyOf_(x.date) <= fy));
 }
 
 function addDays_(iso, n) {
