@@ -1780,6 +1780,7 @@ window.__PUBLIC_API = function (fn, args) {
 function go() {}
 function showPrintSaveBar() {}
 function loadPageIfStale() {}
+function useLog() {}
 const api = (fn, ...args) => window.__PUBLIC_API(fn, args);
 const $ = id => document.getElementById(id);
 const S = { boot: null, fy: null, term: 'ALL', dash: null, page: 'dashboard', chartTable: false, _lastLoad: {} };
@@ -1866,6 +1867,7 @@ function printDoc(html, mode) {
   // เก็บสำเนา html/มุมมองปัจจุบันไว้ให้ปุ่ม "บันทึก PDF ลง Drive" ใช้ต่อได้ (ศูนย์รวมพิมพ์เอกสาร)
   window.__lastDoc = { html: html, mode: mode || '', title: docTitleFrom_(d), page: S.page };
   showPrintSaveBar(window.__lastDoc.title);
+  useLog('print', window.__lastDoc.title || 'เอกสาร');
   // รอฟอนต์ TH Sarabun โหลดก่อนพิมพ์
   // แบบฟอร์มชุดใหม่ (.gv): จัดตัวอักษรกระจายแบบไทย/ดึงบรรทัดท้าย/บีบให้พอดีหน้า หลังฟอนต์โหลดแล้ว
   const go = () => { try { if (d.querySelector('.mvs')) { const keep = d.getAttribute('style') || ''; d.setAttribute('style', 'display:block;position:absolute;left:-12000px;top:0;visibility:hidden'); mvFitDoc(d); d.setAttribute('style', keep); } } catch (e) { /* ข้าม */ } try { dcTypesetDoc(d, mode); if (window.__lastDoc && d.querySelector('.gv')) window.__lastDoc.html = d.innerHTML; } catch (e) { /* ข้าม */ } setTimeout(() => window.print(), 100); };
@@ -4418,6 +4420,7 @@ async function mvWord(key, r, blank, btn) {
     const nm = (wdTitle(key) + (rec && rec.teacherName ? ' ' + rec.teacherName : blank ? ' ฟอร์มเปล่า' : '')).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
     a.href = URL.createObjectURL(b); a.download = nm + '.docx';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    useLog('word', nm);
     toast('ดาวน์โหลดไฟล์ Word แล้ว ดูในโฟลเดอร์ดาวน์โหลด');
   } catch (e) { fail(e); }
   finally { if (btn) btn.disabled = false; }

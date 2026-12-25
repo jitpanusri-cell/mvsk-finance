@@ -68,7 +68,8 @@ function getUsersData() {
   })).sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email, 'th'));
   return {
     list: list, roles: Object.keys(ROLES).map(k => ({ code: k, label: ROLES[k].label })),
-    me: u.email, canEdit: WRITE_ROLES.settings.indexOf(u.role) >= 0
+    me: u.email, canEdit: WRITE_ROLES.settings.indexOf(u.role) >= 0,
+    domain: SCHOOL_DOMAIN, domainOpen: domainOpen_()
   };
 }
  
@@ -121,3 +122,83 @@ function deleteUser(email) {
   });
 }
  
+
+/** เปิด/ปิดให้ทุกบัญชี @mvsk.ac.th เข้าใช้ได้โดยไม่ต้องเพิ่มชื่อ */
+function saveDomainAccess(on) {
+  requireWrite_('settings');
+  const v = on === true;
+  return withLock_(() => {
+    if (!updateObject_('Settings', 'domainAccess', { value: v }))
+      appendObject_('Settings', { key: 'domainAccess', label: 'ทุกบัญชี @' + SCHOOL_DOMAIN + ' เข้าใช้ได้', value: v });
+    audit_('update', 'Settings', 'domainAccess', { value: v });
+    return v;
+  });
+}
+
+/* ---------- ประวัติการใช้งาน ---------- */
+const LOG_MAX_ROWS = 60000, LOG_KEEP_ROWS = 40000;   // เกินแล้วลบแถวเก่าสุด กันชีตโตไม่หยุด
+const LOG_READ_ROWS = 20000, LOG_SHOW = 500;
+const LOG_EVENTS = ['view', 'print', 'word'];
+
+/** บันทึกเปิดระบบ/เข้าไม่ได้ (เรียกจาก doGet) */
+function logAccess_(u, event) {
+  if (!u.email) return;
+  try { appendObject_('AccessLog', { at: new Date(), user: u.email, role: u.role || '', event: event, detail: '' }); }
+  catch (e) { /* ไม่ให้ log ล้มการเปิดหน้า */ }
+}
+
+/** หน้าเว็บส่งการเปิดเมนู/พิมพ์มาเป็นชุด list = [{e: view|print|word, d: ข้อความ, ago: มิลลิวินาทีที่ผ่านมา}] ชื่อผู้ใช้ใช้จากเซิร์ฟเวอร์เท่านั้น */
+function logUse(list) {
+  const u = currentUser_();
+  if (!u.role || !Array.isArray(list)) return 0;
+  const now = Date.now();
+  const rows = list.slice(0, 40).filter(x => x && LOG_EVENTS.indexOf(x.e) >= 0).map(x => ({
+    at: new Date(now - Math.min(36e5, Math.max(0, Number(x.ago) || 0))), user: u.email, role: u.role, event: x.e, detail: String(x.d || '').slice(0, 150)
+  }));
+  if (!rows.length) return 0;
+  return withLock_(() => {
+    appendObjects_('AccessLog', rows);
+    const sh = sh_('AccessLog'), n = sh.getLastRow() - 1;
+    if (n > LOG_MAX_ROWS) sh.deleteRows(2, n - LOG_KEEP_ROWS);
+    return rows.length;
+  });
+}
+
+/** อ่านท้ายชีต log ตรง ๆ (คงเวลาไว้ และไม่ผ่านแคช) */
+function logTail_(name) {
+  const sh = _findSheet_(name), last = sh ? sh.getLastRow() : 0;
+  if (last < 2) return [];
+  const w = sh.getLastColumn(), n = Math.min(LOG_READ_ROWS, last - 1);
+  const head = sh.getRange(1, 1, 1, w).getValues()[0].map(String);
+  const off = tzOffsetMs_(Session.getScriptTimeZone());
+  return sh.getRange(last - n + 1, 1, n, w).getValues().map(r => {
+    const o = {}; head.forEach((h, i) => { o[h] = r[i]; });
+    o.at = o.at instanceof Date ? new Date(o.at.getTime() + off).toISOString().slice(0, 19).replace('T', ' ') : String(o.at || '');
+    return o;
+  }).filter(o => o.at);
+}
+
+/** ประวัติการใช้งาน (ผู้ดูแลระบบเท่านั้น) q = {from, to: yyyy-MM-dd, user} */
+function getUseLog(q) {
+  requirePage_('users');
+  q = q || {};
+  const names = {}, email = v => String(v || '').trim().toLowerCase();
+  readObjects_('Users').forEach(r => { names[email(r.email)] = String(r.name || '') || email(r.email); });
+  const from = String(q.from || ''), to = String(q.to || ''), who = email(q.user);
+  const inDay = o => (!from || o.at.slice(0, 10) >= from) && (!to || o.at.slice(0, 10) <= to);
+  const acc = logTail_('AccessLog').filter(inDay).map(o => ({ at: o.at, user: email(o.user), kind: String(o.event), what: String(o.detail || ''), detail: '' }));
+  const aud = logTail_('AuditLog').filter(inDay).map(o => ({ at: o.at, user: email(o.user), kind: 'edit', action: String(o.action || ''), what: String(o.sheet || ''),
+    detail: (String(o.recordId || '') + ' ' + String(o.detail || '')).trim().slice(0, 300) }));
+  const all = acc.concat(aud).sort((a, b) => b.at.localeCompare(a.at));
+  const P = {};
+  all.forEach(o => {
+    const p = P[o.user] = P[o.user] || { email: o.user, name: names[o.user] || '', known: Object.prototype.hasOwnProperty.call(names, o.user), last: o.at, opens: 0, edits: 0 };
+    if (o.kind === 'open') p.opens++;
+    if (o.kind === 'edit') p.edits++;
+  });
+  const hit = who ? all.filter(o => o.user === who) : all;
+  return {
+    people: Object.keys(P).map(k => P[k]), total: hit.length,
+    list: hit.slice(0, LOG_SHOW).map(o => Object.assign(o, { name: names[o.user] || '' }))
+  };
+}

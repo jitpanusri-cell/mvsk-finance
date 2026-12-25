@@ -349,7 +349,7 @@ function setKtbLoanStatus(id, status) {
 
 /** รายการลูกหนี้เงินยืมที่ยังไม่ส่งใช้ (ใช้เชื่อมกับเมนูขอยืม-ขอเบิก) */
 function getKtbPendingLoans(fy) {
-  requirePage_('docs');
+  if (requirePage_('docs').role === 'teacher') return [];   // ลูกหนี้ของคนอื่น ครูไม่เห็น
   fy = Number(fy);
   return readObjects_('KTB_Items').filter(it => isTrue_(it.loanFlag) && String(it.loanStatus || '').indexOf('รอ') === 0)
     .map(it => {

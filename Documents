@@ -37,7 +37,7 @@ function getDocsFormData(fy) {
   const s = getSettingsMap_();
   return {
     fy: fy, kinds: DOC_KINDS,
-    teachers: readObjects_('Users').filter(u => isTrue_(u.active)).map(u => ({ name: u.name || u.email, dept: '' })),
+    teachers: readObjects_('Users').filter(u => isTrue_(u.active) && u.name).map(u => ({ name: u.name, dept: '' })),
     activities: readObjects_('Activities').filter(a => Number(a.fy) === fy && a.status === 'active')
       .map(a => ({ id: a.id, name: (a.code ? a.code + ' ' : '') + a.name })),
     funds: getFunds_(),

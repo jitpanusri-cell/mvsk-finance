@@ -12,7 +12,7 @@
  *******************************************************************/
 
 const APP_VERSION = '3.2.0';
-const SCHEMA_VERSION = '17';
+const SCHEMA_VERSION = '18';
 
 /* ---------- รายการเงิน 5 รายการ (ค่าเริ่มต้น — แก้ไขได้ในชีต FundTypes) ---------- */
 const DEFAULT_FUNDS = [
@@ -40,6 +40,8 @@ const SCHEMA = {
   Expenses_Account: ['id', 'date', 'fy', 'fund', 'amount', 'refNo', 'note', 'createdBy', 'createdAt'],
   Reconcile_Log:    ['id', 'fy', 'fund', 'month', 'side', 'finance', 'account', 'diff', 'reason', 'by', 'at'],
   AuditLog:         ['at', 'user', 'action', 'sheet', 'recordId', 'detail'],
+  /* ประวัติเข้าใช้: event = open (เปิดระบบ) | denied (เข้าไม่ได้) | view (เปิดเมนู) | print | word */
+  AccessLog:        ['at', 'user', 'role', 'event', 'detail'],
   Students:         ['studentId', 'prefix', 'firstName', 'lastName', 'grade', 'room', 'level', 'status', 'updatedAt', 'acadYear', 'no', 'citizenId', 'bankAccount', 'bank'],
   StudentPayments:  ['id', 'studentId', 'term', 'fund', 'amount', 'paidDate', 'by', 'note', 'createdAt', 'batch'],
   /* เหตุผลที่นักเรียนต้องโอนในครั้งที่ 2 เป็นต้นไป (ต่อภาคเรียน): returned = ตีกลับ/โอนไม่สำเร็จ (ค่าเริ่มต้น ไม่ต้องบันทึก),
@@ -95,11 +97,12 @@ const WRITE_ROLES = {
 function doGet() {
   ensureSchema_();
   const user = currentUser_();
+  logAccess_(user, user.role ? 'open' : 'denied');
   if (!user.role) {
     return HtmlService.createHtmlOutput(
       '<div style="font-family:sans-serif;padding:40px;text-align:center">' +
       '<h2>ไม่มีสิทธิ์เข้าใช้งาน</h2><p>บัญชี ' + escHtml_(user.email || '(ไม่ทราบอีเมล)') +
-      ' ยังไม่ได้รับสิทธิ์ กรุณาติดต่อผู้ดูแลระบบให้เพิ่มในชีต Users</p>' +
+      ' ยังไม่ได้รับสิทธิ์ หรือถูกปิดใช้งาน กรุณาเข้าด้วยบัญชี @' + SCHOOL_DOMAIN + ' หรือติดต่อผู้ดูแลระบบ</p>' +
       (user.email ? '' : '<p style="color:#666">ระบบอ่านอีเมลผู้ใช้ไม่ได้ — ให้เข้าด้วยบัญชี @mvsk.ac.th และให้ผู้ดูแล Deploy ด้วยบัญชี @mvsk.ac.th แบบ "เรียกใช้ในฐานะ: ฉัน" (ห้ามแชร์ไฟล์ชีตให้ผู้ใช้)</p>') +
       '</div>')
       .setTitle('งบประมาณ สพฐ.').setFaviconUrl(FAVICON_URL_);
@@ -475,12 +478,20 @@ function seedUsers_() {
 /* ================================================================
  * ผู้ใช้และสิทธิ์
  * ================================================================ */
+/* บัญชีโรงเรียนที่ไม่มีชื่อในชีต Users เข้าได้ในสิทธิ์ครู เห็นเฉพาะรายการสัญญายืม/ส่งคืน/เบิกของตัวเอง
+ * (ปิดได้ที่เมนูผู้ใช้และสิทธิ์ · คนที่มีชื่อแต่ปิดใช้งาน = เข้าไม่ได้) */
+const SCHOOL_DOMAIN = 'mvsk.ac.th';
+function domainOpen_() { const v = getSetting_('domainAccess'); return v === undefined || v === '' || isTrue_(v); }
+function isSchoolEmail_(email) { const p = String(email).split('@'); return p.length === 2 && !!p[0] && p[1] === SCHOOL_DOMAIN; }
 let _curUserCache_ = null;
 function currentUser_() {
   if (_curUserCache_) return _curUserCache_;    // อีเมลผู้ใช้ไม่เปลี่ยนระหว่างการรัน 1 ครั้ง — แคชไว้กันอ่านชีต Users ซ้ำ
   // ใช้อีเมลผู้เปิดหน้าเว็บเท่านั้น (ไม่ fallback เป็นเจ้าของสคริปต์ เพื่อไม่ให้ทุกคนได้สิทธิ์ admin)
   const email = (Session.getActiveUser().getEmail() || '').toLowerCase();
-  const u = email && readObjects_('Users').find(r => String(r.email).toLowerCase() === email && isTrue_(r.active));   // อ่านอีเมลไม่ได้ = ไม่มีสิทธิ์
+  const mine = email ? readObjects_('Users').filter(r => String(r.email).trim().toLowerCase() === email) : [];   // อ่านอีเมลไม่ได้ = ไม่มีสิทธิ์
+  if (!mine.length && isSchoolEmail_(email) && domainOpen_())
+    return (_curUserCache_ = { email: email, name: email, role: 'teacher', roleLabel: 'บัญชีโรงเรียน', pages: ['docs'], rooms: ['(ยังไม่กำหนดห้อง)'], domain: true });
+  const u = mine.find(r => isTrue_(r.active));
   if (!u || !ROLES[u.role]) return (_curUserCache_ = { email: email, name: '', role: '', roleLabel: '', pages: [] });
   const pages = ROLES[u.role].pages === '*'
     ? ['dashboard', 'allocation', 'receipt', 'expense', 'activity', 'account', 'students', 'reconcile', 'balance', 'refund', 'ktb', 'docs', 'print', 'settings', 'users']
@@ -512,7 +523,7 @@ function requireOwnerOrAdmin_() {
 }
 function requireWrite_(group) {
   const u = currentUser_();
-  if ((WRITE_ROLES[group] || []).indexOf(u.role) < 0) throw new Error('บทบาท "' + (u.roleLabel || '-') + '" ไม่มีสิทธิ์บันทึกข้อมูลส่วนนี้');
+  if ((WRITE_ROLES[group] || []).indexOf(u.role) < 0 || (u.domain && group !== 'docs')) throw new Error('บทบาท "' + (u.roleLabel || '-') + '" ไม่มีสิทธิ์บันทึกข้อมูลส่วนนี้');
   return u;
 }
 

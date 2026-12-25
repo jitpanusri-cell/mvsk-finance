@@ -31,7 +31,7 @@ const rawApi = (fn, ...args) => new Promise((ok, fail) =>
 const SWR = {
   pfx: 'swr1|', mem: {}, inflight: {}, writeAt: 0,
   FRESH_MS: 60000, DIRTY_WAIT_MS: 5000, MAX_AGE_MS: 7 * 864e5,
-  NO_CACHE: { getDisbMemoData: 1 },
+  NO_CACHE: { getDisbMemoData: 1, getUseLog: 1 },
   MEM_ONLY: { getStudentPageData: 1, getUsersData: 1, getDocsPageData: 1, getKtbPageData: 1, getKtbPendingLoans: 1 },
   syncing: 0
 };
@@ -329,12 +329,28 @@ function renderShell() {
   $('fySel').innerHTML = B.fyList.map(y => `<option value="${y}"${y === S.fy ? ' selected' : ''}>ปีงบประมาณ ${y}</option>`).join('');
 }
 
+/* ---------- ประวัติการใช้งาน: เก็บการเปิดเมนู/พิมพ์ไว้ส่งเป็นชุด ไม่หน่วงการคลิก ---------- */
+const UL = { q: [], t: 0, last: '' };
+function useLog(e, d) {
+  if (e === 'view') { if (UL.last === d) return; UL.last = d; }
+  UL.q.push({ e: e, d: d, at: Date.now() });
+  if (!UL.t) UL.t = setTimeout(useLogSend, 15000);
+}
+function useLogSend() {
+  clearTimeout(UL.t); UL.t = 0;
+  const q = UL.q.splice(0, 40); if (!q.length) return;
+  if (UL.q.length) UL.t = setTimeout(useLogSend, 1000);
+  rawApi('logUse', q.map(x => ({ e: x.e, d: x.d, ago: Date.now() - x.at }))).catch(() => {});
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) useLogSend(); });
+
 function go(page) {
   S.page = page;
   document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.page === page));
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === 'page-' + page));
   const item = MENU.flatMap(g => g.items).find(i => i.id === page);
   $('topTitle').textContent = item ? item.label : '';
+  useLog('view', item ? item.label : page);
   document.body.classList.remove('menu-open');
   window.scrollTo({ top: 0 });
   if (page === 'allocation') loadPageIfStale('allocation', loadAllocation);
@@ -1288,6 +1304,7 @@ function printDoc(html, mode) {
   // เก็บสำเนา html/มุมมองปัจจุบันไว้ให้ปุ่ม "บันทึก PDF ลง Drive" ใช้ต่อได้ (ศูนย์รวมพิมพ์เอกสาร)
   window.__lastDoc = { html: html, mode: mode || '', title: docTitleFrom_(d), page: S.page };
   showPrintSaveBar(window.__lastDoc.title);
+  useLog('print', window.__lastDoc.title || 'เอกสาร');
   // รอฟอนต์ TH Sarabun โหลดก่อนพิมพ์
   // แบบฟอร์มชุดใหม่ (.gv): จัดตัวอักษรกระจายแบบไทย/ดึงบรรทัดท้าย/บีบให้พอดีหน้า หลังฟอนต์โหลดแล้ว
   const go = () => { try { if (d.querySelector('.mvs')) { const keep = d.getAttribute('style') || ''; d.setAttribute('style', 'display:block;position:absolute;left:-12000px;top:0;visibility:hidden'); mvFitDoc(d); d.setAttribute('style', keep); } } catch (e) { /* ข้าม */ } try { dcTypesetDoc(d, mode); if (window.__lastDoc && d.querySelector('.gv')) window.__lastDoc.html = d.innerHTML; } catch (e) { /* ข้าม */ } setTimeout(() => window.print(), 100); };
@@ -2845,6 +2862,46 @@ function initUsersPage() {
   $('btnUsAdd').onclick = () => openUsForm();
   $('btnUsSave').onclick = saveUsForm;
   $('btnUsDel').onclick = deleteUsForm;
+  $('usDomain').onchange = async e => {
+    const on = e.target.checked; e.target.disabled = true;
+    try { await api('saveDomainAccess', on); US.data.domainOpen = on; toast(on ? 'เปิดให้บัญชีโรงเรียนเข้าใช้แล้ว' : 'ปิดแล้ว เข้าได้เฉพาะผู้ใช้ในรายชื่อ'); }
+    catch (x) { e.target.checked = !on; fail(x); }
+    e.target.disabled = false;
+  };
+  const d = new Date(), iso = x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+  $('ulTo').value = iso(d); d.setDate(d.getDate() - 6); $('ulFrom').value = iso(d);
+  $('ulUser').innerHTML = '<option value="">ทุกคน</option>';
+  $('ulKind').innerHTML = '<option value="">ทุกประเภท</option>' + Object.keys(UL_KIND).map(k => `<option value="${k}">${UL_KIND[k][0]}</option>`).join('');
+  $('btnUlLoad').onclick = loadUseLog;
+  $('ulUser').onchange = loadUseLog;
+  $('ulKind').onchange = renderUseLog;
+}
+
+const UL_KIND = { open: ['เปิดระบบ', 'ok'], view: ['เปิดเมนู', 'none'], print: ['พิมพ์', 'info'], word: ['ดาวน์โหลด Word', 'info'], edit: ['บันทึกหรือแก้ไข', 'warn'], denied: ['เข้าไม่ได้', 'bad'] };
+const UL_ACT = { create: 'เพิ่ม', update: 'แก้ไข', delete: 'ลบ' };
+async function loadUseLog() {
+  loading(true);
+  try { US.log = await api('getUseLog', { from: $('ulFrom').value, to: $('ulTo').value, user: $('ulUser').value }); renderUseLog(); }
+  catch (e) { fail(e); }
+  loading(false);
+}
+function renderUseLog() {
+  const D = US.log; if (!D) return;
+  const who = $('ulUser').value, kind = $('ulKind').value, label = p => p.name || p.email;
+  const ppl = D.people.filter(p => p.email).sort((a, b) => label(a).localeCompare(label(b), 'th'));
+  if (who && !ppl.some(p => p.email === who)) ppl.unshift({ email: who, name: '' });
+  $('ulUser').innerHTML = '<option value="">ทุกคน</option>' + ppl.map(p => `<option value="${esc(p.email)}"${p.email === who ? ' selected' : ''}>${esc(label(p))}</option>`).join('');
+  const day = s => s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + (+s.slice(0, 4) + 543) + ' ' + s.slice(11, 16) + ' น.';
+  const rows = D.list.filter(x => !kind || x.kind === kind);
+  const guest = ppl.filter(p => p.known === false);
+  $('ulBox').innerHTML = `<div class="small-x muted mb-2">เข้าใช้ ${ppl.length} คน ${D.total} รายการ${D.total > D.list.length ? ' แสดง ' + D.list.length + ' รายการล่าสุด เลือกวันที่หรือผู้ใช้ให้แคบลงเพื่อดูรายการเก่า' : ''}</div>
+    <div class="table-responsive" style="max-height:520px"><table class="tbl"><thead><tr><th>เวลา</th><th>ผู้ใช้</th><th>ประเภท</th><th>รายละเอียด</th></tr></thead><tbody>
+    ${rows.map(x => { const k = UL_KIND[x.kind] || [x.kind, 'none']; return `<tr><td class="small-x" style="white-space:nowrap">${day(x.at)}</td>
+      <td>${esc(x.name || x.user) || '-'}${x.name && x.name !== x.user ? `<div class="small-x muted">${esc(x.user)}</div>` : ''}</td>
+      <td><span class="st ${k[1]}">${esc(k[0])}</span></td>
+      <td class="small-x" style="word-break:break-word">${esc(x.kind === 'edit' ? (UL_ACT[x.action] || x.action) + ' ' + x.what : x.what) || '-'}${x.detail ? `<div class="muted">${esc(x.detail)}</div>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="4" class="text-center muted py-4">ไม่มีประวัติในช่วงนี้</td></tr>'}</tbody></table></div>
+    ${guest.length ? `<div class="mt-3"><b>คนที่ยังไม่อยู่ในรายชื่อผู้ใช้</b><div class="d-flex flex-wrap gap-2 mt-2">${guest.map(p => `<button class="btnx sec sm" data-uladd="${esc(p.email)}">${ic('plus','sm')}${esc(p.email)}</button>`).join('')}</div></div>` : ''}`;
+  $('ulBox').querySelectorAll('[data-uladd]').forEach(b => b.onclick = () => { openUsForm(); $('fUsEmail').value = b.dataset.uladd; });
 }
 
 async function loadUsers() {
@@ -2858,6 +2915,8 @@ async function loadUsers() {
 function renderUsers() {
   const D = US.data;
   $('btnUsAdd').style.display = D.canEdit ? '' : 'none';
+  $('usDomainBox').style.display = D.canEdit ? '' : 'none';
+  $('usDomainName').textContent = D.domain || ''; $('usDomain').checked = !!D.domainOpen;
   const roleLabel = r => (D.roles.find(x => x.code === r) || { label: r }).label;
   $('usList').innerHTML = `<thead><tr><th>ชื่อ</th><th>อีเมล</th><th>บทบาท</th><th>สถานะ</th><th>ห้องที่รับผิดชอบ</th><th>หมายเหตุ</th><th></th></tr></thead><tbody>
     ${D.list.map(u => `<tr>
@@ -2901,7 +2960,7 @@ async function saveUsForm() {
 }
 async function deleteUsForm() {
   const email = $('fUsEmail').value; if (!email) return;
-  if (!confirm('ลบผู้ใช้นี้?')) return;
+  if (!confirm('ลบผู้ใช้นี้?' + (US.data.domainOpen && email.endsWith('@' + US.data.domain) ? ' บัญชีโรงเรียนที่ถูกลบยังเข้าดูรายการของตัวเองได้ ถ้าต้องการห้ามเข้า ให้ปิดใช้งานแทน' : ''))) return;
   try { await api('deleteUser', email); modal('usModal').hide(); toast('ลบแล้ว'); await loadUsers(); }
   catch (e) { fail(e); }
 }
@@ -6979,6 +7038,7 @@ async function mvWord(key, r, blank, btn) {
     const nm = (wdTitle(key) + (rec && rec.teacherName ? ' ' + rec.teacherName : blank ? ' ฟอร์มเปล่า' : '')).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
     a.href = URL.createObjectURL(b); a.download = nm + '.docx';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    useLog('word', nm);
     toast('ดาวน์โหลดไฟล์ Word แล้ว ดูในโฟลเดอร์ดาวน์โหลด');
   } catch (e) { fail(e); }
   finally { if (btn) btn.disabled = false; }

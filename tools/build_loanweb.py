@@ -33,11 +33,11 @@ def head_line(word):
 lo, hi = head_line('ขอยืม-ขอเบิก'), head_line('ศูนย์รวมพิมพ์') - 1
 tmp = os.path.join(ROOT, 'tools', '.slim.js')
 r = subprocess.run(['node', os.path.join(ROOT, 'tools', 'slim_js.js'), os.path.join(ROOT, 'JS'), str(lo), str(hi),
-                    'S,loading,toast,modal', tmp, 'go,api,showPrintSaveBar,loadPageIfStale'], capture_output=True, text=True)
+                    'S,loading,toast,modal', tmp, 'go,api,showPrintSaveBar,loadPageIfStale,useLog'], capture_output=True, text=True)
 if r.returncode:
     sys.exit('slim_js ล้มเหลว (รัน npm i ในโฟลเดอร์ tools ก่อน): ' + r.stderr[-500:])
 js = open(tmp, encoding='utf-8').read(); os.remove(tmp)
-js = ('function go() {}\nfunction showPrintSaveBar() {}\nfunction loadPageIfStale() {}\n'
+js = ('function go() {}\nfunction showPrintSaveBar() {}\nfunction loadPageIfStale() {}\nfunction useLog() {}\n'
       'const api = (fn, ...args) => window.__PUBLIC_API(fn, args);\n' + js)
 js = '<script>\n' + js + '\n</script>'
 js = sub1(js, "'ไม่มีสิทธิ์บันทึก — ดูและพิมพ์ได้อย่างเดียว'", "'กรอกแล้วพิมพ์ได้เลย (ไม่บันทึกเข้าระบบ)'", 'hint')
