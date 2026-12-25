@@ -87,7 +87,7 @@ post = """<script>
   document.querySelectorAll('.page').forEach(function (x) { x.classList.toggle('on', x.id === 'page-docs'); });
   var bar = document.createElement('div');
   bar.className = 'pub-bar';
-  bar.innerHTML = '<a href="' + (C.backUrl || '#') + '" target="_top">&larr; กลับหน้างานการเงินและบัญชี</a><span class="pub-note">กรอกแล้วพิมพ์ได้ทันที · ไม่บันทึกข้อมูลเข้าระบบ</span>';
+  bar.innerHTML = '<a href="' + (C.backUrl || '#') + '" target="_top">กลับหน้างานการเงินและบัญชี</a><span class="pub-note">กรอกแล้วพิมพ์ได้ทันที ไม่บันทึกข้อมูลเข้าระบบ</span>';
   var pg = document.getElementById('page-docs'); pg.insertBefore(bar, pg.firstChild);
   /* เปิดจากการ์ดหน้างานการเงิน (?t=) → เด้งเข้าหน้ากรอกทันที ไม่แวะหน้ารวม ปิดหน้ากรอกแล้วกลับหน้างานการเงิน */
   var t = window.__LOAN_T, card = t && document.querySelector('#dcCards [data-go="' + t + '"]');

@@ -8,7 +8,7 @@ const ANN_TYPES = ['alert', 'finance-alert', 'supplies-alert', 'plan-alert', 'ba
  * บทบาทหน้าที่ อ้างอิงสไลด์ "ต้อนรับ รร.ระโนดวิทยา" กลุ่มบริหารงบประมาณ */
 const GROUPS = {
   plan: { title: 'งานแผนงานและนโยบาย', en: 'PLANNING AND POLICY', sheet: 'งานแผนงาน', type: 'plan-alert', label: 'งานแผนงาน',
-    links: [{ name: 'ระบบแผนปฏิบัติงาน', icon: 'chart', desc: 'เข้าใช้งานระบบแผนปฏิบัติงานของโรงเรียน', main: true, url: 'https://planning.mvsk.ac.th/' }],
+    links: [{ name: 'ระบบแผนปฏิบัติงาน', icon: 'chart', main: true, url: 'https://planning.mvsk.ac.th/' }],
     scope: ['ควบคุมดูแลการจัดทำแผนพัฒนาการศึกษาของสถานศึกษา', 'จัดทำแผนปฏิบัติการประจำปี', 'ควบคุม ติดตาม รายงาน และประเมินผลการใช้งบประมาณ', 'จัดทำรายงานการคำนวณต้นทุนผลผลิต'] },
   bank: { title: 'งานธนาคารโรงเรียน', en: 'SCHOOL BANKING', sheet: 'งานธนาคารโรงเรียน', type: 'bank-alert', label: 'ธนาคารโรงเรียน',
     scope: ['เปิด - ปิดบัญชีเงินฝาก', 'รับฝาก - ถอนเงินจากผู้ใช้บริการ', 'ประสานงานกับธนาคารออมสิน', 'ส่งเสริมและสนับสนุนกิจกรรมธนาคารโรงเรียนให้เป็นไปด้วยความเรียบร้อย'] },
@@ -21,15 +21,15 @@ const GROUPS = {
   /* หน้ารวมบริการ (ไม่มีบทบาทหน้าที่) — links: page = หน้าในเว็บนี้, url = เว็บภายนอก; pay = แสดงขั้นตอนชำระเงิน */
   student: { title: 'นักเรียนและผู้ปกครอง', en: 'STUDENTS AND PARENTS', sheet: 'งานนักเรียน', type: 'student-alert', types: ['student-alert', 'finance-alert', 'bank-alert'], label: 'นักเรียน', pay: true, linksTitle: 'บริการสำหรับนักเรียนและผู้ปกครอง',
     links: [{ name: 'ชำระเงินบำรุงการศึกษา', icon: 'card', desc: 'พิมพ์ใบ Pay in หรือสแกนชำระผ่านธนาคาร', main: true, url: 'https://schoolbillingdev31.com/SBMVSK/Pages/PrintReportPayInForStudent.aspx' },
-      { name: 'งานธนาคารโรงเรียน', icon: 'wallet', desc: 'เปิดบัญชี ฝาก และถอนเงิน', page: 'bank' },
-      { name: 'งานการเงินและบัญชี', icon: 'coins', desc: 'ประกาศและขั้นตอนของงานการเงิน', page: 'finan' }] },
+      { name: 'งานธนาคารโรงเรียน', icon: 'wallet', page: 'bank' },
+      { name: 'งานการเงินและบัญชี', icon: 'coins', page: 'finan' }] },
   teacher: { title: 'ครูและบุคลากร', en: 'TEACHERS AND STAFF', sheet: 'งานครู', type: 'teacher-alert', types: ['teacher-alert', 'finance-alert', 'supplies-alert', 'plan-alert', 'document'], label: 'ครู', linksTitle: 'บริการสำหรับครูและบุคลากร',
     links: [{ name: 'ทำสัญญายืมเงิน', icon: 'receipt', desc: 'กรอกแล้วพิมพ์ หรือดาวน์โหลด Word', main: true, page: 'Loan&t=loan' },
-      { name: 'ส่งคืนเงินยืม', icon: 'refresh', desc: 'กิจกรรม 30 วัน · ไปราชการ 15 วัน', main: true, page: 'Loan&t=return' },
+      { name: 'ส่งคืนเงินยืม', icon: 'refresh', desc: 'ภายใน 30 วัน (ไปราชการ 15 วัน)', main: true, page: 'Loan&t=return' },
       { name: 'ขอเบิกเงิน', icon: 'coins', desc: 'กรณีสำรองจ่ายไปก่อน', main: true, page: 'Loan&t=adv' },
-      { name: 'ไฟล์เอกสารและแบบฟอร์ม', icon: 'folder', desc: 'ดาวน์โหลด PDF และ Word', page: 'docs' },
-      { name: 'ระบบ e-money', icon: 'wallet', desc: 'ระบบการเงินออนไลน์', url: 'https://mvsk.ksom2.net/money/index_desktop.php' },
-      { name: 'ระบบแผนปฏิบัติงาน', icon: 'chart', desc: 'แผนงานและโครงการของโรงเรียน', url: 'https://planning.mvsk.ac.th/' }] }
+      { name: 'ไฟล์เอกสารและแบบฟอร์ม', icon: 'folder', page: 'docs' },
+      { name: 'ระบบ e-money', icon: 'wallet', url: 'https://mvsk.ksom2.net/money/index_desktop.php' },
+      { name: 'ระบบแผนปฏิบัติงาน', icon: 'chart', url: 'https://planning.mvsk.ac.th/' }] }
 };
 
 /* หน้าไฟล์เอกสาร (?page=docs, ไฟล์ Docs) — เพิ่มเอกสาร = เพิ่ม 1 บรรทัด: name ชื่อ, cat หมวด, pdf รหัสไฟล์ PDF ใน Drive (หน้าปกดึงจากไฟล์นี้), word / excel รหัสไฟล์แก้ไขได้, loan กรอกออนไลน์
@@ -95,16 +95,16 @@ function island(page) {
 }
 
 /* กลุ่มงาน 6 งาน: แถบสลับหน้าใต้หัวเว็บ */
-const DEPTS = [['finan', 'การเงินและบัญชี', 'coins'], ['Supplies', 'พัสดุและสินทรัพย์', 'box'], ['plan', 'แผนงานและนโยบาย', 'chart'], ['bank', 'ธนาคารโรงเรียน', 'wallet'], ['control', 'ควบคุมภายใน', 'shield'], ['office', 'งานสำนักงาน', 'home']];
+const DEPTS = [['finan', 'การเงินและบัญชี'], ['Supplies', 'พัสดุและสินทรัพย์'], ['plan', 'แผนงานและนโยบาย'], ['bank', 'ธนาคารโรงเรียน'], ['control', 'ควบคุมภายใน'], ['office', 'งานสำนักงาน']];
 function deptNav(page) {
   if (!DEPTS.some(d => d[0] === page)) return '';
   const url = getScriptUrl();
-  return '<nav class="dep" aria-label="กลุ่มงาน"><div class="wrap">' + DEPTS.map(d => '<a href="' + url + '?page=' + d[0] + '" target="_top"' + (d[0] === page ? ' class="on" aria-current="page"' : '') + '><svg class="ic"><use href="#i-' + d[2] + '"/></svg>' + d[1] + '</a>').join('') + '</div></nav>';
+  return '<nav class="dep" aria-label="กลุ่มงาน"><div class="wrap">' + DEPTS.map(d => '<a href="' + url + '?page=' + d[0] + '" target="_top"' + (d[0] === page ? ' class="on" aria-current="page"' : '') + '>' + d[1] + '</a>').join('') + '</div></nav>';
 }
 /* การ์ดบริการ (หน้าฝ่ายต่าง ๆ): { name, desc, icon, page | url, main = การ์ดใหญ่ } */
 function svcTiles(links) {
   const url = getScriptUrl(), tile = L => '<a class="tl rv' + (L.main ? ' big' : '') + '" href="' + (L.page ? url + '?page=' + L.page.replace(/&/g, '&amp;') : L.url) + '"' + (L.page ? ' target="_top"' : ' target="_blank" rel="noopener"') +
-    '><span class="ti"><svg class="ic"><use href="#i-' + (L.icon || 'link') + '"/></svg></span><span class="tb"><b>' + L.name + '</b>' + (L.desc ? '<small>' + L.desc + '</small>' : '') + '</span><svg class="ic ar"><use href="#i-' + (L.page ? 'arrow' : 'external') + '"/></svg></a>';
+    '><svg class="ic"><use href="#i-' + (L.icon || 'link') + '"/></svg><span class="tb"><b>' + L.name + '</b>' + (L.desc ? '<small>' + L.desc + '</small>' : '') + '</span></a>';
   return [links.filter(L => L.main), links.filter(L => !L.main)].filter(a => a.length).map(a => '<div class="tls n' + Math.min(a.length, 5) + '">' + a.map(tile).join('') + '</div>').join('');
 }
 

@@ -23,7 +23,7 @@
     <div class="side-user">
       <div class="avatar" id="uAvatar">?</div>
       <div style="min-width:0">
-        <div class="n" id="uName">—</div>
+        <div class="n" id="uName">-</div>
         <div class="r" id="uRole"></div>
       </div>
     </div>
@@ -377,7 +377,7 @@
         <button type="button" class="dc2-card t-loan" data-go="loan">
           <span class="dc2-ic"></span><span class="dc2-k">ขั้นที่ 1</span><b>สัญญายืมเงิน</b>
           <span class="dc2-d">ต้องการเงินก่อนจัดกิจกรรม หรือไปราชการ</span>
-          <span class="dc2-n">ส่งคืนภายใน 30 วัน · ไปราชการ 15 วันหลังกลับ</span>
+          <span class="dc2-n">ส่งคืนภายใน 30 วัน (ไปราชการ 15 วันหลังกลับ)</span>
           <span class="dc2-go">เริ่มกรอกสัญญา</span></button>
         <button type="button" class="dc2-card t-return" data-go="return">
           <span class="dc2-ic"></span><span class="dc2-k">ขั้นที่ 2</span><b>ส่งคืนเงินยืม</b>
@@ -387,7 +387,7 @@
         <button type="button" class="dc2-card t-adv" data-go="adv">
           <span class="dc2-ic"></span><span class="dc2-k">สำรองจ่าย</span><b>เบิกเงิน</b>
           <span class="dc2-d">สำรองจ่ายไปก่อน แล้วนำหลักฐานมาเบิก</span>
-          <span class="dc2-n">การเงินตรวจ → ผอ.อนุมัติ → โอนเงิน</span>
+          <span class="dc2-n">การเงินตรวจ ผอ.อนุมัติ แล้วโอนเงิน</span>
           <span class="dc2-go">ขอเบิกเงิน</span></button>
       </div>
       <div class="cardx mb-grid dc-guide" id="dcGuide" hidden></div>
@@ -502,7 +502,7 @@
             ถ้าเคยนำเข้าชีตเดียวกันมาก่อน ระบบจะแทนที่ข้อมูลชุดเดิม (ข้อมูลที่บันทึกเองไม่ถูกลบ)</p>
           <label class="form-label small-x fw-semibold" for="impNames">ชื่อชีต (คั่นด้วยจุลภาค)</label>
           <input class="form-control" id="impNames" value="ปีงบ68, ปีงบ69" style="min-height:44px">
-          <div class="form-text">ถ้าตารางอยู่คนละไฟล์ ให้ใส่ ID สเปรดชีตในชีต Settings → legacySpreadsheetId</div>
+          <div class="form-text">ถ้าตารางอยู่คนละไฟล์ ให้ใส่ ID สเปรดชีตในชีต Settings > legacySpreadsheetId</div>
           <div id="impResult" class="mt-3 small-x"></div>
         </div>
         <div class="modal-footer border-0 pt-0">
@@ -824,7 +824,7 @@
             <div class="col-sm-5 d-flex align-items-end">
               <label class="d-inline-flex align-items-center gap-2" style="min-height:44px"><input type="checkbox" id="fUsActive" checked style="width:18px;height:18px"> ใช้งานอยู่</label>
             </div>
-            <div class="col-12" id="fUsRoomsWrap"><label class="flabel" for="fUsRooms">ห้องที่รับผิดชอบ (ครูที่ปรึกษา, คั่นด้วยจุลภาค — ว่าง = ไม่เห็นนักเรียน)</label>
+            <div class="col-12" id="fUsRoomsWrap"><label class="flabel" for="fUsRooms">ห้องที่รับผิดชอบ (ครูที่ปรึกษา, คั่นด้วยจุลภาค ถ้าเว้นว่างจะไม่เห็นนักเรียน)</label>
               <input class="inp" id="fUsRooms" placeholder="เช่น ม.1/1, ม.1/2"></div>
             <div class="col-12"><label class="flabel" for="fUsNote">หมายเหตุ</label><input class="inp" id="fUsNote"></div>
           </div>
@@ -938,11 +938,11 @@
               <label class="d-inline-flex align-items-center gap-2 small-x"><input type="checkbox" id="fKtGroup" style="width:18px;height:18px"> โอนแบบกลุ่ม (ระบุจำนวนราย + รายชื่อย่อย)</label>
             </div>
             <div class="col-12" id="fKtGroupWrap" style="display:none">
-              <label class="flabel" for="fKtGroupNames">รายชื่อย่อย (บรรทัดละ 1 ชื่อ — วางจาก Excel ได้)</label>
+              <label class="flabel" for="fKtGroupNames">รายชื่อย่อย (บรรทัดละ 1 ชื่อ วางจาก Excel ได้)</label>
               <textarea class="inp" id="fKtGroupNames" rows="4" style="padding:10px 12px"></textarea>
             </div>
             <div class="col-12" id="fKtLoanWrap" style="display:none">
-              <div class="badbox small-x">หมวด "ลูกหนี้เงินยืม" — จะขึ้นสถานะ "รอส่งใช้เงินยืม" นับถอยหลัง 30 วันจากวันโอน และเชื่อมกับเมนู ขอยืม-ขอเบิก/พิมพ์เอกสาร</div>
+              <div class="badbox small-x">หมวด "ลูกหนี้เงินยืม" จะขึ้นสถานะ "รอส่งใช้เงินยืม" นับถอยหลัง 30 วันจากวันโอน และเชื่อมกับเมนู ขอยืม-ขอเบิก/พิมพ์เอกสาร</div>
             </div>
             <div class="col-12"><label class="flabel" for="fKtNote">หมายเหตุ</label><input class="inp" id="fKtNote"></div>
           </div>
@@ -1055,7 +1055,7 @@
                 <div class="fx c3 mt-3">
                   <div class="fc"><label for="fDcDocDate">วันที่ลงในเอกสาร</label><input class="fi" type="date" id="fDcDocDate"></div>
                 </div>
-                <details class="dc2-more"><summary>ข้อมูลเพิ่มเติม (ไม่บังคับ) — ที่อยู่ผู้รับเงิน, หมายเหตุ</summary>
+                <details class="dc2-more"><summary>ข้อมูลเพิ่มเติม (ไม่บังคับ) ที่อยู่ผู้รับเงิน, หมายเหตุ</summary>
                   <div class="fx c1 mt-2">
                     <div class="fc"><label for="fDcAddress">ที่อยู่ผู้รับเงิน</label><input class="fi" id="fDcAddress" placeholder="บ้านเลขที่ ถนน ตำบล อำเภอ จังหวัด"></div>
                     <div class="fc"><label for="fDcNote">หมายเหตุ</label><input class="fi" id="fDcNote"></div>

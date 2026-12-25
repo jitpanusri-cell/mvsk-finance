@@ -4279,10 +4279,10 @@ const DC_SAVE_RATES = [
     { n: 'ค่าอาหารว่างและเครื่องดื่ม', p: 30, u1: 'มื้อ', u2: 'คน' },
     { n: 'ค่าอาหารกลางวัน ครู/บุคลากร/นักศึกษาฝึกประสบการณ์วิชาชีพ', p: 80, u1: 'มื้อ', u2: 'คน' },
     { n: 'ค่าอาหารกลางวัน นักเรียน', p: 60, u1: 'มื้อ', u2: 'คน' }] },
-  { g: '2. จัดกิจกรรมนอกสถานที่ — สถานที่ของรัฐ', items: [
+  { g: '2. จัดกิจกรรมนอกสถานที่ (สถานที่ของรัฐ)', items: [
     { n: 'ค่าอาหารว่างและเครื่องดื่ม (สถานที่รัฐ)', p: 30, u1: 'มื้อ', u2: 'คน' },
     { n: 'ค่าอาหาร (สถานที่รัฐ)', p: 80, u1: 'มื้อ', u2: 'คน' }] },
-  { g: '3. จัดกิจกรรมนอกสถานที่ — สถานที่เอกชน', items: [
+  { g: '3. จัดกิจกรรมนอกสถานที่ (สถานที่เอกชน)', items: [
     { n: 'ค่าอาหารว่างและเครื่องดื่ม (สถานที่เอกชน)', p: 50, u1: 'มื้อ', u2: 'คน' },
     { n: 'ค่าอาหาร (สถานที่เอกชน)', p: 120, u1: 'มื้อ', u2: 'คน' },
     { n: 'ค่าเช่าห้องพักคู่ ครู', p: 600, u1: 'วัน', u2: 'คน' },
@@ -4364,23 +4364,23 @@ function dcItemsUI(host, rows, onChange) {
       ${st.rows.map((r, i) => { const lump = dcNum(r.p) === '' || dcNum(r.q1) === '';
         return `<tr data-i="${i}">
         <td data-l="รายการ"><input class="inp" data-k="n" value="${esc(r.n)}" placeholder="เช่น ค่าอาหาร"></td>
-        <td data-l="ราคา/หน่วย (บาท)"><input class="inp num" type="number" step="0.01" min="0" data-k="p" value="${esc(r.p)}" placeholder="—"></td>
+        <td data-l="ราคา/หน่วย (บาท)"><input class="inp num" type="number" step="0.01" min="0" data-k="p" value="${esc(r.p)}" placeholder=""></td>
         <td data-l="× จำนวน"><input class="inp num" type="number" step="0.01" min="0" data-k="q1" value="${esc(r.q1)}"></td>
         <td data-l="หน่วย"><input class="inp" data-k="u1" value="${esc(r.u1)}" placeholder="มื้อ"></td>
         <td data-l="× จำนวน"><input class="inp num" type="number" step="0.01" min="0" data-k="q2" value="${esc(r.q2)}"></td>
         <td data-l="หน่วย"><input class="inp" data-k="u2" value="${esc(r.u2)}" placeholder="คน"></td>
-        <td data-l="เป็นเงิน (บาท)"><input class="inp num dc-it-amt" type="number" step="0.01" min="0" data-k="a" value="${lump ? esc(r.a || '') : dcItemAmt(r)}" ${lump ? '' : 'readonly tabindex="-1"'} title="${lump ? 'ไม่มีราคา/จำนวน — กรอกจำนวนเงินเอง' : 'คำนวณอัตโนมัติ'}"></td>
+        <td data-l="เป็นเงิน (บาท)"><input class="inp num dc-it-amt" type="number" step="0.01" min="0" data-k="a" value="${lump ? esc(r.a || '') : dcItemAmt(r)}" ${lump ? '' : 'readonly tabindex="-1"'} title="${lump ? 'ไม่มีราคา/จำนวน กรอกจำนวนเงินเอง' : 'คำนวณอัตโนมัติ'}"></td>
         <td><button type="button" class="btnx sec icon sm" data-del="${i}" title="ลบรายการ" style="width:34px;min-height:34px">${ic('trash', 'sm')}</button></td></tr>`; }).join('') ||
-        '<tr><td colspan="8" class="muted small-x text-center py-3">ยังไม่มีรายการ — กด "+ เพิ่มรายการ" หรือเลือกรายการสำเร็จรูป</td></tr>'}
+        '<tr><td colspan="8" class="muted small-x text-center py-3">ยังไม่มีรายการ กด "+ เพิ่มรายการ" หรือเลือกรายการสำเร็จรูป</td></tr>'}
       </tbody><tfoot><tr><td colspan="6" class="rt">รวมเงิน</td><td class="num"><b class="dc-it-total">${money(total())}</b></td><td></td></tr></tfoot></table></div>
       <div class="d-flex flex-wrap gap-2 mt-2 align-items-center">
         <button type="button" class="btnx sec sm" data-add>${ic('plus', 'sm')}เพิ่มรายการ</button>
         <button type="button" class="btnx sm dc-save-btn" data-save>${ic('plus', 'sm')}เพิ่มรายการที่มีอยู่ในมาตรการประหยัด</button>
         <select class="inp" data-preset style="width:auto;max-width:100%;min-height:36px"><option value="">+ รายการสำเร็จรูปอื่น…</option>${DC_ITEM_PRESETS.filter(x => x.n).map((x, i) => `<option value="${i}">${esc(x.n)}${x.p ? ' (' + x.p + ' บาท/' + x.u1 + ')' : ''}</option>`).join('')}</select>
-        <span class="small-x muted">ราคา × จำนวน × จำนวน = คำนวณให้ · ไม่มีราคา = กรอกช่อง "เป็นเงิน" เอง</span></div>
+        <span class="small-x muted">ระบบคูณราคากับจำนวนให้ ถ้าไม่มีราคาต่อหน่วย ให้กรอกช่อง "เป็นเงิน" เอง</span></div>
       <div class="dc-save-pop" data-savepop hidden>
         <div class="d-flex gap-2 align-items-center mb-2"><input class="inp" data-savesearch placeholder="ค้นหา เช่น อาหารว่าง, วิทยากร, ที่พัก" style="min-height:38px"><button type="button" class="btnx sec sm" data-saveclose>ปิด</button></div>
-        <div class="small-x muted mb-2">อัตราสูงสุดตามหลักเกณฑ์และอัตราการเบิกจ่ายค่าใช้จ่ายของโรงเรียน ภายใต้มาตรการประหยัด ปีการศึกษา 2569 — คลิกเพื่อเพิ่มลงตาราง แล้วแก้จำนวนได้</div>
+        <div class="small-x muted mb-2">อัตราสูงสุดตามหลักเกณฑ์และอัตราการเบิกจ่ายค่าใช้จ่ายของโรงเรียน ภายใต้มาตรการประหยัด ปีการศึกษา 2569 คลิกเพื่อเพิ่มลงตาราง แล้วแก้จำนวนได้</div>
         ${DC_SAVE_RATES.map((G, gi) => `<div class="dc-save-g" data-g="${gi}"><div class="dc-save-gh">${esc(G.g)}</div><div class="dc-save-list">${G.items.map((x, ii) => `<button type="button" class="dc-save-it" data-si="${gi}_${ii}" data-q="${esc((G.g + ' ' + x.n).toLowerCase())}"><span>${esc(x.n)}</span><b>${x.p !== '' ? 'ไม่เกิน ' + dcFmtN(x.p) + ' บาท/' + esc(x.u1) + (x.u2 ? '/' + esc(x.u2) : '') : 'เท่าที่จ่ายจริง'}</b></button>`).join('')}</div></div>`).join('')}
       </div>`;
     wrap.querySelectorAll('tbody input').forEach(inp => inp.oninput = () => {
@@ -4401,7 +4401,7 @@ function dcItemsUI(host, rows, onChange) {
       pop.querySelectorAll('.dc-save-g').forEach(g => g.hidden = ![...g.querySelectorAll('.dc-save-it')].some(b => !b.hidden)); };
     pop.querySelectorAll('[data-si]').forEach(b => b.onclick = () => { const p = b.dataset.si.split('_'), x = DC_SAVE_RATES[+p[0]].items[+p[1]];
       st.rows.push({ n: x.n, p: x.p, q1: x.p !== '' ? 1 : '', u1: x.u1, q2: x.u2 ? 1 : '', u2: x.u2, a: '' }); draw(); emit();
-      toast('เพิ่ม "' + x.n + '" แล้ว — แก้จำนวนในตารางได้'); });
+      toast('เพิ่ม "' + x.n + '" แล้ว แก้จำนวนในตารางได้'); });
     wrap.querySelector('[data-preset]').onchange = e => { const x = DC_ITEM_PRESETS[+e.target.value]; if (!x) return;
       st.rows.push({ n: x.n, p: x.p, q1: x.p !== '' ? 1 : '', u1: x.u1, q2: x.u2 ? 1 : '', u2: x.u2, a: '' }); draw(); emit(); };
   };
@@ -4436,7 +4436,7 @@ function dcFillLists() {
 const DC_KIND_OPTS = {
   loan: { legend: 'ยืมเพื่ออะไร', opts: [
     ['loanAct', 'จัดกิจกรรม / โครงการ', 'ส่งคืนภายใน 30 วัน นับจากวันที่ได้รับเงิน'],
-    ['travel', 'เดินทางไปราชการ', 'ส่งคืนภายใน 15 วัน นับจากวันกลับมาถึง · มีช่องเบี้ยเลี้ยง ที่พัก พาหนะเพิ่ม']] },
+    ['travel', 'เดินทางไปราชการ', 'ส่งคืนภายใน 15 วัน นับจากวันกลับมาถึง มีช่องเบี้ยเลี้ยง ที่พัก พาหนะเพิ่ม']] },
   adv: { legend: 'เบิกค่าอะไร', opts: [
     ['advance', 'จัดกิจกรรม / จัดซื้อ', 'บันทึกข้อความขออนุมัติเบิกเงิน + หลักฐาน'],
     ['advTravel', 'ค่าเดินทางไปราชการ', 'เพิ่มแบบ 8708 ส่วนที่ 1–2 ให้อัตโนมัติ']] }
@@ -4447,8 +4447,8 @@ const DC_D_STU = ['f7', 'กรอกหัวให้ รายชื่อน
 const DC_D_111 = ['f10', 'กรอกชื่อผู้รับรองให้'];
 const DC_D_8708 = [['f5', 'ใบเบิกค่าใช้จ่าย 2 หน้า กรอกจากข้อมูลการเดินทาง'], ['f6', 'กรณีไปเป็นคณะ (ใบขวางครู)']];
 const DC_DOCSET = {
-  loanAct: [['f2', 'พิมพ์ 2 ชุด · ด้านหลังเว้นว่างให้การเงินกรอก']],
-  travel: [['f2', 'พิมพ์ 2 ชุด · ด้านหลังเว้นว่างให้การเงินกรอก']],
+  loanAct: [['f2', 'พิมพ์ 2 ชุด ด้านหลังเว้นว่างให้การเงินกรอก']],
+  travel: [['f2', 'พิมพ์ 2 ชุด ด้านหลังเว้นว่างให้การเงินกรอก']],
   advance: [['f3', 'กรอกให้ครบจากข้อมูลด้านบน'], DC_D_RCPT, DC_D_STU, DC_D_111],
   advTravel: [['f3', 'กรอกให้ครบจากข้อมูลด้านบน']].concat(DC_D_8708, [DC_D_111]),
   retAct: [['f4', 'กรอกให้ครบจากสัญญาและหลักฐานการจ่าย'], DC_D_RCPT, DC_D_STU, DC_D_111],
@@ -4600,7 +4600,7 @@ function dcDraftBar(ret, isNew) {
   if (Date.now() - d.at > 7 * 864e5) { dcDraftClear(ret); return; }
   const w = new Date(d.at), p = n => (n < 10 ? '0' : '') + n, el = document.createElement('div');
   el.className = 'dc2-draft';
-  el.innerHTML = `<span><b>มีข้อมูลที่กรอกค้างไว้</b> ${esc(ret ? d.v.fMrPurpose || d.v.fMrName : d.v.fDcPurpose || d.v.fDcTeacher)} · ${thDate(w.getFullYear() + '-' + p(w.getMonth() + 1) + '-' + p(w.getDate()), true)} ${p(w.getHours())}.${p(w.getMinutes())} น.</span>
+  el.innerHTML = `<span><b>มีข้อมูลที่กรอกค้างไว้</b> ${esc(ret ? d.v.fMrPurpose || d.v.fMrName : d.v.fDcPurpose || d.v.fDcTeacher)}, ${thDate(w.getFullYear() + '-' + p(w.getMonth() + 1) + '-' + p(w.getDate()), true)} ${p(w.getHours())}.${p(w.getMinutes())} น.</span>
     <span class="d-flex gap-2"><button type="button" class="btnx pri sm" data-use>ใช้ต่อ</button><button type="button" class="btnx sec sm" data-drop>ลบทิ้ง</button></span>`;
   el.querySelector('[data-drop]').onclick = () => { dcDraftClear(ret); el.remove(); };
   el.querySelector('[data-use]').onclick = () => {
@@ -4647,13 +4647,13 @@ async function loadDocs() {
 const DC_GUIDE = {
   loan: {
     act: { title: 'ยืมเงินจัดกิจกรรม/โครงการ', kind: 'loanAct', steps: [
-      { t: 'ก่อนยืม — ยื่นขอยืม', d: ['บันทึกข้อความขออนุมัติเบิกเงิน (ยืมเงิน)', 'สัญญาการยืมเงิน 2 ฉบับ (ผู้ยืมเก็บ 1 ฉบับ)', 'แนบ: โครงการ/กิจกรรมที่ได้รับอนุมัติ และคำสั่ง (ถ้ามี)'], w: 'ยืมได้ไม่เกินวงเงินของโครงการ' },
-      { t: 'ระหว่างจัดกิจกรรม — เก็บหลักฐาน', d: ['ใบเสร็จรับเงินจากร้านค้า', 'ใบสำคัญรับเงิน / ใบสำคัญรับเงินวิทยากร', 'ใบรับรองแทนใบเสร็จ (บก.111) กรณีเรียกใบเสร็จไม่ได้', 'ใบสำคัญรับเงินกิจกรรมนักเรียน (ใบขวาง)'] },
-      { t: 'หลังเสร็จ — ส่งใช้เงินยืม', d: ['ไปเมนู 2 "ส่งคืนเงินยืม"', 'บันทึกข้อความขออนุมัติส่งใช้เงินยืม + หลักฐานทั้งหมด', 'เงินสดที่เหลือจ่ายคืนการเงิน'], w: 'ต้องส่งใช้ภายใน 30 วัน นับจากวันที่ได้รับเงินยืม' }] },
+      { t: 'ก่อนยืม: ยื่นขอยืม', d: ['บันทึกข้อความขออนุมัติเบิกเงิน (ยืมเงิน)', 'สัญญาการยืมเงิน 2 ฉบับ (ผู้ยืมเก็บ 1 ฉบับ)', 'แนบ: โครงการ/กิจกรรมที่ได้รับอนุมัติ และคำสั่ง (ถ้ามี)'], w: 'ยืมได้ไม่เกินวงเงินของโครงการ' },
+      { t: 'ระหว่างจัดกิจกรรม: เก็บหลักฐาน', d: ['ใบเสร็จรับเงินจากร้านค้า', 'ใบสำคัญรับเงิน / ใบสำคัญรับเงินวิทยากร', 'ใบรับรองแทนใบเสร็จ (บก.111) กรณีเรียกใบเสร็จไม่ได้', 'ใบสำคัญรับเงินกิจกรรมนักเรียน (ใบขวาง)'] },
+      { t: 'หลังเสร็จ: ส่งใช้เงินยืม', d: ['ไปเมนู 2 "ส่งคืนเงินยืม"', 'บันทึกข้อความขออนุมัติส่งใช้เงินยืม + หลักฐานทั้งหมด', 'เงินสดที่เหลือจ่ายคืนการเงิน'], w: 'ต้องส่งใช้ภายใน 30 วัน นับจากวันที่ได้รับเงินยืม' }] },
     travel: { title: 'ยืมเงินเดินทางไปราชการ', kind: 'travel', steps: [
-      { t: 'ก่อนเดินทาง — ยื่นขอยืม', d: ['ใบประมาณการค่าใช้จ่ายในการเดินทางไปราชการ', 'บันทึกข้อความขออนุมัติเบิกเงิน (ยืมเงิน)', 'สัญญาการยืมเงิน 2 ฉบับ', 'แนบ: หนังสือขออนุญาตไปราชการ/คำสั่ง + หนังสือเชิญ'] },
-      { t: 'ระหว่างเดินทาง — เก็บหลักฐาน', d: ['ใบเสร็จค่าที่พัก / ค่าลงทะเบียน', 'ใบเสร็จค่าน้ำมัน / ตั๋วโดยสาร', 'ค่าพาหนะที่ไม่มีใบเสร็จ ใช้ บก.111'] },
-      { t: 'กลับแล้ว — ส่งใช้เงินยืม', d: ['ใบเบิกค่าใช้จ่ายเดินทาง (แบบ 8708 ส่วนที่ 1)', 'หลักฐานการจ่าย (แบบ 8708 ส่วนที่ 2) กรณีไปเป็นคณะ', 'บันทึกข้อความขออนุมัติส่งใช้เงินยืม (เมนู 2 ส่งคืนเงินยืม)'], w: 'ต้องส่งใช้ภายใน 15 วัน นับจากวันกลับมาถึง' }] }
+      { t: 'ก่อนเดินทาง: ยื่นขอยืม', d: ['ใบประมาณการค่าใช้จ่ายในการเดินทางไปราชการ', 'บันทึกข้อความขออนุมัติเบิกเงิน (ยืมเงิน)', 'สัญญาการยืมเงิน 2 ฉบับ', 'แนบ: หนังสือขออนุญาตไปราชการ/คำสั่ง + หนังสือเชิญ'] },
+      { t: 'ระหว่างเดินทาง: เก็บหลักฐาน', d: ['ใบเสร็จค่าที่พัก / ค่าลงทะเบียน', 'ใบเสร็จค่าน้ำมัน / ตั๋วโดยสาร', 'ค่าพาหนะที่ไม่มีใบเสร็จ ใช้ บก.111'] },
+      { t: 'กลับแล้ว: ส่งใช้เงินยืม', d: ['ใบเบิกค่าใช้จ่ายเดินทาง (แบบ 8708 ส่วนที่ 1)', 'หลักฐานการจ่าย (แบบ 8708 ส่วนที่ 2) กรณีไปเป็นคณะ', 'บันทึกข้อความขออนุมัติส่งใช้เงินยืม (เมนู 2 ส่งคืนเงินยืม)'], w: 'ต้องส่งใช้ภายใน 15 วัน นับจากวันกลับมาถึง' }] }
   },
   adv: {
     act: { title: 'ขอเบิกเงินจัดกิจกรรม/จัดซื้อ (สำรองจ่ายเอง ไม่ยืม)', kind: 'advance', steps: [
@@ -4662,17 +4662,17 @@ const DC_GUIDE = {
       { t: 'ส่งการเงิน', d: ['เจ้าหน้าที่การเงินตรวจหลักฐาน', 'ผู้อำนวยการอนุมัติ', 'โอนเงินเข้าบัญชีผู้มีสิทธิ (แจ้งโอน KTB)'] }] },
     travel: { title: 'ขอเบิกค่าเดินทางไปราชการ (สำรองจ่ายเอง ไม่ยืม)', kind: 'advTravel', steps: [
       { t: 'ก่อนเดินทาง', d: ['หนังสือขออนุญาตไปราชการ/คำสั่งที่อนุมัติ', 'ใบประมาณการค่าใช้จ่าย (ถ้าต้องการ)'] },
-      { t: 'กลับแล้ว — ยื่นเบิก', d: ['ใบเบิกค่าใช้จ่ายเดินทาง (แบบ 8708 ส่วนที่ 1)', 'หลักฐานการจ่าย (แบบ 8708 ส่วนที่ 2) กรณีไปเป็นคณะ', 'ใบเสร็จค่าที่พัก/ลงทะเบียน/พาหนะ หรือ บก.111', 'บันทึกข้อความขออนุมัติเบิกเงิน'] },
+      { t: 'กลับแล้ว: ยื่นเบิก', d: ['ใบเบิกค่าใช้จ่ายเดินทาง (แบบ 8708 ส่วนที่ 1)', 'หลักฐานการจ่าย (แบบ 8708 ส่วนที่ 2) กรณีไปเป็นคณะ', 'ใบเสร็จค่าที่พัก/ลงทะเบียน/พาหนะ หรือ บก.111', 'บันทึกข้อความขออนุมัติเบิกเงิน'] },
       { t: 'ส่งการเงิน', d: ['เจ้าหน้าที่การเงินตรวจหลักฐาน', 'โอนเงินเข้าบัญชีผู้มีสิทธิ'] }] }
   },
   return: {
     act: { title: 'ส่งใช้เงินยืม (จัดกิจกรรม/โครงการ)', steps: [
       { t: 'รวบรวมหลักฐาน', d: ['ใบเสร็จ / ใบสำคัญรับเงิน / บก.111 / ใบขวางนักเรียน', 'รวมยอดหลักฐาน + เงินสดเหลือจ่าย ต้องเท่ากับยอดยืม'] },
-      { t: 'พิมพ์เอกสารส่งใช้', d: ['บันทึกข้อความขออนุมัติส่งใช้เงินยืม', 'สัญญายืมในระบบ: กดปุ่ม "ส่งคืน" ที่รายการของฉัน', 'สัญญาที่ทำเองนอกระบบ: การ์ด "ส่งคืนเงินยืม" → สัญญานอกระบบ'] },
+      { t: 'พิมพ์เอกสารส่งใช้', d: ['บันทึกข้อความขออนุมัติส่งใช้เงินยืม', 'สัญญายืมในระบบ: กดปุ่ม "ส่งคืน" ที่รายการของฉัน', 'สัญญาที่ทำเองนอกระบบ: การ์ด "ส่งคืนเงินยืม" > สัญญานอกระบบ'] },
       { t: 'การเงินรับเรื่อง', d: ['ออกใบรับใบสำคัญ/ใบเสร็จเงินสด', 'ลงรายการส่งใช้ในสัญญาด้านหลัง', 'ครบยอด = ล้างหนี้ (ปิดสัญญา)'], w: 'ภายใน 30 วัน นับจากวันที่ได้รับเงินยืม' }] },
     travel: { title: 'ส่งใช้เงินยืม (เดินทางไปราชการ)', steps: [
       { t: 'รวบรวมหลักฐาน', d: ['ใบเบิกค่าใช้จ่ายเดินทาง (แบบ 8708 ส่วนที่ 1)', 'หลักฐานการจ่าย (แบบ 8708 ส่วนที่ 2) กรณีไปเป็นคณะ', 'ใบเสร็จที่พัก/ลงทะเบียน/พาหนะ หรือ บก.111'] },
-      { t: 'พิมพ์เอกสารส่งใช้', d: ['บันทึกข้อความขออนุมัติส่งใช้เงินยืม', 'สัญญายืมในระบบ: กดปุ่ม "ส่งคืน" ที่รายการของฉัน', 'สัญญาที่ทำเองนอกระบบ: การ์ด "ส่งคืนเงินยืม" → สัญญานอกระบบ'] },
+      { t: 'พิมพ์เอกสารส่งใช้', d: ['บันทึกข้อความขออนุมัติส่งใช้เงินยืม', 'สัญญายืมในระบบ: กดปุ่ม "ส่งคืน" ที่รายการของฉัน', 'สัญญาที่ทำเองนอกระบบ: การ์ด "ส่งคืนเงินยืม" > สัญญานอกระบบ'] },
       { t: 'การเงินรับเรื่อง', d: ['ออกใบรับใบสำคัญ/ใบเสร็จเงินสด', 'ลงรายการส่งใช้ในสัญญาด้านหลัง', 'ครบยอด = ล้างหนี้ (ปิดสัญญา)'], w: 'ภายใน 15 วัน นับจากวันกลับมาถึง' }] }
   }
 };
@@ -4680,22 +4680,22 @@ const DC_GUIDE = {
 const DC_HELP = {
   loan: { btn: 'แนวทางการทำสัญญายืม', topics: [
     { t: 'ยืมเงินได้เมื่อไร / ต้องส่งคืนเมื่อไร', d: ['ยืมได้เมื่อมีโครงการ/กิจกรรม หรือคำสั่งไปราชการที่ได้รับอนุมัติแล้ว และยืมได้ไม่เกินวงเงินของโครงการ', 'ไปราชการ: ส่งใช้ภายใน 15 วัน นับจากวันกลับมาถึง', 'จัดกิจกรรม/โครงการ: ส่งใช้ภายใน 30 วัน นับจากวันที่ได้รับเงินยืม', 'ยังไม่ส่งใช้สัญญาเดิม ยืมสัญญาใหม่ไม่ได้'] },
-    { t: '1. ข้อมูลผู้ยืม', d: ['ประเภท — เลือก ยืมเงิน (จัดกิจกรรม/โครงการ) หรือ ยืมเงิน (เดินทางไปราชการ) ช่องที่ต้องกรอกจะเปลี่ยนตามประเภท', 'ชื่อ-สกุล — เลือกจากรายชื่อหรือพิมพ์เอง ถ้าเคยกรอกแล้ว ระบบดึงตำแหน่ง/ระดับ/กลุ่มสาระเดิมให้', 'ตำแหน่ง, ระดับ/วิทยฐานะ, กลุ่มสาระ/ฝ่าย/งาน — เลือกจากรายการหรือพิมพ์เองได้', 'ที่อยู่ผู้รับเงิน — ใส่เมื่อต้องการ (ใช้กับใบสำคัญรับเงิน)'] },
-    { t: '2. สัญญายืมเงิน', d: ['เลขที่สัญญา — ระบุโดยเจ้าหน้าที่การเงิน (ไม่ต้องกรอก ระบบเว้นเส้นประไว้)', 'วันที่ยืม — วันที่ได้รับเงิน', 'วันครบกำหนดส่งใช้ — เลือกจากปฏิทิน/พิมพ์เอง หรือกดปุ่ม +15 วัน (ไปราชการ) / +30 วัน (จัดกิจกรรม) · ไม่กรอก = เว้นเส้นประไว้'] },
-    { t: '3. กิจกรรม/โครงการ', d: ['ยืมเงินเพื่อเป็นค่าใช้จ่ายในการ — ชื่อกิจกรรมหรือวัตถุประสงค์ (จำเป็น)', 'งบกิจกรรม/โครงการ — เลือกจากรายการงบกิจกรรมของโรงเรียนหรือพิมพ์เอง ไม่กรอก = เว้นเส้นประในทุกเอกสาร', 'ตามคำสั่ง/บันทึกที่อนุมัติ — เช่น 412/2569 ลงวันที่ 19 พฤษภาคม 2569', 'สถานที่ / ระหว่างวันที่ / ถึงวันที่ / วันที่ในเอกสาร (วันที่ลงในบันทึกข้อความ)', 'ไปราชการ: เพิ่มช่องออกเดินทางจาก–กลับถึง พร้อมวันเวลา (ใช้ในแบบ 8708)'] },
-    { t: '4. ค่าใช้จ่าย', d: ['กรอกเป็นตาราง: รายการ | ราคา/หน่วย × จำนวน หน่วย × จำนวน หน่วย = เป็นเงิน (คำนวณให้)', 'ปุ่ม "+ เพิ่มรายการที่มีอยู่ในมาตรการประหยัด" — เลือกรายการพร้อมอัตราสูงสุดตามหลักเกณฑ์ของโรงเรียน แล้วแก้จำนวน', 'รายการที่ไม่มีราคาต่อหน่วย (เช่น ค่าวัสดุ) — กรอกช่อง "เป็นเงิน" เอง', 'ในเอกสารจะพิมพ์เป็น "ค่าอาหาร 60 บาท × 1 มื้อ × 40 คน"', 'สัญญาด้านหน้าแสดงได้ 5 รายการ เกินนั้นแยกเป็นใบแนบอัตโนมัติ'] },
-    { t: 'พิมพ์และเอกสารที่ต้องแนบ', d: ['สัญญายืมเงิน 2 ชุด — ด้านหน้ากรอกแล้ว ด้านหลังเว้นว่างให้เจ้าหน้าที่การเงินกรอก', 'แนบเอกสารตามกรณี: แบบขออนุญาตพานักเรียนไปนอกสถานศึกษา, หนังสือขออนุญาตผู้ปกครอง, บันทึกขออนุมัติไปราชการ, คำสั่ง, ใบขออนุญาตไม่เข้าชั้นเรียน, กำหนดการ, หนังสือเข้า', 'ผง.2 และ ผง.1 จากระบบ planning.MVSK', 'หน้าต่างพิมพ์มีเช็คลิสต์ให้ติ๊ก และพิมพ์เช็คลิสต์แนบหน้าชุดเอกสารได้'] },
-    { t: 'บันทึก แก้ไข และพิมพ์ซ้ำ', d: ['ทุกสัญญายืม ส่งคืน และเบิก บันทึกเข้าระบบเสมอ (เป็นลูกหนี้เงินยืม/ทะเบียนคุม)', 'ใน "รายการของฉัน": ปุ่มดินสอ = แก้ไข · ปุ่มเครื่องพิมพ์ = พิมพ์เอกสารซ้ำ', 'ครูเห็นและแก้ไขได้เฉพาะรายการของตัวเอง'] }] },
+    { t: '1. ข้อมูลผู้ยืม', d: ['ประเภท: เลือก ยืมเงิน (จัดกิจกรรม/โครงการ) หรือ ยืมเงิน (เดินทางไปราชการ) ช่องที่ต้องกรอกจะเปลี่ยนตามประเภท', 'ชื่อ-สกุล: เลือกจากรายชื่อหรือพิมพ์เอง ถ้าเคยกรอกแล้ว ระบบดึงตำแหน่ง/ระดับ/กลุ่มสาระเดิมให้', 'ตำแหน่ง, ระดับ/วิทยฐานะ, กลุ่มสาระ/ฝ่าย/งาน: เลือกจากรายการหรือพิมพ์เองได้', 'ที่อยู่ผู้รับเงิน: ใส่เมื่อต้องการ (ใช้กับใบสำคัญรับเงิน)'] },
+    { t: '2. สัญญายืมเงิน', d: ['เลขที่สัญญา: ระบุโดยเจ้าหน้าที่การเงิน (ไม่ต้องกรอก ระบบเว้นเส้นประไว้)', 'วันที่ยืม: วันที่ได้รับเงิน', 'วันครบกำหนดส่งใช้: เลือกจากปฏิทิน/พิมพ์เอง หรือกดปุ่ม +15 วัน (ไปราชการ) / +30 วัน (จัดกิจกรรม) ไม่กรอก = เว้นเส้นประไว้'] },
+    { t: '3. กิจกรรม/โครงการ', d: ['ยืมเงินเพื่อเป็นค่าใช้จ่ายในการ: ชื่อกิจกรรมหรือวัตถุประสงค์ (จำเป็น)', 'งบกิจกรรม/โครงการ: เลือกจากรายการงบกิจกรรมของโรงเรียนหรือพิมพ์เอง ไม่กรอก = เว้นเส้นประในทุกเอกสาร', 'ตามคำสั่ง/บันทึกที่อนุมัติ: เช่น 412/2569 ลงวันที่ 19 พฤษภาคม 2569', 'สถานที่ / ระหว่างวันที่ / ถึงวันที่ / วันที่ในเอกสาร (วันที่ลงในบันทึกข้อความ)', 'ไปราชการ: เพิ่มช่องออกเดินทางจาก–กลับถึง พร้อมวันเวลา (ใช้ในแบบ 8708)'] },
+    { t: '4. ค่าใช้จ่าย', d: ['กรอกเป็นตาราง: รายการ | ราคา/หน่วย × จำนวน หน่วย × จำนวน หน่วย = เป็นเงิน (คำนวณให้)', 'ปุ่ม "+ เพิ่มรายการที่มีอยู่ในมาตรการประหยัด": เลือกรายการพร้อมอัตราสูงสุดตามหลักเกณฑ์ของโรงเรียน แล้วแก้จำนวน', 'รายการที่ไม่มีราคาต่อหน่วย (เช่น ค่าวัสดุ): กรอกช่อง "เป็นเงิน" เอง', 'ในเอกสารจะพิมพ์เป็น "ค่าอาหาร 60 บาท × 1 มื้อ × 40 คน"', 'สัญญาด้านหน้าแสดงได้ 5 รายการ เกินนั้นแยกเป็นใบแนบอัตโนมัติ'] },
+    { t: 'พิมพ์และเอกสารที่ต้องแนบ', d: ['สัญญายืมเงิน 2 ชุด ด้านหน้ากรอกแล้ว ด้านหลังเว้นว่างให้เจ้าหน้าที่การเงินกรอก', 'แนบเอกสารตามกรณี: แบบขออนุญาตพานักเรียนไปนอกสถานศึกษา, หนังสือขออนุญาตผู้ปกครอง, บันทึกขออนุมัติไปราชการ, คำสั่ง, ใบขออนุญาตไม่เข้าชั้นเรียน, กำหนดการ, หนังสือเข้า', 'ผง.2 และ ผง.1 จากระบบ planning.MVSK', 'หน้าต่างพิมพ์มีเช็คลิสต์ให้ติ๊ก และพิมพ์เช็คลิสต์แนบหน้าชุดเอกสารได้'] },
+    { t: 'บันทึก แก้ไข และพิมพ์ซ้ำ', d: ['ทุกสัญญายืม ส่งคืน และเบิก บันทึกเข้าระบบเสมอ (เป็นลูกหนี้เงินยืม/ทะเบียนคุม)', 'ใน "รายการของฉัน": ปุ่มดินสอใช้แก้ไข ปุ่มเครื่องพิมพ์ใช้พิมพ์เอกสารซ้ำ', 'ครูเห็นและแก้ไขได้เฉพาะรายการของตัวเอง'] }] },
   return: { btn: 'แนวทางการส่งคืนเงินยืม', topics: [
     { t: 'ส่งคืนเมื่อไร', d: ['ไปราชการ: ภายใน 15 วัน นับจากวันกลับมาถึง', 'จัดกิจกรรม/โครงการ: ภายใน 30 วัน นับจากวันที่ได้รับเงินยืม', 'หลักฐานการจ่าย + เงินสดคืน ต้องเท่ากับยอดยืม จึงล้างหนี้ได้'] },
     { t: 'สัญญาที่บันทึกในระบบ', d: ['กดปุ่ม "ส่งคืน" ที่รายการของฉัน (หรือการ์ด "ส่งคืนเงินยืม" แล้วเลือกสัญญา)', 'กรอกหลักฐานการจ่ายเป็นตาราง (กด "คัดลอกรายการจากที่ยืม" ได้) และเงินสดคืน แล้วบันทึก', 'ครบยอด = ล้างหนี้ให้อัตโนมัติ', 'ล้างหนี้แล้วแก้ไขได้: กดปุ่ม ✓ ที่รายการ แล้วลบรายการที่ผิด บันทึกใหม่'] },
-    { t: 'สัญญาที่ทำเองนอกระบบ', d: ['การ์ด "ส่งคืนเงินยืม" → เลือก "สัญญานอกระบบ" แล้วกรอกข้อมูลจากสัญญาเดิม', 'พิมพ์บันทึกขออนุมัติส่งใช้เงินยืม และสัญญาด้านหลังได้ทันที'] },
-    { t: 'หลักฐานการจ่าย (ตาราง)', d: ['รายการ | ราคา × จำนวน × จำนวน = เป็นเงิน คำนวณให้ · ไม่มีราคา กรอกเป็นเงินเอง', '"+ เพิ่มรายการที่มีอยู่ในมาตรการประหยัด" ใช้ได้เหมือนตอนยืม', 'บันทึกข้อความพิมพ์เฉพาะรายการที่กรอก และลงวันที่ส่งคืน'] },
+    { t: 'สัญญาที่ทำเองนอกระบบ', d: ['การ์ด "ส่งคืนเงินยืม" เลือก "สัญญานอกระบบ" แล้วกรอกข้อมูลจากสัญญาเดิม', 'พิมพ์บันทึกขออนุมัติส่งใช้เงินยืม และสัญญาด้านหลังได้ทันที'] },
+    { t: 'หลักฐานการจ่าย (ตาราง)', d: ['รายการ | ราคา × จำนวน × จำนวน = เป็นเงิน คำนวณให้ ไม่มีราคา กรอกเป็นเงินเอง', '"+ เพิ่มรายการที่มีอยู่ในมาตรการประหยัด" ใช้ได้เหมือนตอนยืม', 'บันทึกข้อความพิมพ์เฉพาะรายการที่กรอก และลงวันที่ส่งคืน'] },
     { t: 'เอกสารที่ต้องใช้', d: ['บันทึกข้อความขออนุมัติส่งใช้เงินยืม', 'หลักฐานการจ่าย', 'ใบสำคัญรับเงิน / ใบเสร็จ / ใบขวางครู / ใบขวางนักเรียน (กรณีไม่มีใบสำคัญรับเงิน/ใบเสร็จ) / บอร์ดดิ้งพาส / อื่น ๆ', 'รูปกิจกรรม', 'แบบฟอร์มประกอบ (ใบสำคัญรับเงิน บก.111 ใบขวาง บัญชีลงเวลา) พิมพ์เป็นแบบฟอร์มเปล่า หรือกรอกหัว/ผู้ลงนามคร่าว ๆ ได้'] }] },
   adv: { btn: 'แนวทางการเบิกเงิน', topics: [
-    { t: 'เบิกเงินแบบไม่ยืม คืออะไร', d: ['ผู้ขอเบิกสำรองจ่ายเงินไปก่อน แล้วนำหลักฐานมาขอเบิก', 'การเงินตรวจหลักฐาน → ผู้อำนวยการอนุมัติ → โอนเงินเข้าบัญชีผู้ขอเบิก'] },
-    { t: '1. ข้อมูลผู้ขอเบิก', d: ['ประเภท — ขอเบิกเงิน (จัดกิจกรรม/จัดซื้อ) หรือ ขอเบิกค่าเดินทางไปราชการ', 'ชื่อ ตำแหน่ง ระดับ กลุ่มสาระ — เลือกหรือพิมพ์เองได้', 'ที่อยู่ผู้รับเงิน — ใส่เมื่อต้องการ'] },
-    { t: '2. กิจกรรม/โครงการ', d: ['ขอเบิกเงินเพื่อ — ชื่อกิจกรรม/วัตถุประสงค์ (จำเป็น)', 'งบกิจกรรม/โครงการ — ไม่กรอก = เว้นเส้นประในเอกสาร', 'วันที่ในเอกสาร — วันที่ลงในบันทึกข้อความขออนุมัติเบิกเงิน'] },
+    { t: 'เบิกเงินแบบไม่ยืม คืออะไร', d: ['ผู้ขอเบิกสำรองจ่ายเงินไปก่อน แล้วนำหลักฐานมาขอเบิก', 'การเงินตรวจหลักฐาน ผู้อำนวยการอนุมัติ แล้วโอนเงินเข้าบัญชีผู้ขอเบิก'] },
+    { t: '1. ข้อมูลผู้ขอเบิก', d: ['ประเภท: ขอเบิกเงิน (จัดกิจกรรม/จัดซื้อ) หรือ ขอเบิกค่าเดินทางไปราชการ', 'ชื่อ ตำแหน่ง ระดับ กลุ่มสาระ: เลือกหรือพิมพ์เองได้', 'ที่อยู่ผู้รับเงิน: ใส่เมื่อต้องการ'] },
+    { t: '2. กิจกรรม/โครงการ', d: ['ขอเบิกเงินเพื่อ: ชื่อกิจกรรม/วัตถุประสงค์ (จำเป็น)', 'งบกิจกรรม/โครงการ: ไม่กรอก = เว้นเส้นประในเอกสาร', 'วันที่ในเอกสาร: วันที่ลงในบันทึกข้อความขออนุมัติเบิกเงิน'] },
     { t: '3. ค่าใช้จ่าย', d: ['ตารางรายการ คำนวณอัตโนมัติ + "เพิ่มรายการที่มีอยู่ในมาตรการประหยัด"', 'บันทึกข้อความพิมพ์เฉพาะรายการที่กรอก ไม่ต้องเว้นบรรทัดว่าง'] },
     { t: 'เอกสารที่ต้องใช้', d: ['บันทึกข้อความขออนุมัติเบิกเงิน', 'หลักฐานการจ่าย', 'ใบสำคัญรับเงิน / ใบเสร็จ / ใบขวางครู / ใบขวางนักเรียน / บอร์ดดิ้งพาส / อื่น ๆ ที่ใช้เบิก', 'รูปกิจกรรม'] }] }
 };
@@ -4721,13 +4721,13 @@ function dcDueInfo(r) {
   if (r.id && r.status === 'draft' && !(r.loanDueDate && r.loanDueDate < S.boot.today)) return { cls: 'wait', txt: 'รอโอนเงิน' };
   if (!r.loanDueDate) return { cls: 'due', txt: 'ค้างส่งคืน' };
   const d = Math.round((new Date(r.loanDueDate) - new Date(S.boot.today)) / 86400000);
-  return d < 0 ? { cls: 'overdue', txt: 'เกินกำหนด ' + (-d) + ' วัน' } : { cls: 'due', txt: 'ค้างส่งคืน · ' + (d ? 'เหลือ ' + d + ' วัน' : 'ครบกำหนดวันนี้') };
+  return d < 0 ? { cls: 'overdue', txt: 'เกินกำหนด ' + (-d) + ' วัน' } : { cls: 'due', txt: 'ค้างส่งคืน ' + (d ? 'เหลือ ' + d + ' วัน' : 'ครบกำหนดวันนี้') };
 }
 const dcLastReturn = r => (r.returns || []).reduce((d, t) => String(t.date || '') > d ? String(t.date) : d, '');
 
 function renderDocs() {
   const D = DC.data, L = D.list || [];
-  $('dcOrg').textContent = 'งานการเงินและบัญชี' + (D.school && D.school.name ? ' · ' + D.school.name : '');
+  $('dcOrg').textContent = 'งานการเงินและบัญชี' + (D.school && D.school.name ? ' ' + D.school.name : '');
   const isOpen = r => dcIsLoan(r) && r.status !== 'closed', isClosed = r => dcIsLoan(r) && r.status === 'closed', isAdv = r => !dcIsLoan(r);
   const canFin = D.canEdit && D.seeAll !== false, isPay = r => (r.status || 'draft') === 'draft', isChk = r => dcIsLoan(r) && r.pending > 0.004;
   const FL = { all: ['ทั้งหมด', () => true], pay: ['รอโอน', isPay], check: ['รอรับรอง', isChk], open: ['ค้างส่งคืน', r => isOpen(r) && !isPay(r)], closed: ['ล้างหนี้แล้ว', isClosed], adv: ['เบิก', isAdv] };
@@ -4738,7 +4738,7 @@ function renderDocs() {
   $('dcListHint').textContent = '';
   $('btnDcRegister').style.display = D.seeAll === false ? 'none' : '';
   const rows = L.filter(FL[DC.filter][1]);
-  const typeOf = r => isOpen(r) ? 'ยืม · ' + (dcIsTravel(r) ? 'ไปราชการ' : 'กิจกรรม') : isClosed(r) ? 'ส่งคืน (ล้างหนี้)' : 'เบิก' + (dcIsTravel(r) ? ' · ไปราชการ' : '');
+  const typeOf = r => isOpen(r) ? 'ยืม ' + (dcIsTravel(r) ? 'ไปราชการ' : 'กิจกรรม') : isClosed(r) ? 'ส่งคืน (ล้างหนี้)' : 'เบิก' + (dcIsTravel(r) ? ' ไปราชการ' : '');
   const typeCls = r => isOpen(r) ? 'loan' : isClosed(r) ? 'ret' : 'adv';
   const dateOf = r => {
     if (isOpen(r)) return r.loanDueDate ? 'ส่งคืนภายใน ' + thDate(r.loanDueDate, true) : 'ยืมเมื่อ ' + (r.loanDate ? thDate(r.loanDate, true) : '-');
@@ -4754,7 +4754,7 @@ function renderDocs() {
   const ib = (attr, id, icon, title) => `<button type="button" class="btnx sec icon sm dc2-ib" data-${attr}="${id}" title="${title}" aria-label="${title}">${ic(icon, 'sm')}</button>`;
   $('dcList').innerHTML = `<thead><tr><th>เรื่อง</th><th>ประเภท</th><th class="num">ยอดเงิน (บาท)</th><th>กำหนด / วันที่</th><th>สถานะ</th><th class="text-end">จัดการ</th></tr></thead><tbody>
     ${rows.map(r => `<tr>
-      <td><div class="nm">${esc(r.purpose) || '<span class="muted">(ไม่ระบุเรื่อง)</span>'}</div><div class="act-sub">${esc(r.teacherName)}${r.loanContractNo ? ' · สัญญาเลขที่ ' + esc(r.loanContractNo) : ''}</div></td>
+      <td><div class="nm">${esc(r.purpose) || '<span class="muted">(ไม่ระบุเรื่อง)</span>'}</div><div class="act-sub">${esc(r.teacherName)}${r.loanContractNo ? ', สัญญาเลขที่ ' + esc(r.loanContractNo) : ''}</div></td>
       <td><span class="dc2-type ${typeCls(r)}">${typeOf(r)}</span></td>
       <td class="num">${money(r.total)}${isOpen(r) && r.outstanding < r.total - 0.004 ? `<div class="act-sub">คงค้าง ${money(r.outstanding)}</div>` : ''}</td>
       <td style="white-space:nowrap">${dateOf(r)}</td>
@@ -4767,7 +4767,7 @@ function renderDocs() {
         ${D.canEdit && isClosed(r) ? ib('return', r.id, 'check', 'แก้ไขการส่งคืน') : ''}
         ${ib('edit', r.id, 'edit', D.canEdit ? 'แก้ไข' : 'เปิดดู')}
         ${ib('print', r.id, 'print', 'พิมพ์เอกสาร')}
-      </td></tr>`).join('') || `<tr><td colspan="6" class="text-center muted py-4">${L.length ? 'ไม่มีรายการในกลุ่มนี้' : 'ยังไม่มีรายการ — เลือกเรื่องที่จะทำจากการ์ดด้านบน'}</td></tr>`}</tbody>`;
+      </td></tr>`).join('') || `<tr><td colspan="6" class="text-center muted py-4">${L.length ? 'ไม่มีรายการในกลุ่มนี้' : 'ยังไม่มีรายการ เลือกเรื่องที่จะทำจากการ์ดด้านบน'}</td></tr>`}</tbody>`;
   $('dcList').querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openDcModal(b.dataset.edit));
   $('dcList').querySelectorAll('[data-print]').forEach(b => b.onclick = () => openDcPrintModal(b.dataset.print));
   $('dcList').querySelectorAll('[data-return]').forEach(b => b.onclick = () => openDrModal(b.dataset.return));
@@ -4778,7 +4778,7 @@ function renderDocs() {
 /* ---------- การเงิน: บันทึกโอนเงิน / ตรวจรับการส่งใช้ ---------- */
 const dcName = s => String(s || '').replace(/[\s\u200b\u00a0]+/g, '').replace(/^(ว่าที่(ร้อยตรี|ร\.ต\.)(หญิง)?|นางสาว|น\.ส\.|นาง|นาย|ครู)/, '').replace(/^(นางสาว|นาง|นาย)/, '');
 const dcOtherLoans = (name, id) => dcName(name) ? ((DC.data && DC.data.list) || []).filter(x => dcIsLoan(x) && (x.status === 'transferred' || (x.status !== 'closed' && x.loanDueDate && x.loanDueDate < S.boot.today)) && x.id !== id && dcName(x.teacherName) === dcName(name)) : [];
-const dcOtherHtml = L => `<div class="dcf-warn"><b>${ic('warn', 'sm')}ผู้ยืมยังมีสัญญาค้าง ${L.length} สัญญา</b><ul>${L.map(x => `<li>${esc(x.purpose)} · ${money(x.outstanding)} บาท${x.loanDueDate ? ' · ครบกำหนด ' + thDate(x.loanDueDate, true) : ''}</li>`).join('')}</ul></div>`;
+const dcOtherHtml = L => `<div class="dcf-warn"><b>${ic('warn', 'sm')}ผู้ยืมยังมีสัญญาค้าง ${L.length} สัญญา</b><ul>${L.map(x => `<li>${esc(x.purpose)}, ${money(x.outstanding)} บาท${x.loanDueDate ? ', ครบกำหนด ' + thDate(x.loanDueDate, true) : ''}</li>`).join('')}</ul></div>`;
 function dcfOpen(title, body, foot) {
   if (!$('dcFlowModal')) {
     const el = document.createElement('div');
@@ -4795,7 +4795,7 @@ async function dcfRun(btn, fn, args, msg) {
   try { const res = await api(fn, ...args); modal('dcFlowModal').hide(); toast(typeof msg === 'function' ? msg(res) : msg); await loadDocs(); }
   catch (e) { fail(e); all.forEach(b => b.disabled = false); }
 }
-const dcfHead = r => `<div class="dcf-head"><b>${esc(r.purpose)}</b><span>${esc(r.teacherName)}${r.loanContractNo ? ' · สัญญาเลขที่ ' + esc(r.loanContractNo) : ''} · ${money(r.total)} บาท</span></div>`;
+const dcfHead = r => `<div class="dcf-head"><b>${esc(r.purpose)}</b><span>${esc(r.teacherName)}${r.loanContractNo ? ', สัญญาเลขที่ ' + esc(r.loanContractNo) : ''}, ${money(r.total)} บาท</span></div>`;
 function dcfPay(id) {
   const r = DC.data.list.find(x => x.id === id); if (!r) return;
   const loan = dcIsLoan(r), edit = r.status === 'transferred', other = loan && !edit ? dcOtherLoans(r.teacherName, r.id) : [];
@@ -4809,7 +4809,7 @@ function dcfPay(id) {
   if (loan) { if (r.loanDueDate) { $('dcfDue').value = r.loanDueDate; touched = true; } else calc(); $('dcfDue').oninput = () => { touched = !!$('dcfDue').value; }; }
   $('dcfDate').onchange = calc;
   $('dcfOk').onclick = e => {
-    dcfRun(e.target, 'markDocTransferred', [{ id: r.id, payDate: $('dcfDate').value, dueDate: loan ? $('dcfDue').value : '' }], x => 'บันทึกโอนเงินแล้ว' + (x && x.dueDate ? ' · ครบกำหนด ' + thDate(x.dueDate, true) : ''));
+    dcfRun(e.target, 'markDocTransferred', [{ id: r.id, payDate: $('dcfDate').value, dueDate: loan ? $('dcfDue').value : '' }], x => 'บันทึกโอนเงินแล้ว' + (x && x.dueDate ? ' ครบกำหนด ' + thDate(x.dueDate, true) : ''));
   };
   if (edit) $('dcfUndo').onclick = e => { if (confirm('ยกเลิกการโอนเงินรายการนี้?')) dcfRun(e.target, 'undoDocTransferred', [r.id], 'ยกเลิกการโอนแล้ว'); };
 }
@@ -4905,7 +4905,7 @@ function dcRenderDocs() {
     cur: () => DC.docTab, setCur: v => { DC.docTab = v; }, rec: () => dcLocalRecord(dcCollect()),
     print: async () => { const r = await dcSaveQuiet($('btnDcPrevPrint')); if (r) dcPrintKey(DC.docTab, r); } });
   const rec = dcLocalRecord(dcCollect());
-  $('dcPrevNote').textContent = DC.docTab === 'f2' && mvCost(rec).length > MV_206_ROWS ? 'รายการเกิน ' + MV_206_ROWS + ' บรรทัด — พิมพ์ใบแนบรายละเอียดให้อัตโนมัติ' : '';
+  $('dcPrevNote').textContent = DC.docTab === 'f2' && mvCost(rec).length > MV_206_ROWS ? 'รายการเกิน ' + MV_206_ROWS + ' บรรทัด พิมพ์ใบแนบรายละเอียดให้อัตโนมัติ' : '';
 }
 /* เอกสารที่ต้องแนบ (แสดงในกล่องด้านขวา) */
 function dcToggleAttach() {
@@ -5040,7 +5040,7 @@ async function saveDcModal(andPrint) {
   const btn = andPrint ? $('btnDcPrintNow') : $('btnDcSave');
   const rec = await dcSaveQuiet(btn); if (!rec) return;
   const main = DC_DOCSET[rec.kind][0][0];
-  if (DC.data.canEdit && !DC.locked) toast('บันทึกแล้ว — แก้ไขหรือพิมพ์ซ้ำได้จาก "รายการของฉัน"');
+  if (DC.data.canEdit && !DC.locked) toast('บันทึกแล้ว แก้ไขหรือพิมพ์ซ้ำได้จาก "รายการของฉัน"');
   modal('dcModal').hide();
   if (andPrint) setTimeout(() => mvPrint(main, rec), 350);
 }
@@ -5109,7 +5109,7 @@ function dcDrPick(show) {
   P.innerHTML = `<div class="dc2-pick-h"><b>เลือกสัญญาที่จะส่งคืน</b><span class="muted">ค้างส่งคืน ${L.length} สัญญา</span></div>` +
     L.map(r => { const x = dcDueInfo(r);
       return `<button type="button" class="dc2-pick-it${r.id === cur ? ' on' : ''}" data-id="${r.id}"><span class="dc2-pick-t"><b>${esc(r.purpose) || '(ไม่ระบุเรื่อง)'}</b>
-        <small>${esc(r.teacherName)}${r.loanContractNo ? ' · สัญญาเลขที่ ' + esc(r.loanContractNo) : ''} · ยืม ${money(r.total)}${r.returned ? ' · คงค้าง ' + money(r.remain) : ''} บาท</small></span>
+        <small>${esc(r.teacherName)}${r.loanContractNo ? ', สัญญาเลขที่ ' + esc(r.loanContractNo) : ''}, ยืม ${money(r.total)}${r.returned ? ', คงค้าง ' + money(r.remain) : ''} บาท</small></span>
         ${x ? `<span class="dc-loan-pill ${x.cls}">${x.txt}</span>` : ''}</button>`; }).join('');
   P.querySelectorAll('[data-id]').forEach(b => b.onclick = () => openDrModal(b.dataset.id, false));
 }
@@ -5120,12 +5120,12 @@ function dcDrRender(r) {
     (DC.drMan ? '' : `<button type="button" class="btnx sec sm" data-man>สัญญาทำนอกระบบ</button>`);
   if (DC.drMan) {
     $('dcDrInfo').innerHTML = `<div class="dc2-contract-l"><span class="small-x muted">สัญญาที่ส่งคืน</span>
-      <b>สัญญาทำนอกระบบ</b><span>กรอกข้อมูลสัญญาด้านล่าง · พิมพ์เอกสารอย่างเดียว ไม่บันทึกในระบบ</span></div><div class="d-flex gap-2 flex-wrap">${btns}</div>`;
+      <b>สัญญาทำนอกระบบ</b><span>กรอกข้อมูลสัญญาด้านล่าง พิมพ์เอกสารอย่างเดียว ไม่บันทึกในระบบ</span></div><div class="d-flex gap-2 flex-wrap">${btns}</div>`;
   } else {
     const x = dcDueInfo(r);
-    $('dcDrInfo').innerHTML = `<div class="dc2-contract-l"><span class="small-x muted">สัญญาที่ส่งคืน${r.loanContractNo ? ' · เลขที่ ' + esc(r.loanContractNo) : ''}</span>
-      <b>${esc(r.purpose)} · ยืม ${money(r.total)} บาท</b>
-      <span>${esc(r.teacherName)}${r.loanDate ? ' · ยืมวันที่ ' + thDate(r.loanDate, true) : ''}${r.payDate ? ' · โอนเงิน ' + thDate(r.payDate, true) : ''}${r.loanDueDate ? ' · ส่งคืนภายใน ' + thDate(r.loanDueDate, true) : ''} ${x ? `<span class="dc-loan-pill ${x.cls}">${x.txt}</span>` : ''}</span></div>
+    $('dcDrInfo').innerHTML = `<div class="dc2-contract-l"><span class="small-x muted">สัญญาที่ส่งคืน${r.loanContractNo ? ' เลขที่ ' + esc(r.loanContractNo) : ''}</span>
+      <b>${esc(r.purpose)}, ยืม ${money(r.total)} บาท</b>
+      <span>${esc(r.teacherName)}${r.loanDate ? ', ยืมวันที่ ' + thDate(r.loanDate, true) : ''}${r.payDate ? ', โอนเงิน ' + thDate(r.payDate, true) : ''}${r.loanDueDate ? ', ส่งคืนภายใน ' + thDate(r.loanDueDate, true) : ''} ${x ? `<span class="dc-loan-pill ${x.cls}">${x.txt}</span>` : ''}</span></div>
     <div class="d-flex gap-2 flex-wrap">${btns}</div>`;
   }
   const c = $('dcDrInfo').querySelector('[data-chg]'); if (c) c.onclick = () => dcDrPick($('dcDrPick').hidden);
@@ -5139,7 +5139,7 @@ function dcDrRender(r) {
   $('dcDrHist').querySelectorAll('[data-drdel]').forEach(b => b.onclick = async () => {
     if (!confirm('ลบรายการส่งใช้นี้? (ยอดคงค้างจะคำนวณใหม่ ถ้าล้างหนี้แล้วจะกลับเป็นยังไม่ล้างหนี้)')) return;
     b.disabled = true;
-    try { await api('deleteLoanReturn', b.dataset.drdel); toast('ลบแล้ว — แก้ไขรายการแล้วบันทึกใหม่ได้'); await loadDocs();
+    try { await api('deleteLoanReturn', b.dataset.drdel); toast('ลบแล้ว แก้ไขรายการแล้วบันทึกใหม่ได้'); await loadDocs();
       const nr = DC.data.list.find(x => x.id === r.id); if (nr) dcDrRender(nr); else openDcReturn(); }
     catch (e) { fail(e); b.disabled = false; }
   });
@@ -5202,7 +5202,7 @@ async function saveDrModal(andPrint) {
   try {
     const res = await api('saveLoanReturnBatch', o);
     DC.dirty = true; modal('dcReturnModal').hide();
-    toast(res && res.pending ? 'ยื่นส่งคืนแล้ว รอการเงินรับรอง' : res && res.remain <= 0.004 ? 'บันทึกส่งคืนแล้ว — ล้างหนี้เรียบร้อย' : 'บันทึกส่งคืนเงินยืมแล้ว');
+    toast(res && res.pending ? 'ยื่นส่งคืนแล้ว รอการเงินรับรอง' : res && res.remain <= 0.004 ? 'บันทึกส่งคืนแล้ว ล้างหนี้เรียบร้อย' : 'บันทึกส่งคืนเงินยืมแล้ว');
     if (andPrint && tmp) setTimeout(() => mvPrint('f4', tmp), 350);
   } catch (e) { fail(e); }
   btn.disabled = false;
@@ -5225,7 +5225,7 @@ const DC_FORMS = [
   { k: 'f3', t: 'บันทึกข้อความขออนุมัติเบิกเงิน', kinds: ['travel', 'loanAct', 'advance', 'advTravel'] },
   { k: 'f4', t: 'บันทึกข้อความขออนุมัติส่งใช้เงินยืม', kinds: ['travel', 'loanAct'] },
   { k: 'f5', t: 'ใบเบิกค่าใช้จ่ายเดินทาง (แบบ 8708 ส่วนที่ 1)', kinds: ['travel', 'advTravel'] },
-  { k: 'f6', t: 'หลักฐานการจ่าย (แบบ 8708 ส่วนที่ 2) — ใบขวางครู', kinds: ['travel', 'loanAct', 'advance', 'advTravel'] },
+  { k: 'f6', t: 'หลักฐานการจ่าย (แบบ 8708 ส่วนที่ 2) ใบขวางครู', kinds: ['travel', 'loanAct', 'advance', 'advTravel'] },
   { k: 'f7', t: 'ใบสำคัญรับเงินค่าใช้จ่ายกิจกรรมนักเรียน (ใบขวาง)', kinds: ['travel', 'loanAct', 'advance'] },
   { k: 'f8', t: 'ใบสำคัญรับเงิน (ทั่วไป)', kinds: ['travel', 'loanAct', 'advance', 'advTravel'] },
   { k: 'f9', t: 'ใบสำคัญรับเงินสำหรับวิทยากร', kinds: ['travel', 'loanAct', 'advance'] },
@@ -5245,21 +5245,21 @@ const DC_FORM_STEPS = {
  * f = แบบฟอร์มที่พิมพ์จากระบบได้ (ปุ่มพิมพ์), sub = รายการย่อย (แนบเป็นรายกรณี), tv = เฉพาะเดินทางไปราชการ */
 const DC_RCPT_SUB = ['ใบสำคัญรับเงิน', 'ใบเสร็จรับเงิน', 'ใบขวางครู (หลักฐานการจ่าย แบบ 8708 ส่วนที่ 2)', 'ใบขวางนักเรียน (กรณีไม่มีใบสำคัญรับเงิน/ใบเสร็จ)', 'บอร์ดดิ้งพาส', 'ใบรับรองแทนใบเสร็จรับเงิน (บก.111)'];
 const DC_CHECK = {
-  loan: { t: 'ยืม — ยื่นขอยืมเงิน', c: 'blue', items: [
-    { t: 'สัญญายืมเงิน 2 ชุด (ด้านหน้ากรอกแล้ว ด้านหลังยังไม่กรอก — เจ้าหน้าที่การเงินกรอกเอง)', f: ['f2'] },
+  loan: { t: 'ยืม: ยื่นขอยืมเงิน', c: 'blue', items: [
+    { t: 'สัญญายืมเงิน 2 ชุด (ด้านหน้ากรอกแล้ว ด้านหลังยังไม่กรอก เจ้าหน้าที่การเงินกรอกเอง)', f: ['f2'] },
     { t: 'เอกสารอื่น ๆ ที่ต้องแนบ (เป็นรายกรณีไป)', sub: ['แบบขออนุญาตผู้บังคับบัญชาพานักเรียน/นักศึกษาไปนอกสถานศึกษา', 'หนังสือขออนุญาตผู้ปกครอง', 'บันทึกข้อความขออนุมัติไปราชการ', 'คำสั่งอนุมัติให้ไปราชการ', 'ใบขออนุญาตไม่เข้าชั้นเรียน', 'กำหนดการ', 'หนังสือเข้า'] },
     { t: 'ผง.2 และ ผง.1 จากระบบ planning.MVSK' },
     { t: 'ใบประมาณการค่าใช้จ่ายในการเดินทางไปราชการ', f: ['f1'], tv: 1 },
     { t: 'เอกสารอื่น ๆ กรอกให้ถูกต้อง ตามแนวทางที่การเงินแจ้งไว้' }] },
-  return: { t: 'ส่งคืน — ส่งใช้เงินยืม (ล้างหนี้)', c: 'green', items: [
+  return: { t: 'ส่งคืน: ส่งใช้เงินยืม (ล้างหนี้)', c: 'green', items: [
     { t: 'บันทึกข้อความขออนุมัติส่งใช้เงินยืม (พิมพ์รายการตามที่กรอก ลงวันที่ส่งคืน)', f: ['f4'] },
-    { t: 'หลักฐานการจ่าย — กรอกตารางในหน้าต่าง "ส่งคืนเงินยืม" (คำนวณอัตโนมัติ)', f: ['f5'], ftv: 1 },
+    { t: 'หลักฐานการจ่าย: กรอกตารางในหน้าต่าง "ส่งคืนเงินยืม" (คำนวณอัตโนมัติ)', f: ['f5'], ftv: 1 },
     { t: 'ใบสำคัญรับเงิน / ใบเสร็จ / ใบขวางครู / ใบขวางนักเรียน / บอร์ดดิ้งพาส / อื่น ๆ ที่ใช้คืน', sub: DC_RCPT_SUB, f: ['f8', 'f9', 'f10', 'f6', 'f7', 'tt', 'ts'] },
     { t: 'รูปกิจกรรม' },
     { t: 'เงินสดเหลือจ่าย (ถ้ามี) คืนการเงิน' }] },
-  adv: { t: 'เบิก — ขอเบิกเงิน (ไม่ได้ยืม)', c: 'orange', items: [
+  adv: { t: 'เบิก: ขอเบิกเงิน (ไม่ได้ยืม)', c: 'orange', items: [
     { t: 'บันทึกข้อความขออนุมัติเบิกเงิน (พิมพ์รายการตามที่กรอก ลงวันที่)', f: ['f3'] },
-    { t: 'หลักฐานการจ่าย — ตารางค่าใช้จ่ายในฟอร์ม (คำนวณอัตโนมัติ)', f: ['f5'], ftv: 1 },
+    { t: 'หลักฐานการจ่าย: ตารางค่าใช้จ่ายในฟอร์ม (คำนวณอัตโนมัติ)', f: ['f5'], ftv: 1 },
     { t: 'ใบสำคัญรับเงิน / ใบเสร็จ / ใบขวางครู / ใบขวางนักเรียน / บอร์ดดิ้งพาส / อื่น ๆ ที่ใช้เบิก', sub: DC_RCPT_SUB, f: ['f8', 'f9', 'f10', 'f6', 'f7', 'tt', 'ts'] },
     { t: 'รูปกิจกรรม' }] }
 };
@@ -5283,7 +5283,7 @@ function openDcPrintModal(idOrRec) {
       ${L.map((it, i) => { const id = sec + i; return `<div class="dc-chk-it"><label><input type="checkbox" data-ck="${id}"${ck[id] ? ' checked' : ''}> <b>${i + 1}.</b> ${esc(it.t)}</label>
         ${it.sub ? `<div class="dc-chk-sub">${it.sub.map((x, j) => `<label><input type="checkbox" data-ck="${id}_${j}"${ck[id + '_' + j] ? ' checked' : ''}> ${esc(x)}</label>`).join('')}</div>` : ''}
         ${it.f.length ? `<div class="dc-chk-f">${it.f.map(k => `<button class="chipbtn" data-f="${k}" title="${esc(name(k))}">${ic('print', 'sm')}${esc(short(k))}</button>`).join('')}</div>` : ''}</div>`; }).join('')}</div>`; };
-  $('dcPrintBody').innerHTML = `<div class="mb-2 d-flex justify-content-between align-items-start flex-wrap gap-2"><div><b>${esc(r.purpose)}</b><div class="muted small-x">${esc(DC_KINDS[r.kind] || '')} · ${esc(r.teacherName)} · ${money(r.total)} บาท${r.id ? '' : ' · <span class="neg">ยังไม่ได้บันทึกเข้าระบบ (พิมพ์อย่างเดียว)</span>'}</div></div>
+  $('dcPrintBody').innerHTML = `<div class="mb-2 d-flex justify-content-between align-items-start flex-wrap gap-2"><div><b>${esc(r.purpose)}</b><div class="muted small-x">${esc(DC_KINDS[r.kind] || '')}, ${esc(r.teacherName)}, ${money(r.total)} บาท${r.id ? '' : ', <span class="neg">ยังไม่ได้บันทึกเข้าระบบ (พิมพ์อย่างเดียว)</span>'}</div></div>
       <button class="btnx pri sm" id="btnDcChkPrint">${ic('print', 'sm')}พิมพ์เช็คลิสต์</button></div>
     <div id="dcQf" class="dc-qf" hidden></div>
     ${secs.map(secHtml).join('')}
@@ -6128,7 +6128,7 @@ function dcQuickFill(key, r) {
   if (!box) { window[Q.fn](r, {}); return; }
   box.hidden = false;
   box.innerHTML = `<div class="dc-sec-h" style="color:#0B7680;margin-bottom:6px"><span class="n" style="background:var(--c-teal)">${ic('print', 'sm')}</span>${esc(Q.t)}</div>
-    <div class="small-x muted mb-2">เอกสารประกอบ — กด "พิมพ์แบบฟอร์มเปล่า" ได้ทันที หรือกรอกหัวเอกสาร/ผู้ลงนามคร่าว ๆ แล้วกด "พิมพ์ตามที่กรอก" (ช่องที่ว่าง = เว้นเส้นประให้เขียนเอง)</div>
+    <div class="small-x muted mb-2">เอกสารประกอบ กด "พิมพ์แบบฟอร์มเปล่า" ได้ทันที หรือกรอกหัวเอกสาร/ผู้ลงนามคร่าว ๆ แล้วกด "พิมพ์ตามที่กรอก" (ช่องที่ว่าง = เว้นเส้นประให้เขียนเอง)</div>
     <div class="row g-2">${Q.f.map(([k, l, def, type]) => `<div class="col-md-4 col-sm-6"><label class="flabel">${esc(l)}</label><input class="inp" data-qk="${k}"${type === 'date' ? ' type="date"' : ''} value="${esc(def(r) == null ? '' : def(r))}"></div>`).join('')}</div>
     <div class="d-flex flex-wrap gap-2 mt-3"><button type="button" class="btnx pri sm" data-qgo>${ic('print', 'sm')}พิมพ์ตามที่กรอก</button>
       <button type="button" class="btnx sec sm" data-qblank>${ic('print', 'sm')}พิมพ์แบบฟอร์มเปล่า</button><button type="button" class="btnx sec sm" data-qclose>ปิด</button></div>`;
@@ -6979,7 +6979,7 @@ async function mvWord(key, r, blank, btn) {
     const nm = (wdTitle(key) + (rec && rec.teacherName ? ' ' + rec.teacherName : blank ? ' ฟอร์มเปล่า' : '')).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
     a.href = URL.createObjectURL(b); a.download = nm + '.docx';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    toast('ดาวน์โหลดไฟล์ Word แล้ว — ดูในโฟลเดอร์ดาวน์โหลด');
+    toast('ดาวน์โหลดไฟล์ Word แล้ว ดูในโฟลเดอร์ดาวน์โหลด');
   } catch (e) { fail(e); }
   finally { if (btn) btn.disabled = false; }
 }

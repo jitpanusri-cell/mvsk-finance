@@ -11,7 +11,6 @@
   <?!= include('SiteCSS'); ?>
 </head>
 <body>
-  <div id="prog"></div>
   <?!= include('Icons'); ?>
 
   <div class="main-container">
@@ -34,7 +33,7 @@
 
 <style>
   .mans { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
-  .mc { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; cursor: pointer; text-align: left; font: inherit; color: inherit; padding: 0; transition: transform .35s var(--ease), box-shadow .35s var(--ease), border-color .35s; }
+  .mc { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; cursor: pointer; text-align: left; font: inherit; color: inherit; padding: 0; transition: transform .35s var(--ease), box-shadow .35s var(--ease), border-color .35s; }
   .mc:hover { transform: translateY(-4px); border-color: var(--gold); box-shadow: 0 14px 30px rgba(19, 41, 75, .10); }
   .mc img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: var(--soft); }
   .mc .b { padding: 20px 24px 22px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
@@ -42,7 +41,7 @@
   .mc h3 { font-size: 20px; font-weight: 600; color: var(--navy); line-height: 1.4; }
   .mc p { color: var(--ink-2); font-size: 15px; }
   .mc .go, .fc .go { display: inline-flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 6px; font-family: 'IBM Plex Sans Thai'; font-weight: 500; font-size: 14.5px; color: var(--navy); }
-  .fc .go { justify-content: center; margin-top: auto; padding: 9px 12px; border: 1px solid #c9d1dd; border-radius: 12px; } .fc:hover .go { background: var(--navy); border-color: var(--navy); color: #fff; } .fc h3 { margin-bottom: 8px; }
+  .fc .go { justify-content: center; margin-top: auto; padding: 9px 12px; border: 1px solid #c9d1dd; border-radius: 12px; } .fc:hover .go { background: var(--navy); border-color: var(--navy); color: #fff; } .fc h3 { margin-bottom: 8px; } .mc .go { text-decoration: underline; text-underline-offset: 5px; text-decoration-color: #b4bfd0; } .mc .go .ic { display: none; }
   .tabs2 { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 24px; }
   .tabs2 button { font: 500 14.5px 'IBM Plex Sans Thai'; padding: 9px 20px; min-height: 42px; border-radius: 999px; border: 1px solid #c9d1dd; background: #fff; color: var(--ink-2); cursor: pointer; }
   .tabs2 button.on { background: var(--navy); border-color: var(--navy); color: #fff; }
@@ -117,7 +116,7 @@
       if (ticking) return; ticking = true;
       requestAnimationFrame(function () {
         var y = window.scrollY, H = document.documentElement.scrollHeight - innerHeight;
-        $('prog').style.transform = 'scaleX(' + (H > 0 ? y / H : 0) + ')';
+
         ticking = false;
       });
     }, { passive: true });

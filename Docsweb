@@ -18,7 +18,7 @@
     .fsearch input { width: 100%; font: 400 16px 'Sarabun'; color: var(--ink); padding: 10px 14px 10px 44px; min-height: 44px; border: 1px solid #c9d1dd; border-radius: 30px; background: #fff; }
     .fchips button:focus-visible, .fsearch input:focus-visible, .fc a:focus-visible, .fc button:focus-visible { outline: 3px solid rgba(199, 154, 46, .55); outline-offset: 2px; }
     .fgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 24px; }
-    .fc { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; transition: box-shadow .3s, border-color .3s; }
+    .fc { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; transition: box-shadow .3s, border-color .3s; }
     .fc:hover { box-shadow: 0 16px 34px rgba(19, 41, 75, .13); border-color: #c9d1dd; }
     .fc[hidden] { display: none; }
     .cov { display: grid; place-items: center; width: 100%; height: 300px; padding: 20px; border: 0; background: #e9edf3; cursor: pointer; position: relative; color: #8c99ad; }
@@ -43,7 +43,6 @@
   </style>
 </head>
 <body>
-  <div id="prog"></div>
   <?!= include('Icons'); ?>
   <div class="main-container">
     <?!= island('docs'); ?>
@@ -135,7 +134,6 @@
         if (e.target.closest('[data-close]') || e.target === m) close();
       });
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
-      window.addEventListener('scroll', function () { var H = document.documentElement.scrollHeight - innerHeight; $('prog').style.transform = 'scaleX(' + (H > 0 ? scrollY / H : 0) + ')'; }, { passive: true });
     })();
   </script>
 </body>
