@@ -740,18 +740,23 @@ table.dc-it tfoot .dc-it-total{color:#A5500C;font-size:16px}
 .dc2-ib{width:38px!important;min-height:38px!important}
 .btnx.green{background:var(--c-green)!important;border-color:var(--c-green)!important;color:#fff;box-shadow:0 3px 10px rgba(21,147,91,.22)!important}
 .dc2-blank{border:1px dashed #B7BFCB;border-radius:12px;padding:12px 14px;background:#FAFBFC;margin-bottom:14px}
-.dc2-blank-h{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-bottom:8px}
-.dc2-blank-h b{display:inline-flex;align-items:center;gap:6px;font-size:15px}
-.dc2-blank-h span{font-size:13.5px;color:var(--ink2)}
-.dc2-blank-l{display:flex;flex-wrap:wrap;gap:8px}
-.dc2-blank-l .chipbtn{font-size:14px;min-height:34px}
+.dc2-blank summary{cursor:pointer;font-size:14px;min-height:28px} .dc2-blank summary span{color:var(--ink2)}
+.dc2-blank-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:2px 24px;margin-top:8px}
+.dc2-blank-r{display:flex;align-items:center;gap:6px;border-bottom:1px solid #E6E9EE;padding:5px 0;font-size:14px} .dc2-blank-r>span{flex:1;min-width:0}
+.dc2-blank-l .chipbtn{font-size:13.5px;min-height:34px;display:inline-flex;align-items:center;gap:4px}
+.dc2-docs .dc2-blank{margin:14px 0 0}
+.btnx.word,.chipbtn.word{background:#E8F0FB;border:1px solid #9DBCE8;color:#174A8C} .btnx.word:hover,.chipbtn.word:hover{background:#D9E6F8}
+.dc2-draft{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center;background:#FFF7E0;border:1px solid #F0D58A;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:14.5px}
+.fth{font-size:13px;color:#1E3A8A;line-height:1.3} .fth:empty{display:none}
 
 /* ---------- หน้ากรอก (โมดัล) ---------- */
 .dc2m .modal-content{background:#F4F6F9}
 .dc2m .modal-header{background:#fff;border-radius:16px 16px 0 0;padding:16px 22px 14px}
 .dc2m .modal-body{padding:18px 22px 24px}
 .dc2-steps{list-style:none;margin:4px 0 0;padding:0;display:flex;gap:8px;flex-wrap:wrap;font-size:14px}
-.dc2-steps li{display:flex;align-items:center;gap:8px;border:1px solid #D5D9E0;background:#fff;color:#3D4656;border-radius:999px;padding:4px 14px 4px 5px}
+.dc2-steps li{border:1px solid #D5D9E0;background:#fff;color:#3D4656;border-radius:999px}
+.dc2-steps li button{display:flex;align-items:center;gap:8px;border:0;background:none;color:inherit;font:inherit;padding:4px 14px 4px 5px;border-radius:999px;min-height:32px}
+.dc2-steps li b{font-weight:inherit}
 .dc2-steps li span{width:22px;height:22px;border-radius:50%;background:#E6E9EE;display:inline-grid;place-items:center;font-size:13px;font-weight:700}
 .dc2-steps li.on{background:#1D4ED8;border-color:#1D4ED8;color:#fff;font-weight:600}
 .dc2-steps li.on span{background:#fff;color:#1D4ED8}
@@ -848,6 +853,16 @@ select.fi{cursor:pointer}
   .dc2-side{position:static;flex-basis:100%}
 }
 @media (max-width:700px){
+  .dc-it,.dc2m .dc-it{min-width:0} .dc-it,.dc-it tbody,.dc-it tfoot{display:block} .dc-it thead{display:none}
+  .dc2m .dc-it tbody tr{display:grid;grid-template-columns:1.2fr 1fr 1fr;border:1px solid #8E97A6;border-radius:10px;margin-bottom:10px;overflow:hidden;background:#fff}
+  .dc2m .dc-it tbody td{display:block;height:auto;border:0;border-bottom:1px solid #E1E5EB;width:auto;padding:5px 8px 2px}
+  .dc2m .dc-it tbody td[data-l]::before{content:attr(data-l);display:block;font-size:12.5px;color:#5B6474}
+  .dc2m .dc-it tbody td .inp,.dc2m .dc-it tbody td:nth-child(n) .inp{width:100%;padding:0 2px;height:36px;min-height:36px;text-align:left}
+  .dc2m .dc-it tbody td:nth-child(1){grid-column:1/-1} .dc2m .dc-it tbody td:nth-child(5){grid-column:1/2}
+  .dc2m .dc-it tbody td:nth-child(7){grid-column:1/3;border-bottom:0} .dc2m .dc-it tbody td:nth-child(6){grid-column:2/-1}
+  .dc2m .dc-it tbody td:last-child{width:auto;border-bottom:0;display:flex;align-items:center;justify-content:center} .dc2m .dc-it tbody td[colspan]{grid-column:1/-1}
+  .dc2m .dc-it tfoot tr{display:flex;justify-content:space-between;border:1px solid #B7BFCB;border-radius:10px;overflow:hidden} .dc2m .dc-it tfoot td{border:0;height:auto;padding:8px 12px} .dc2m .dc-it tfoot td:last-child{display:none}
+  .dc2-steps li button{padding-right:10px} .dc2-steps{gap:6px;font-size:13px}
   .fx.c2,.fx.c3,.fx.c4,.fx.c3.due{grid-template-columns:minmax(0,1fr)}
   .dc2-form,.dc2-docs{padding:16px 14px}
   .dc2m .modal-body{padding:14px 12px 20px}

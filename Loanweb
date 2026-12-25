@@ -750,18 +750,23 @@ table.dc-it tfoot .dc-it-total{color:#A5500C;font-size:16px}
 .dc2-ib{width:38px!important;min-height:38px!important}
 .btnx.green{background:var(--c-green)!important;border-color:var(--c-green)!important;color:#fff;box-shadow:0 3px 10px rgba(21,147,91,.22)!important}
 .dc2-blank{border:1px dashed #B7BFCB;border-radius:12px;padding:12px 14px;background:#FAFBFC;margin-bottom:14px}
-.dc2-blank-h{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-bottom:8px}
-.dc2-blank-h b{display:inline-flex;align-items:center;gap:6px;font-size:15px}
-.dc2-blank-h span{font-size:13.5px;color:var(--ink2)}
-.dc2-blank-l{display:flex;flex-wrap:wrap;gap:8px}
-.dc2-blank-l .chipbtn{font-size:14px;min-height:34px}
+.dc2-blank summary{cursor:pointer;font-size:14px;min-height:28px} .dc2-blank summary span{color:var(--ink2)}
+.dc2-blank-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:2px 24px;margin-top:8px}
+.dc2-blank-r{display:flex;align-items:center;gap:6px;border-bottom:1px solid #E6E9EE;padding:5px 0;font-size:14px} .dc2-blank-r>span{flex:1;min-width:0}
+.dc2-blank-l .chipbtn{font-size:13.5px;min-height:34px;display:inline-flex;align-items:center;gap:4px}
+.dc2-docs .dc2-blank{margin:14px 0 0}
+.btnx.word,.chipbtn.word{background:#E8F0FB;border:1px solid #9DBCE8;color:#174A8C} .btnx.word:hover,.chipbtn.word:hover{background:#D9E6F8}
+.dc2-draft{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center;background:#FFF7E0;border:1px solid #F0D58A;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:14.5px}
+.fth{font-size:13px;color:#1E3A8A;line-height:1.3} .fth:empty{display:none}
 
 /* ---------- หน้ากรอก (โมดัล) ---------- */
 .dc2m .modal-content{background:#F4F6F9}
 .dc2m .modal-header{background:#fff;border-radius:16px 16px 0 0;padding:16px 22px 14px}
 .dc2m .modal-body{padding:18px 22px 24px}
 .dc2-steps{list-style:none;margin:4px 0 0;padding:0;display:flex;gap:8px;flex-wrap:wrap;font-size:14px}
-.dc2-steps li{display:flex;align-items:center;gap:8px;border:1px solid #D5D9E0;background:#fff;color:#3D4656;border-radius:999px;padding:4px 14px 4px 5px}
+.dc2-steps li{border:1px solid #D5D9E0;background:#fff;color:#3D4656;border-radius:999px}
+.dc2-steps li button{display:flex;align-items:center;gap:8px;border:0;background:none;color:inherit;font:inherit;padding:4px 14px 4px 5px;border-radius:999px;min-height:32px}
+.dc2-steps li b{font-weight:inherit}
 .dc2-steps li span{width:22px;height:22px;border-radius:50%;background:#E6E9EE;display:inline-grid;place-items:center;font-size:13px;font-weight:700}
 .dc2-steps li.on{background:#1D4ED8;border-color:#1D4ED8;color:#fff;font-weight:600}
 .dc2-steps li.on span{background:#fff;color:#1D4ED8}
@@ -858,6 +863,16 @@ select.fi{cursor:pointer}
   .dc2-side{position:static;flex-basis:100%}
 }
 @media (max-width:700px){
+  .dc-it,.dc2m .dc-it{min-width:0} .dc-it,.dc-it tbody,.dc-it tfoot{display:block} .dc-it thead{display:none}
+  .dc2m .dc-it tbody tr{display:grid;grid-template-columns:1.2fr 1fr 1fr;border:1px solid #8E97A6;border-radius:10px;margin-bottom:10px;overflow:hidden;background:#fff}
+  .dc2m .dc-it tbody td{display:block;height:auto;border:0;border-bottom:1px solid #E1E5EB;width:auto;padding:5px 8px 2px}
+  .dc2m .dc-it tbody td[data-l]::before{content:attr(data-l);display:block;font-size:12.5px;color:#5B6474}
+  .dc2m .dc-it tbody td .inp,.dc2m .dc-it tbody td:nth-child(n) .inp{width:100%;padding:0 2px;height:36px;min-height:36px;text-align:left}
+  .dc2m .dc-it tbody td:nth-child(1){grid-column:1/-1} .dc2m .dc-it tbody td:nth-child(5){grid-column:1/2}
+  .dc2m .dc-it tbody td:nth-child(7){grid-column:1/3;border-bottom:0} .dc2m .dc-it tbody td:nth-child(6){grid-column:2/-1}
+  .dc2m .dc-it tbody td:last-child{width:auto;border-bottom:0;display:flex;align-items:center;justify-content:center} .dc2m .dc-it tbody td[colspan]{grid-column:1/-1}
+  .dc2m .dc-it tfoot tr{display:flex;justify-content:space-between;border:1px solid #B7BFCB;border-radius:10px;overflow:hidden} .dc2m .dc-it tfoot td{border:0;height:auto;padding:8px 12px} .dc2m .dc-it tfoot td:last-child{display:none}
+  .dc2-steps li button{padding-right:10px} .dc2-steps{gap:6px;font-size:13px}
   .fx.c2,.fx.c3,.fx.c4,.fx.c3.due{grid-template-columns:minmax(0,1fr)}
   .dc2-form,.dc2-docs{padding:16px 14px}
   .dc2m .modal-body{padding:14px 12px 20px}
@@ -1516,7 +1531,7 @@ select.fi{cursor:pointer}
           <div class="d-flex flex-column gap-1">
             <button type="button" class="dc2-back" data-bs-dismiss="modal">‹ สัญญายืม ส่งคืน เบิก</button>
             <h3 class="modal-title" id="dcModalTitle">สร้างสัญญายืมเงิน</h3>
-            <ol class="dc2-steps" aria-label="ขั้นตอน"><li class="on"><span>1</span>กรอกข้อมูล</li><li><span>2</span>ดูเอกสาร แล้วพิมพ์</li></ol>
+            <ol class="dc2-steps" aria-label="ขั้นตอน"><li class="on"><button type="button"><span>1</span><b>กรอกข้อมูล</b></button></li><li><button type="button"><span>2</span><b>ดูเอกสาร แล้วพิมพ์ / Word</b></button></li></ol>
           </div>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button>
         </div>
@@ -1571,7 +1586,7 @@ select.fi{cursor:pointer}
                 <div class="fsec"><span class="no">3</span><span>รายละเอียดค่าใช้จ่าย</span><span class="hint">ไม่มีราคาต่อหน่วย กรอกช่อง "เป็นเงิน" เอง</span></div>
                 <div class="fx c4 dc-travel-only">
                   <div class="fc"><label for="fDcPerdiem">ค่าเบี้ยเลี้ยง (บาท/วัน/คน)</label><input class="fi num" type="number" step="0.01" min="0" id="fDcPerdiem"></div>
-                  <div class="fc"><label for="fDcPerdiemDays">จำนวนวัน (เบี้ยเลี้ยง)</label><input class="fi num" type="number" step="0.5" min="0" id="fDcPerdiemDays" value="1"></div>
+                  <div class="fc"><label for="fDcPerdiemDays">จำนวนวัน (เบี้ยเลี้ยง) <span class="fpill">คำนวณจากเวลาเดินทาง</span></label><input class="fi num" type="number" step="0.5" min="0" id="fDcPerdiemDays" value="1"></div>
                   <div class="fc"><label for="fDcLodge">ค่าที่พัก (บาท/คืน/คน)</label><input class="fi num" type="number" step="0.01" min="0" id="fDcLodge"></div>
                   <div class="fc"><label for="fDcLodgeDays">จำนวนคืน (ที่พัก)</label><input class="fi num" type="number" step="1" min="0" id="fDcLodgeDays" value="0"></div>
                 </div>
@@ -1600,11 +1615,11 @@ select.fi{cursor:pointer}
               <div class="dc2-docs" id="dcDocs">
                 <div class="dc2-docs-h"><div><b>เอกสารที่จะพิมพ์</b><span class="hint"><span class="mvv-key">พื้นสีฟ้า</span> = ข้อมูลที่กรอก (ตอนพิมพ์ไม่มีสี)</span></div>
                   <button type="button" class="btnx sec sm" id="btnDcBackForm">แก้ไขข้อมูล</button></div>
-                <div class="dc2-blank" id="dcBlank"></div>
                 <nav class="dc2-tabs" id="dcDocTabs" aria-label="เอกสารในชุดนี้"></nav>
-                <div class="dc2-prev-bar"><b id="dcPrevTitle"></b><div class="d-flex gap-2 flex-wrap"><button type="button" class="btnx sec sm" id="btnDcPrevBlank"></button><button type="button" class="btnx pri sm" id="btnDcPrevPrint"></button></div></div>
+                <div class="dc2-prev-bar"><b id="dcPrevTitle"></b><div class="d-flex gap-2 flex-wrap"><button type="button" class="btnx sec sm" id="btnDcPrevBlank"></button><button type="button" class="btnx word sm" id="btnDcPrevWord"></button><button type="button" class="btnx pri sm" id="btnDcPrevPrint"></button></div></div>
                 <div class="mv-prev" id="dcPrev"></div>
                 <div class="small-x muted mt-2" id="dcPrevNote"></div>
+                <div class="dc2-blank" id="dcBlank"></div>
               </div>
             </div>
 
@@ -1614,6 +1629,7 @@ select.fi{cursor:pointer}
               <div class="dc2-box d-flex flex-column gap-2">
                 <button class="btnx pri w-100" id="btnDcSave"></button>
                 <button class="btnx sec w-100" id="btnDcPrintNow"></button>
+                <button class="btnx word w-100" id="btnDcWord"></button>
                 <button class="btnx sec w-100" id="btnDcChecklist"></button>
                 <span id="dcSaveHint" class="small-x muted text-center"></span>
                 <button class="btnx sec w-100" id="btnDcDel" style="color:var(--bad);border-color:var(--bad)">ลบรายการ</button>
@@ -1645,7 +1661,7 @@ select.fi{cursor:pointer}
           <div class="d-flex flex-column gap-1">
             <button type="button" class="dc2-back" data-bs-dismiss="modal">‹ สัญญายืม ส่งคืน เบิก</button>
             <h3 class="modal-title">ส่งคืนเงินยืม (ล้างหนี้)</h3>
-            <ol class="dc2-steps green" aria-label="ขั้นตอน"><li class="on"><span>1</span>กรอกข้อมูล</li><li><span>2</span>ดูบันทึกข้อความ แล้วพิมพ์</li></ol>
+            <ol class="dc2-steps green" aria-label="ขั้นตอน"><li class="on"><button type="button"><span>1</span><b>กรอกข้อมูล</b></button></li><li><button type="button"><span>2</span><b>ดูบันทึก แล้วพิมพ์ / Word</b></button></li></ol>
           </div>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button>
         </div>
@@ -1698,10 +1714,10 @@ select.fi{cursor:pointer}
               </div>
               <div class="dc2-docs" id="dcDrDocs">
                 <div class="dc2-docs-h"><div><b>เอกสารที่จะพิมพ์</b><span class="hint"><span class="mvv-key">พื้นสีฟ้า</span> = ข้อมูลที่กรอก (ตอนพิมพ์ไม่มีสี)</span></div></div>
-                <div class="dc2-blank" id="dcDrBlank"></div>
                 <nav class="dc2-tabs" id="dcDrTabs" aria-label="เอกสารในชุดนี้"></nav>
-                <div class="dc2-prev-bar"><b id="dcDrPrevTitle"></b><div class="d-flex gap-2 flex-wrap"><button type="button" class="btnx sec sm" id="btnDrPrevBlank"></button><button type="button" class="btnx pri sm" id="btnDrPrevPrint"></button></div></div>
+                <div class="dc2-prev-bar"><b id="dcDrPrevTitle"></b><div class="d-flex gap-2 flex-wrap"><button type="button" class="btnx sec sm" id="btnDrPrevBlank"></button><button type="button" class="btnx word sm" id="btnDrPrevWord"></button><button type="button" class="btnx pri sm" id="btnDrPrevPrint"></button></div></div>
                 <div class="mv-prev" id="dcDrPrev"></div>
+                <div class="dc2-blank" id="dcDrBlank"></div>
               </div>
             </div>
             <aside class="dc2-side">
@@ -1710,6 +1726,7 @@ select.fi{cursor:pointer}
               <div class="dc2-box d-flex flex-column gap-2">
                 <button class="btnx pri green w-100" id="btnDrSave"></button>
                 <button class="btnx sec w-100" id="btnDrSavePrint"></button>
+                <button class="btnx word w-100" id="btnDrWord"></button>
                 <button class="btnx sec w-100" id="btnDrBack">พิมพ์สัญญาด้านหลัง</button>
               </div>
             </aside>
@@ -1989,20 +2006,20 @@ function dcItemsUI(host, rows, onChange) {
     wrap.innerHTML = `<div class="table-responsive"><table class="dc-it"><thead><tr><th style="min-width:210px">รายการ</th><th>ราคา/หน่วย<br>(บาท)</th><th>× จำนวน</th><th>หน่วย</th><th>× จำนวน</th><th>หน่วย</th><th>เป็นเงิน<br>(บาท)</th><th></th></tr></thead><tbody>
       ${st.rows.map((r, i) => { const lump = dcNum(r.p) === '' || dcNum(r.q1) === '';
         return `<tr data-i="${i}">
-        <td><input class="inp" data-k="n" value="${esc(r.n)}" placeholder="เช่น ค่าอาหาร"></td>
-        <td><input class="inp num" type="number" step="0.01" min="0" data-k="p" value="${esc(r.p)}" placeholder="—"></td>
-        <td><input class="inp num" type="number" step="0.01" min="0" data-k="q1" value="${esc(r.q1)}"></td>
-        <td><input class="inp" data-k="u1" value="${esc(r.u1)}" placeholder="มื้อ"></td>
-        <td><input class="inp num" type="number" step="0.01" min="0" data-k="q2" value="${esc(r.q2)}"></td>
-        <td><input class="inp" data-k="u2" value="${esc(r.u2)}" placeholder="คน"></td>
-        <td><input class="inp num dc-it-amt" type="number" step="0.01" min="0" data-k="a" value="${lump ? esc(r.a || '') : dcItemAmt(r)}" ${lump ? '' : 'readonly tabindex="-1"'} title="${lump ? 'ไม่มีราคา/จำนวน — กรอกจำนวนเงินเอง' : 'คำนวณอัตโนมัติ'}"></td>
+        <td data-l="รายการ"><input class="inp" data-k="n" value="${esc(r.n)}" placeholder="เช่น ค่าอาหาร"></td>
+        <td data-l="ราคา/หน่วย (บาท)"><input class="inp num" type="number" step="0.01" min="0" data-k="p" value="${esc(r.p)}" placeholder="—"></td>
+        <td data-l="× จำนวน"><input class="inp num" type="number" step="0.01" min="0" data-k="q1" value="${esc(r.q1)}"></td>
+        <td data-l="หน่วย"><input class="inp" data-k="u1" value="${esc(r.u1)}" placeholder="มื้อ"></td>
+        <td data-l="× จำนวน"><input class="inp num" type="number" step="0.01" min="0" data-k="q2" value="${esc(r.q2)}"></td>
+        <td data-l="หน่วย"><input class="inp" data-k="u2" value="${esc(r.u2)}" placeholder="คน"></td>
+        <td data-l="เป็นเงิน (บาท)"><input class="inp num dc-it-amt" type="number" step="0.01" min="0" data-k="a" value="${lump ? esc(r.a || '') : dcItemAmt(r)}" ${lump ? '' : 'readonly tabindex="-1"'} title="${lump ? 'ไม่มีราคา/จำนวน — กรอกจำนวนเงินเอง' : 'คำนวณอัตโนมัติ'}"></td>
         <td><button type="button" class="btnx sec icon sm" data-del="${i}" title="ลบรายการ" style="width:34px;min-height:34px">${ic('trash', 'sm')}</button></td></tr>`; }).join('') ||
         '<tr><td colspan="8" class="muted small-x text-center py-3">ยังไม่มีรายการ — กด "+ เพิ่มรายการ" หรือเลือกรายการสำเร็จรูป</td></tr>'}
       </tbody><tfoot><tr><td colspan="6" class="rt">รวมเงิน</td><td class="num"><b class="dc-it-total">${money(total())}</b></td><td></td></tr></tfoot></table></div>
       <div class="d-flex flex-wrap gap-2 mt-2 align-items-center">
         <button type="button" class="btnx sec sm" data-add>${ic('plus', 'sm')}เพิ่มรายการ</button>
         <button type="button" class="btnx sm dc-save-btn" data-save>${ic('plus', 'sm')}เพิ่มรายการที่มีอยู่ในมาตรการประหยัด</button>
-        <select class="inp" data-preset style="width:auto;min-height:36px"><option value="">+ รายการสำเร็จรูปอื่น…</option>${DC_ITEM_PRESETS.filter(x => x.n).map((x, i) => `<option value="${i}">${esc(x.n)}${x.p ? ' (' + x.p + ' บาท/' + x.u1 + ')' : ''}</option>`).join('')}</select>
+        <select class="inp" data-preset style="width:auto;max-width:100%;min-height:36px"><option value="">+ รายการสำเร็จรูปอื่น…</option>${DC_ITEM_PRESETS.filter(x => x.n).map((x, i) => `<option value="${i}">${esc(x.n)}${x.p ? ' (' + x.p + ' บาท/' + x.u1 + ')' : ''}</option>`).join('')}</select>
         <span class="small-x muted">ราคา × จำนวน × จำนวน = คำนวณให้ · ไม่มีราคา = กรอกช่อง "เป็นเงิน" เอง</span></div>
       <div class="dc-save-pop" data-savepop hidden>
         <div class="d-flex gap-2 align-items-center mb-2"><input class="inp" data-savesearch placeholder="ค้นหา เช่น อาหารว่าง, วิทยากร, ที่พัก" style="min-height:38px"><button type="button" class="btnx sec sm" data-saveclose>ปิด</button></div>
@@ -2087,9 +2104,12 @@ function dcPrintKey(k, r) {
 }
 function dcBindBlank(host) {
   if (!host) return;
-  host.innerHTML = `<div class="dc2-blank-h"><b>${ic('print', 'sm')}พิมพ์ฟอร์มเปล่า</b><span>เหลือแต่เส้นประ ไว้เขียนด้วยมือ</span></div>
-    <div class="dc2-blank-l">${DC_BLANKS.map(([k, t]) => `<button type="button" class="chipbtn" data-blank="${k}">${esc(t)}</button>`).join('')}</div>`;
+  if (host.dataset.ok) return;
+  host.dataset.ok = '1';
+  host.innerHTML = `<details${host.id === 'dcBlankMain' ? ' open' : ''}><summary><b>ฟอร์มเปล่าทุกแบบ</b> <span>ไว้เขียนด้วยมือ หรือเปิดแก้ใน Word</span></summary>
+    <div class="dc2-blank-l">${DC_BLANKS.map(([k, t]) => `<div class="dc2-blank-r"><span>${esc(t)}</span><button type="button" class="chipbtn" data-blank="${k}" aria-label="พิมพ์ ${esc(t)}">${ic('print', 'sm')}พิมพ์</button>${WD_FORMS[k] ? `<button type="button" class="chipbtn word" data-blankw="${k}" aria-label="ดาวน์โหลด Word ${esc(t)}">Word</button>` : ''}</div>`).join('')}</div></details>`;
   host.querySelectorAll('[data-blank]').forEach(b => b.onclick = () => dcPrintBlank(b.dataset.blank));
+  host.querySelectorAll('[data-blankw]').forEach(b => b.onclick = () => mvWord(b.dataset.blankw, null, true, b));
 }
 function dcDocsUi(o) {
   const set = DC_DOCSET[o.set] || [];
@@ -2103,6 +2123,8 @@ function dcDocsUi(o) {
   o.blankBtn.onclick = () => dcPrintBlank(cur);
   o.printBtn.innerHTML = ic('print', 'sm') + '<span>' + (cur === 'f2' ? 'พิมพ์ 2 ชุด' : 'พิมพ์') + '</span>';
   o.printBtn.onclick = o.print;
+  o.wordBtn.innerHTML = ic('docs', 'sm') + '<span>ดาวน์โหลด Word</span>';
+  o.wordBtn.onclick = () => mvWord(cur, o.rec(), false, o.wordBtn);
   mvPreview(o.prev, cur, o.rec());
 }
 const dcDebounce = (fn, ms) => { let t = 0; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; };
@@ -2127,11 +2149,18 @@ function initDocsPage() {
   $('btnDcSave').onclick = () => saveDcModal(false);
   $('btnDcPrintNow').onclick = () => saveDcModal(true);
   $('btnDcChecklist').onclick = () => dcToggleAttach();
+  $('btnDcWord').onclick = () => { const r = dcLocalRecord(dcCollect()); mvWord(DC_DOCSET[r.kind][0][0], r, false, $('btnDcWord')); };
+  $('btnDrWord').onclick = () => { const r = dcDrRecord(); if (r) mvWord('f4', r, false, $('btnDrWord')); };
+  ['btnDcWord', 'btnDrWord'].forEach(id => { $(id).innerHTML = ic('docs', 'sm') + '<span>ดาวน์โหลด Word</span>'; });
+  /* ป้ายขั้นตอน 1 / 2 กดได้ */
+  [['dcModal', 'btnDcBackForm', 'btnDcToDocs'], ['dcReturnModal', '', 'btnDrToDocs']].forEach(([m, b1, b2]) => document.querySelectorAll('#' + m + ' .dc2-steps button').forEach((b, i) => {
+    b.onclick = () => { if (i) $(b2).click(); else if (b1) $(b1).click(); else { dcStep(m, 1); $(m).querySelector('.dc2-form').scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
+  }));
   $('btnDcDel').onclick = deleteDcModal;
   $('btnDcToDocs').onclick = () => { dcRenderDocs(); dcStep('dcModal', 2); $('dcDocs').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   $('btnDcBackForm').innerHTML = ic('edit', 'sm') + '<span>แก้ไขข้อมูล</span>';
   $('btnDcBackForm').onclick = () => { dcStep('dcModal', 1); $('dcForm').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-  DC.live = dcDebounce(() => { if ($('dcModal').classList.contains('show')) { dcRenderSide(); dcRenderDocs(); } }, 300);
+  DC.live = dcDebounce(() => { if ($('dcModal').classList.contains('show')) { dcRenderSide(); dcRenderDocs(); dcDraftSave(); } }, 300);
   ['input', 'change'].forEach(ev => $('dcForm').addEventListener(ev, () => DC.live()));
   $('dcModal').addEventListener('shown.bs.modal', () => dcRenderDocs());
   $('dcModal').addEventListener('hidden.bs.modal', () => { if (DC.dirty) { DC.dirty = false; loadDocs(); } });
@@ -2140,7 +2169,7 @@ function initDocsPage() {
   $('btnDrSavePrint').onclick = () => saveDrModal(true);
   $('btnDrToDocs').innerHTML = 'ถัดไป: ดูบันทึกข้อความ ' + ic('chevron', 'sm');
   $('btnDrToDocs').onclick = () => { dcDrDocs(); dcStep('dcReturnModal', 2); $('dcDrDocs').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-  DC.drLive = dcDebounce(() => { if ($('dcReturnModal').classList.contains('show')) dcDrDocs(); }, 300);
+  DC.drLive = dcDebounce(() => { if ($('dcReturnModal').classList.contains('show')) { dcDrDocs(); dcDraftSave(true); } }, 300);
   $('fDrDate').addEventListener('change', () => { dcDrSum(); });
   $('dcReturnModal').addEventListener('shown.bs.modal', () => dcDrDocs());
   $('dcReturnModal').addEventListener('hidden.bs.modal', () => { if (DC.dirty) { DC.dirty = false; loadDocs(); } });
@@ -2162,6 +2191,11 @@ function initDocsPage() {
     dcDrSum();
   };
   $('fDcLoanDue').oninput = () => { DC.dueTouched = true; };
+  $('fDcPerdiemDays').addEventListener('input', () => { DC.dayTouched = true; });
+  ['fDcDepartAt', 'fDcReturnAt'].forEach(id => $(id).addEventListener('change', () => {
+    const n = dcPerdiemAuto($('fDcDepartAt').value, $('fDcReturnAt').value);
+    if (n != null && !DC.dayTouched) { $('fDcPerdiemDays').value = n; dcRecalc(); }
+  }));
   /* วันครบกำหนด (ไม่บังคับ): เลือกจากปฏิทิน หรือปุ่มลัด +30 (กิจกรรม นับจากวันรับเงิน) / +15 (ไปราชการ นับจากวันกลับ) */
   document.querySelectorAll('#dcModal [data-due]').forEach(b => b.onclick = () => {
     const n = +b.dataset.due;
@@ -2172,6 +2206,51 @@ function initDocsPage() {
   $('btnDrCopy').onclick = () => { const r = DC.data.list.find(x => x.id === $('fDrReqId').value); if (r && DC.drUI) DC.drUI.set(dcItemsParse(r.itemsText)); };
   $('fDrCash').oninput = dcDrSum;
   ['fDcPeople', 'fDcPerdiem', 'fDcPerdiemDays', 'fDcLodge', 'fDcLodgeDays', 'fDcTransport', 'fDcTransportRoutes', 'fDcOtherAmt', 'fDcItems'].forEach(id => { const el = $(id); if (el) el.oninput = dcRecalc; });
+}
+const dcDraftKey = ret => 'mvskDraft_' + (ret ? 'ret' : dcIsLoanKind($('fDcKind').value) ? 'loan' : 'adv');
+const dcDraftIds = ret => [...document.querySelectorAll(ret ? '#dcDrMan .fi[id], #fDrDate, #fDrCash' : '#dcForm .fi[id], #fDcItems')].map(e => e.id);
+function dcDraftSave(ret) {
+  if (ret ? !DC.drMan : ($('fDcId').value || DC.locked)) return;
+  const v = {}; dcDraftIds(ret).forEach(id => { v[id] = $(id).value; });
+  const items = ret ? dcItemsStore(DC.drUI ? DC.drUI.rows : []) : v.fDcItems;
+  if (!(ret ? v.fMrPurpose || v.fMrAmt || items : v.fDcPurpose || items)) return;
+  try { localStorage.setItem(dcDraftKey(ret), JSON.stringify({ at: Date.now(), kind: ret ? '' : $('fDcKind').value, v: v, items: items, due: !!DC.dueTouched, day: !!DC.dayTouched })); } catch (e) { /* เครื่องไม่ให้เก็บ */ }
+}
+function dcDraftClear(ret) { try { localStorage.removeItem(dcDraftKey(ret)); } catch (e) { /* ข้าม */ } }
+function dcDraftBar(ret, isNew) {
+  const body = $(ret ? 'dcReturnModal' : 'dcModal').querySelector('.modal-body'), old = body.querySelector('.dc2-draft');
+  if (old) old.remove();
+  if (!isNew) return;
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(dcDraftKey(ret)) || 'null'); } catch (e) { d = null; }
+  if (!d || !d.v) return;
+  if (Date.now() - d.at > 7 * 864e5) { dcDraftClear(ret); return; }
+  const w = new Date(d.at), p = n => (n < 10 ? '0' : '') + n, el = document.createElement('div');
+  el.className = 'dc2-draft';
+  el.innerHTML = `<span><b>มีข้อมูลที่กรอกค้างไว้</b> ${esc(ret ? d.v.fMrPurpose || d.v.fMrName : d.v.fDcPurpose || d.v.fDcTeacher)} · ${thDate(w.getFullYear() + '-' + p(w.getMonth() + 1) + '-' + p(w.getDate()), true)} ${p(w.getHours())}.${p(w.getMinutes())} น.</span>
+    <span class="d-flex gap-2"><button type="button" class="btnx pri sm" data-use>ใช้ต่อ</button><button type="button" class="btnx sec sm" data-drop>ลบทิ้ง</button></span>`;
+  el.querySelector('[data-drop]').onclick = () => { dcDraftClear(ret); el.remove(); };
+  el.querySelector('[data-use]').onclick = () => {
+    if (!ret && d.kind) { $('fDcKind').value = d.kind; dcApplyKind(); }
+    dcDraftIds(ret).forEach(id => { if (d.v[id] != null) $(id).value = d.v[id]; });
+    DC.dueTouched = d.due; DC.dayTouched = d.day;
+    if (ret) { DC.drUI.set(dcItemsParse(d.items)); dcDrSum(); } else { DC.itemsUI.set(dcItemsParse(d.items)); dcRecalc(); }
+    dcThaiDates(); el.remove(); toast('นำข้อมูลเดิมกลับมาแล้ว');
+  };
+  body.insertBefore(el, body.firstChild);
+}
+function dcThaiDates() {
+  document.querySelectorAll('#dcModal .fc input[type=date], #dcReturnModal .fc input[type=date], #dcModal .fc input[type=datetime-local]').forEach(i => {
+    let t = i.nextElementSibling;
+    if (!t || !t.classList.contains('fth')) { t = document.createElement('span'); t.className = 'fth'; i.insertAdjacentElement('afterend', t); }
+    const x = i.value ? thDate(i.value.slice(0, 10)) + (i.value.length > 10 ? ' ' + i.value.slice(11, 16).replace(':', '.') + ' น.' : '') : '';
+    if (t.textContent !== x) t.textContent = x;
+  });
+}
+function dcPerdiemAuto(a, b) {
+  const x = Date.parse(a), y = Date.parse(b); if (!(y > x)) return null;
+  const h = (y - x) / 36e5, night = String(a).slice(0, 10) !== String(b).slice(0, 10), d = Math.floor(h / 24), rest = h - d * 24;
+  return d + (rest > 12 ? 1 : !night && rest > 6 ? 0.5 : 0);
 }
 function dcStep(modalId, n) {
   document.querySelectorAll('#' + modalId + ' .dc2-steps li').forEach((li, i) => li.classList.toggle('on', i === n - 1));
@@ -2382,7 +2461,7 @@ function dcApplyKind() {
   if (dl) dl.textContent = loan ? 'วันที่ลงในสัญญา' : 'วันที่ลงในบันทึกข้อความ (เว้นวันได้)';
   $('btnDcToDocs').innerHTML = (loan ? 'ถัดไป: ดูสัญญาการยืมเงิน' : 'ถัดไป: ดูบันทึกข้อความ') + ' ' + ic('chevron', 'sm');
   const s2 = document.querySelector('#dcModal .dc2-steps li:nth-child(2)');
-  if (s2) s2.lastChild.textContent = loan ? 'ดูสัญญา แล้วพิมพ์' : 'ดูบันทึกข้อความ แล้วพิมพ์';
+  if (s2) s2.querySelector('b').textContent = loan ? 'ดูสัญญา แล้วพิมพ์ / Word' : 'ดูบันทึก แล้วพิมพ์ / Word';
   $('dcSideTotalLbl').textContent = loan ? 'ยอดยืมทั้งสิ้น' : 'ยอดขอเบิก';
   const can = DC.data && DC.data.canEdit && !DC.locked;
   $('btnDcSave').style.display = can ? '' : 'none';
@@ -2429,9 +2508,10 @@ function dcRenderSide() {
   document.querySelectorAll('#dcModal .need-chk').forEach(c => { const i = c.querySelector('.fi'); c.classList.toggle('need', !!DC.tried && !!i && !i.value.trim()); });
 }
 function dcRenderDocs() {
+  dcThaiDates();
   const k = $('fDcKind').value;
   dcBindBlank($('dcBlank'));
-  dcDocsUi({ set: k, tabs: $('dcDocTabs'), title: $('dcPrevTitle'), blankBtn: $('btnDcPrevBlank'), printBtn: $('btnDcPrevPrint'), prev: $('dcPrev'),
+  dcDocsUi({ set: k, tabs: $('dcDocTabs'), title: $('dcPrevTitle'), blankBtn: $('btnDcPrevBlank'), printBtn: $('btnDcPrevPrint'), wordBtn: $('btnDcPrevWord'), prev: $('dcPrev'),
     cur: () => DC.docTab, setCur: v => { DC.docTab = v; }, rec: () => dcLocalRecord(dcCollect()),
     print: async () => { const r = await dcSaveQuiet($('btnDcPrevPrint')); if (r) dcPrintKey(DC.docTab, r); } });
   const rec = dcLocalRecord(dcCollect());
@@ -2494,7 +2574,7 @@ function openDcModal(id, presetKind) {
   $('fDcLoanNo').value = r ? r.loanContractNo || '' : '';
   $('fDcLoanDate').value = r && r.loanDate ? r.loanDate : S.boot.today;
   $('fDcLoanDue').value = r && r.loanDueDate ? r.loanDueDate : '';
-  DC.dueTouched = !!(r && r.loanDueDate);
+  DC.dueTouched = !!(r && r.loanDueDate); DC.dayTouched = !!r;
   DC.tried = false; DC.docTab = null;
   dcApplyKind();
   dcRecalc();
@@ -2502,6 +2582,7 @@ function openDcModal(id, presetKind) {
   dcStep('dcModal', 1);
   if ($('printSaveBar')) $('printSaveBar').style.display = 'none';
   $('btnDcDel').style.display = (r && D.canEdit && r.status === 'draft' && !(r.returns || []).length) ? '' : 'none';
+  dcDraftBar(false, !r);
   modal('dcModal').show();
 }
 function dcCollect() {
@@ -2553,7 +2634,7 @@ async function dcSaveQuiet(btn) {
   if (btn) btn.disabled = true;
   try {
     const id = await api('saveDocRequest', o);
-    $('fDcId').value = id; o.id = id; DC.dirty = true;
+    dcDraftClear(false); $('fDcId').value = id; o.id = id; DC.dirty = true;
     const rec = dcLocalRecord(o); rec.id = id;
     $('btnDcDel').style.display = '';
     return rec;
@@ -2606,6 +2687,7 @@ function openDrModal(reqId, showPick) {
   if ($('printSaveBar')) $('printSaveBar').style.display = 'none';
   dcDrPick(!!showPick);
   dcDrRender(dcDrBase());
+  dcDraftBar(true, DC.drMan);
   if ($('dcReturnModal').classList.contains('show')) { dcDrDocs(); $('dcReturnModal').querySelector('.modal-body').scrollTop = 0; }
   else modal('dcReturnModal').show();
 }
@@ -2687,13 +2769,14 @@ function dcDrSum() {
   $('dcDrChk').innerHTML = `<b>เอกสารที่ต้องแนบ</b><ul>${['บันทึกข้อความขออนุมัติส่งใช้เงินยืม (พิมพ์จากหน้านี้)', 'ใบสำคัญรับเงิน / ใบเสร็จรับเงิน', 'ใบขวางนักเรียน (กรณีไม่มีใบเสร็จ)']
     .concat(dcIsTravel(r) ? ['ใบเบิกค่าใช้จ่ายเดินทาง (แบบ 8708 ส่วนที่ 1) / หลักฐานการจ่าย (ส่วนที่ 2)'] : [], ['รูปกิจกรรม'], cash ? ['เงินสดเหลือจ่าย ' + money(cash) + ' บาท'] : []).map(t => `<li>${esc(t)}</li>`).join('')}</ul>
     <button type="button" class="btnx sec sm w-100" data-blankall>${ic('print', 'sm')}พิมพ์ฟอร์มเปล่า</button>`;
-  $('dcDrChk').querySelector('[data-blankall]').onclick = () => { dcDrDocs(); dcStep('dcReturnModal', 2); $('dcDrBlank').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  $('dcDrChk').querySelector('[data-blankall]').onclick = () => { dcDrDocs(); dcStep('dcReturnModal', 2); $('dcDrBlank').querySelector('details').open = true; $('dcDrBlank').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   if (DC.drLive) DC.drLive();
 }
 function dcDrDocs() {
+  dcThaiDates();
   const r = dcDrRecord(); if (!r) return;
   dcBindBlank($('dcDrBlank'));
-  dcDocsUi({ set: dcIsTravel(r) ? 'retTravel' : 'retAct', tabs: $('dcDrTabs'), title: $('dcDrPrevTitle'), blankBtn: $('btnDrPrevBlank'), printBtn: $('btnDrPrevPrint'), prev: $('dcDrPrev'),
+  dcDocsUi({ set: dcIsTravel(r) ? 'retTravel' : 'retAct', tabs: $('dcDrTabs'), title: $('dcDrPrevTitle'), blankBtn: $('btnDrPrevBlank'), printBtn: $('btnDrPrevPrint'), wordBtn: $('btnDrPrevWord'), prev: $('dcDrPrev'),
     cur: () => DC.drTab, setCur: v => { DC.drTab = v; }, rec: () => dcDrRecord(),
     print: () => dcPrintKey(DC.drTab, dcDrRecord()) });
 }
@@ -3930,9 +4013,9 @@ ${R([mvL('จำนวน'), mvD({ w: 168 }), mvL('ฉบับ รวมทั�
 ${Array.from({ length: 4 }, () => `<div style="line-height:2.1">${mvDots(172)}</div>`).join('')}
 </div>
 <div style="border-top:1px solid #555;margin:26px -26px 0;padding:18px 26px 0;font-size:13.5px;line-height:1.95">
-<div style="display:flex"><span style="width:52px">คำชี้แจง</span><div>1. กรณีเดินทางเป็นหมู่คณะและจัดทำใบเบิกค่าใช้จ่ายรวมฉบับเดียวกัน หากระยะเวลาในหารเริ่มและ<br>สิ้นสุดการเดินทางของแต่ละบุคคลแตกต่างกัน ให้แสดงรายละเอียดของวันเวลาที่แตกต่างของบุคคลนั้น<br>ในช่องหมายเหตุ<br>
-2. กรณียื่นขอเบิกค่าใช้จ่ายรายบุคคล ให้ผู้ขอรับเงินเป็นผู้ลงรายมือชื่อผู้รับเงินและวันเดือนปีที่รับเงิน<br>กรณีที่มีการยืม ให้ระบุวันที่ที่ได้รับเงินยืม เลขที่สัญญายืมและวันที่ขออนุมัติเงินยืมด้วย<br>
-3.กรณีที่ยื่นขอค่าใช้จ่ายรวมเป็นหมู่คณะ ผู้ขอรับเงินมิต้องลงรายมือชื่อในช่องผู้รับเงิน ทั้งนี้ ให้ผู้มีสิทธิแต่ละคน<br>ลงลายมือชื่อผู้รับเงินในหลักฐานการจ่ายเงิน (ส่วนที่2)</div></div>
+<div style="display:flex"><span style="width:52px">คำชี้แจง</span><div>1. กรณีเดินทางเป็นหมู่คณะและจัดทำใบเบิกค่าใช้จ่ายรวมฉบับเดียวกัน หากระยะเวลาในการเริ่มและ<br>สิ้นสุดการเดินทางของแต่ละบุคคลแตกต่างกัน ให้แสดงรายละเอียดของวันเวลาที่แตกต่างของบุคคลนั้น<br>ในช่องหมายเหตุ<br>
+2. กรณียื่นขอเบิกค่าใช้จ่ายรายบุคคล ให้ผู้ขอรับเงินเป็นผู้ลงลายมือชื่อผู้รับเงินและวันเดือนปีที่รับเงิน<br>กรณีที่มีการยืม ให้ระบุวันที่ที่ได้รับเงินยืม เลขที่สัญญายืมและวันที่ขออนุมัติเงินยืมด้วย<br>
+3.กรณีที่ยื่นขอค่าใช้จ่ายรวมเป็นหมู่คณะ ผู้ขอรับเงินมิต้องลงลายมือชื่อในช่องผู้รับเงิน ทั้งนี้ ให้ผู้มีสิทธิแต่ละคน<br>ลงลายมือชื่อผู้รับเงินในหลักฐานการจ่ายเงิน (ส่วนที่2)</div></div>
 </div>`;
   return mvSheet(794, 1122, '140px 91px 40px 79px', p1, ';font-size:14.5px') + mvSheet(794, 1122, '40px 70px 40px 98px', p2, ';font-size:14.5px');
 }
@@ -3946,6 +4029,360 @@ const MV_FORMS = {
   f8: { t: 'ใบสำคัญรับเงิน', fn: () => mvReceipt() },
   f10: { t: 'ใบรับรองแทนใบเสร็จรับเงิน (แบบ บก.111)', fn: r => mv111(r) }
 };
+const WD_FONT = 'TH SarabunPSK';
+const WD = { fs: 15, lh: 30, w: 624, img: 0, meas: null, fonts: null };
+const wdX = s => String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const wdT = px => Math.round(px * 15);
+function wdM(t, o) {
+  o = o || {};
+  if (!WD.meas) WD.meas = document.createElement('canvas').getContext('2d');
+  const fam = WD.fonts ? "'MVWord'" : "'THSarabunMV','THSarabunMVW'";
+  const px = (o.fs || WD.fs) * (WD.fonts ? 1.4222 : 1);
+  WD.meas.font = (o.b ? '700 ' : '400 ') + px + 'px ' + fam + ',sans-serif';
+  return WD.meas.measureText(String(t == null ? '' : t)).width;
+}
+function wdR(t, o) {
+  o = o || {};
+  const sz = Math.round((o.fs || WD.fs) * 32 / 15);
+  const pr = '<w:rPr>' + (o.b ? '<w:b/><w:bCs/>' : '') + '<w:noProof/><w:sz w:val="' + sz + '"/><w:szCs w:val="' + sz + '"/>' + (o.u ? '<w:u w:val="single"/>' : '') + '</w:rPr>';
+  return String(t == null ? '' : t).split(/([\t\n])/).filter(x => x !== '').map(x => '<w:r>' + pr +
+    (x === '\t' ? '<w:tab/>' : x === '\n' ? '<w:br/>' : '<w:t xml:space="preserve">' + wdX(x) + '</w:t>') + '</w:r>').join('');
+}
+const wdBox = on => '<w:r><w:rPr><w:rFonts w:ascii="Segoe UI Symbol" w:hAnsi="Segoe UI Symbol" w:eastAsia="Segoe UI Symbol" w:cs="Segoe UI Symbol"/><w:noProof/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr><w:t>' + (on ? '\u2611' : '\u2610') + '</w:t></w:r>';
+function wdP(runs, o) {
+  o = o || {};
+  const tabs = (o.tabs || []).map(t => '<w:tab w:val="' + (t.a || 'left') + '"' + (t.dot ? ' w:leader="dot"' : '') + ' w:pos="' + wdT(t.x) + '"/>').join('');
+  return '<w:p><w:pPr>' + (o.brk ? '<w:pageBreakBefore/>' : '') + '<w:widowControl w:val="0"/>' + (tabs ? '<w:tabs>' + tabs + '</w:tabs>' : '') +
+    '<w:spacing w:before="' + wdT(o.mt || 0) + '" w:after="' + wdT(o.mb || 0) + '" w:line="' + wdT(o.lh || WD.lh) + '" w:lineRule="exact"/>' +
+    '<w:ind w:left="' + wdT(o.ind || 0) + '" w:right="' + wdT(o.r || 0) + '"' + (o.first ? (o.first > 0 ? ' w:firstLine="' + wdT(o.first) + '"' : ' w:hanging="' + wdT(-o.first) + '"') : '') + '/>' +
+    (o.al ? '<w:jc w:val="' + o.al + '"/>' : '') + '</w:pPr>' + runs + '</w:p>';
+}
+const wdTx = (t, o) => wdP(wdR(t, o), o);
+function wdF(parts, o) {
+  o = o || {};
+  const W = o.w || WD.w, ind = o.ind || 0, g0 = 4;
+  const P = parts.filter(p => p != null && p !== '').map(p => typeof p === 'string' ? { t: p } : p).map(p => p.t && p.t.charAt(0) === ')' ? Object.assign({ x: 1 }, p) : p);
+  const need = p => mvHas(p.v) ? wdM(p.v) + 16 : 24;
+  let fixed = 0, G = [];
+  P.forEach(p => { if (p.t != null) fixed += wdM(p.t, p) + (p.x ? 0 : g0); else if (p.sp) fixed += p.sp; else if (p.w) fixed += (p.W = Math.max(p.w, need(p))); else G.push(p); });
+  let free = W - ind - fixed;
+  /* บรรทัดยาวเกิน: ย่อช่องเส้นประเปล่าให้พอดีก่อน */
+  if (free < 0 && !G.length) { const B = P.filter(p => p.w && !mvHas(p.v)), sb = B.reduce((a, p) => a + p.W, 0); if (sb + free > 40 * B.length) { B.forEach(p => { p.W += (free - 1) * p.W / sb; }); free = 0; } }
+  /* แบ่งที่ว่างตามสัดส่วน ช่องที่ข้อความยาวกว่าส่วนแบ่งได้เท่าที่ต้องใช้ */
+  let rest = G.slice(), again = true;
+  while (again && rest.length) {
+    again = false;
+    const sum = rest.reduce((a, p) => a + p.g, 0);
+    for (const p of rest) if (need(p) > free * p.g / sum) { p.W = need(p); free -= p.W; rest = rest.filter(q => q !== p); again = true; break; }
+  }
+  const sum = rest.reduce((a, p) => a + p.g, 0);
+  rest.forEach(p => { p.W = free * p.g / sum; });
+  const over = free < -1, last = P.map((p, i) => p.v !== undefined ? i : -1).reduce((a, b) => Math.max(a, b), -1);
+  let x = ind, out = '', tabs = [];
+  P.forEach((p, i) => {
+    if (p.t != null) { out += wdR((i && !p.x ? ' ' : '') + p.t, p); x += wdM(p.t, p) + (p.x ? 0 : g0); return; }
+    if (p.sp) { x += p.sp; if (over) out += wdR('   '); else { tabs.push({ x: x }); out += wdR('\t'); } return; }
+    const has = mvHas(p.v), full = p.g && i === last;
+    if (has) out += wdR((p.c ? '     ' : P[i - 1] && P[i - 1].t === '(' ? '' : ' ') + p.v);
+    x += p.W;
+    if (full) { tabs.push({ x: W, a: 'right', dot: 1 }); out += wdR('\t'); }
+    else if (over) out += wdR(has ? ' ' : '..........');
+    else { tabs.push({ x: x, dot: 1 }); out += wdR('\t'); }
+  });
+  return wdP(out, Object.assign({}, o, { tabs: tabs }));
+}
+const wdDot = (s, o) => wdF(s.split(/(\{\d+\})/).filter(Boolean).map(t => t.charAt(0) === '{' ? { v: '', w: +t.slice(1, -1) * 4.6 } : { t: t }), o);
+function wdTbl(cols, rows, o) {
+  o = o || {};
+  const side = { t: 'top', l: 'left', b: 'bottom', r: 'right' };
+  const sum = cols.reduce((a, b) => a + b, 0);
+  return '<w:tbl><w:tblPr><w:tblW w:w="' + wdT(sum) + '" w:type="dxa"/>' + (o.al ? '<w:jc w:val="' + o.al + '"/>' : '<w:tblInd w:w="' + wdT(o.ind || 0) + '" w:type="dxa"/>') +
+    '<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>' +
+    cols.map(c => '<w:gridCol w:w="' + wdT(c) + '"/>').join('') + '</w:tblGrid>' +
+    rows.map(r => {
+      let k = 0;
+      return '<w:tr><w:trPr><w:cantSplit/>' + (r.h ? '<w:trHeight w:val="' + wdT(r.h) + '" w:hRule="atLeast"/>' : '') + '</w:trPr>' + r.cells.map(c => {
+        const n = c.s || 1, w = cols.slice(k, k + n).reduce((a, b) => a + b, 0); k += n;
+        const b = c.b == null ? (o.b || '') : c.b;
+        return '<w:tc><w:tcPr><w:tcW w:w="' + wdT(w) + '" w:type="dxa"/>' + (n > 1 ? '<w:gridSpan w:val="' + n + '"/>' : '') + (c.vm ? '<w:vMerge' + (c.vm === 'r' ? ' w:val="restart"' : '') + '/>' : '') +
+          (b ? '<w:tcBorders>' + 'tlbr'.split('').filter(x => b.indexOf(x) >= 0).map(x => '<w:' + side[x] + ' w:val="single" w:sz="6" w:space="0" w:color="000000"/>').join('') + '</w:tcBorders>' : '') +
+          (c.va ? '<w:vAlign w:val="' + c.va + '"/>' : '') + '</w:tcPr>' + (c.c || wdP('', { lh: Math.min(WD.lh, r.h || WD.lh) })) + '</w:tc>';
+      }).join('') + '</w:tr>';
+    }).join('') + '</w:tbl>';
+}
+const wdEnd = () => wdP('', { lh: 1 });
+function wdGaruda(px, x, y) {
+  const e = Math.round(px * 9525), id = ++WD.img;
+  return '<w:r><w:rPr><w:noProof/></w:rPr><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="' + id + '" behindDoc="1" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/>' +
+    '<wp:positionH relativeFrom="margin"><wp:posOffset>' + Math.round(x * 9525) + '</wp:posOffset></wp:positionH><wp:positionV relativeFrom="margin"><wp:posOffset>' + Math.round(y * 9525) + '</wp:posOffset></wp:positionV>' +
+    '<wp:extent cx="' + e + '" cy="' + e + '"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="' + id + '" name="garuda" descr="ตราครุฑ"/><wp:cNvGraphicFramePr/>' +
+    '<a:graphic><a:graphicData uri="@@PIC@@"><pic:pic><pic:nvPicPr><pic:cNvPr id="' + id + '" name="garuda.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId9"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>' +
+    '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + e + '" cy="' + e + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>';
+}
+const wdFit = (base, extra, min) => { if (extra > 0) WD.lh = Math.max(min || 22, Math.floor(WD.lh * base / (base + extra) * 2) / 2); };
+const wdLines = (t, w) => Math.max(1, Math.ceil(wdM(t) * 1.04 / w));
+const wdH = (v, n) => mvHas(v) ? String(v) : '.'.repeat(n);
+function wdF206(r) {
+  WD.w = 668;
+  const L = mvCost(r), many = L.length > MV_206_ROWS, W = 668, C = [444, 18, 172, 46];
+  const rows = many ? [{ n: 'ตามรายละเอียดแนบท้ายสัญญา (' + L.length + ' รายการ)', it: null, amt: r.total, m: 1 }] : L.slice();
+  while (rows.length < MV_206_ROWS) rows.push(null);
+  wdFit(33, rows.reduce((a, x) => a + (x && x.it ? wdLines(x.n + '     ' + mvQty206(x.it), 415) - 1 : 0), 0) + wdLines(r && r.purpose, 400) - 2, 23);
+  const total = r ? r.total : 0, words = r && total ? bahtText(total) : '', T = dcBahtSatang(total), amt = total ? mvN(total) : '';
+  const f = (p, o) => wdF(p, Object.assign({ w: W, ind: 12 }, o || {}));
+  const sec = (c, last) => ({ cells: [{ s: 4, b: 'lrb', c: c }] });
+  const sig = who => f(['ลงชื่อ', { v: '', w: 250 }, { t: who }, { sp: 24 }, { t: 'วันที่' }, { v: '', g: 1 }], { ind: 72, mt: 8, mb: 6 });
+  const paren = o => words ? wdTx('(' + words + ')', Object.assign({ ind: 12 }, o || {})) : f(['(', { v: '', w: 230 }, ')'], o);
+  const out = wdTx('แบบ 206', { al: 'right', r: 26 }) + wdTbl(C, [
+    { h: 112, cells: [
+      { b: 'tlbr', va: 'center', c: wdTx('สัญญาการยืมเงิน', { al: 'center', b: 1, fs: 17, mb: 14 }) + wdF(['ยื่นต่อ', { v: DC_LOAN_TO, g: 1 }], { w: 432, ind: 12 }) },
+      { s: 3, b: 'tlbr', va: 'center', c: (r && r.loanContractNo ? wdTx('เลขที่ ' + r.loanContractNo, { al: 'center' }) : wdF(['เลขที่', { v: '', g: 1 }], { w: 206, ind: 30 })) + wdTx('วันครบกำหนด', { al: 'center' }) +
+        (r && r.loanDueDate ? wdTx(thDate(r.loanDueDate), { al: 'center' }) : wdF([{ v: '', g: 1 }], { w: 206, ind: 30 })) }] },
+    sec(f(['ข้าพเจ้า', { v: r && r.teacherName, g: 3 }, 'ตำแหน่ง', { v: r && r.teacherPos, g: 2 }], { ind: 72, mt: 4 }) + f(['สังกัด', { v: mvSchool(), g: 3 }, 'จังหวัด', { v: mvProv(), g: 2 }]) +
+      f(['มีความประสงค์ขอยืมเงินจาก', { v: mvSchool(), g: 1 }]) + f(['เพื่อเป็นค่าใช้จ่ายในการ', { v: r && r.purpose, g: 1 }, 'ดังรายละเอียดต่อไปนี้'], { mb: 6 }))
+  ].concat(rows.map((x, i) => { const bs = x ? dcBahtSatang(x.amt) : null; return { h: Math.min(29, WD.lh), cells: [
+    { s: 2, b: 'l', c: wdP(wdR(x ? (x.m ? '' : (i + 1) + '. ') + x.n + (x.it ? '\t' + mvQty206(x.it) : '') : ''), { ind: 32, first: -12, r: 6, tabs: x ? [{ x: Math.max(190, 28 + wdM((i + 1) + '. ' + x.n)) }] : [] }) },
+    { b: 'l', c: wdTx(x && x.amt ? bs.b : '', { al: 'right', r: 10 }) }, { b: 'lr', c: wdTx(x && x.amt ? bs.s : '', { al: 'center' }) }] }; }), [
+    { h: 30, cells: [{ s: 2, b: 'lb', c: wdP(wdR('(ตัวอักษร) (' + (words || '........................................') + ')\tรวมเงิน (บาท)'), { ind: 20, tabs: [{ x: 452, a: 'right' }] }) },
+      { b: 'tlb', c: wdTx(total ? T.b : '', { al: 'right', r: 10 }) }, { b: 'tlbr', c: wdTx(total ? T.s : '', { al: 'center' }) }] },
+    sec(wdTx('ข้าพเจ้าสัญญาว่าจะปฏิบัติตามระเบียบของทางราชการทุกประการ และจะนำใบสำคัญคู่จ่ายที่ถูกต้อง พร้อมทั้งเงินเหลือจ่าย (ถ้ามี) ส่งใช้ภายในกำหนดไว้ในระเบียบการเบิกจ่ายเงินจากคลัง คือภายใน ' + (r ? (r.kind === 'travel' ? '15' : '30') : '........') +
+      ' วัน นับแต่วันที่ได้รับเงินนี้ ถ้าข้าพเจ้าไม่ส่งตามกำหนด ข้าพเจ้ายินยอมให้หักเงินเดือน ค่าจ้าง เบี้ยหวัด บำเหน็จ บำนาญ หรือเงินอื่นใดที่ข้าพเจ้าพึงได้รับจากทางราชการ ชดใช้จำนวนเงินที่ยืมไปจนครบถ้วนได้ทันที', { ind: 12, r: 12, first: 60, mt: 4 }) + sig('ผู้ยืม')),
+    sec(f(['เสนอ', { v: mvDir(), g: 1 }], { mt: 4 }) + f(['ได้ตรวจสอบแล้วเห็นสมควรอนุมัติให้ยืมตามใบยืมฉบับนี้ได้ จำนวน', { v: amt, w: 120, c: 1 }, 'บาท'], { ind: 72 }) + paren() +
+      f(['ลงชื่อ', { v: '', w: 280 }, { sp: 24 }, { t: 'วันที่' }, { v: '', g: 1 }], { ind: 72, mt: 8, mb: 6 })),
+    sec(wdTx('คำอนุมัติ', { al: 'center', b: 1, mt: 4 }) + f(['อนุมัติให้ยืมตามเงื่อนไขข้างต้นได้ เป็นเงิน', { v: amt, g: 1, c: 1 }, 'บาท'], { ind: 72 }) + paren() + sig('ผู้อนุมัติ')),
+    sec(wdTx('ใบรับเงิน', { al: 'center', b: 1, mt: 4 }) + f(['ได้รับเงินยืมจำนวน', { v: amt, w: 130, c: 1 }, 'บาท'].concat(words ? ['(' + words + ')'] : ['(', { v: '', w: 230 }, ')'])) + wdTx('ไปเป็นการถูกต้องแล้ว', { ind: 12 }) + sig('ผู้รับเงิน'))
+  ]));
+  /* ด้านหลัง: ตารางส่งใช้ เว้นว่างให้การเงินกรอก */
+  const B = [54, 95, 116, 102, 102, 123, 88], hd = ['ครั้งที่', 'วัน เดือน ปี', 'รายการส่งใช้\nเงินสดหรือใบสำคัญ', 'จำนวนเงิน', 'คงค้าง', 'ลายมือชื่อ\nผู้รับ', 'ใบรับ\nเลขที่'];
+  const nt = t => wdTx(t, { fs: 12.5, lh: 23 });
+  const back = wdTx('รายการส่งใช้เงินยืม', { al: 'center', b: 1, fs: 17, brk: 1 }) + wdDot('สัญญาการยืมเงินเลขที่{20} ชื่อผู้ยืม{40} จำนวนเงิน{18}บาท', { mb: 8, w: 680 }) +
+    wdTbl(B, [{ h: 56, cells: hd.map(t => ({ va: 'center', c: wdTx(t, { al: 'center', b: 1, lh: 25, fs: 14 }) })) }].concat(Array.from({ length: 14 }, () => ({ h: 42, cells: B.map(() => ({})) }))), { b: 'tlbr' }) + wdEnd() +
+    nt('หมายเหตุ (1) ยื่นต่อ หมายถึง ผู้อำนวยการกอง หัวหน้ากอง หรือตำแหน่งที่เทียบเท่า ผู้ว่าราชการจังหวัด หรือหัวหน้าส่วนราชการ แล้วแต่กรณี') +
+    nt('(2) ให้ระบุชื่อส่วนราชการที่จ่ายเงินยืม   (3) ระบุวัตถุประสงค์ที่จะนำเงินยืมไปใช้จ่าย') + nt('(4) ระบุรายละเอียดการยืม ในกรณีที่ไม่ใช่การยืมเงินทดรองราชการ ให้ระบุว่าอยู่ในงบประมาณรายจ่ายใด') +
+    nt('(5) เสนอต่อผู้มีอำนาจอนุมัติ   (6) ผู้มีอำนาจอนุมัติ') + nt('(7) ลงชื่อผู้รับเงินและวันเดือนปีที่รับเงิน กรณีได้รับเงินโอนผ่านบัญชีเงินฝากธนาคาร ให้ใช้หลักฐานการโอนแทน');
+  let att = '';
+  if (many) {
+    const A = [50, 454, 126, 50];
+    att = wdTx('รายละเอียดประกอบสัญญาการยืมเงิน', { al: 'center', b: 1, fs: 17, brk: 1 }) + wdF(['เลขที่สัญญา', { v: r.loanContractNo, g: 1 }, 'ผู้ยืม', { v: r.teacherName, g: 2 }], { w: 680 }) +
+      wdTx('เพื่อเป็นค่าใช้จ่ายในการ ' + (r.purpose || ''), { mb: 8 }) +
+      wdTbl(A, [{ h: 30, cells: ['ที่', 'รายการ', 'บาท', 'สต.'].map(t => ({ c: wdTx(t, { al: 'center', b: 1 }) })) }].concat(dcCostLines(r).map((x, i) => { const m = dcBahtSatang(x.amt); return { h: 30, cells: [{ c: wdTx(i + 1, { al: 'center' }) }, { c: wdTx(x.t, { ind: 8, r: 6 }) }, { c: wdTx(m.b, { al: 'right', r: 8 }) }, { c: wdTx(m.s, { al: 'center' }) }] }; }),
+        [{ h: 30, cells: [{ s: 2, c: wdTx('รวมเงิน (' + words + ')', { al: 'right', b: 1, r: 8 }) }, { c: wdTx(T.b, { al: 'right', b: 1, r: 8 }) }, { c: wdTx(T.s, { al: 'center', b: 1 }) }] }]), { b: 'tlbr' }) + wdEnd() +
+      wdDot('ลงชื่อ{52}ผู้ยืม', { ind: 340, mt: 40, w: 680 }) + wdTx('(' + (r.teacherName || '') + ')', { ind: 340, r: 50, al: 'center' });
+  }
+  return { x: out + wdEnd() + back + att, m: [26, 57, 20, 57] };
+}
+function wdMemoHead(subject, iso) {
+  const my = iso ? mvMonthYear(iso) : '', lh = 27;
+  return wdP(wdGaruda(70, -6, -14) + wdR('บันทึกข้อความ', { b: 1, fs: 27 }), { al: 'center', lh: 48, mb: 22 }) +
+    wdP(wdR('ส่วนราชการ', { b: 1 }) + wdR(' ' + mvSchool()), { lh: lh }) +
+    (my ? wdF([{ t: 'ที่', b: 1 }, { v: '', w: 280 }, { sp: 14 }, { t: 'วันที่', b: 1 }, { t: '      ' + my }], { lh: lh }) : wdF([{ t: 'ที่', b: 1 }, { v: '', w: 280 }, { sp: 14 }, { t: 'วันที่', b: 1 }, { v: '', w: 184 }], { lh: lh })) +
+    wdP(wdR('เรื่อง', { b: 1 }) + wdR('\t' + subject), { lh: lh, tabs: [{ x: 44 }] }) + wdP(wdR('เรียน', { b: 1 }) + wdR('\t' + mvDir()), { lh: lh, tabs: [{ x: 44 }] });
+}
+function wdApprove(lines) {
+  return wdP(wdR('เรียน\t' + mvDir()), { ind: 14, mt: 8, tabs: [{ x: 58 }] }) + lines.map(x => wdDot(x, { ind: 58 })).join('') +
+    wdDot('(ลงชื่อ){52}เจ้าหน้าที่การเงิน', { ind: 58, mt: 16 }) + wdDot('({64})', { ind: 80 }) + wdDot('วันที่{70}', { ind: 58 }) +
+    wdTx('-    อนุมัติ', { ind: 400 }) + wdDot('(ลงชื่อ){40}', { ind: 378, mt: 12 }) + wdDot('({44})', { ind: 400 }) + wdDot('ตำแหน่ง{40}', { ind: 378 }) + wdDot('วันที่{44}', { ind: 378 });
+}
+const wdSign = (who, name, pos) => wdDot('(ลงชื่อ){50}' + who, { ind: 230, mt: 16 }) +
+  (mvHas(name) ? wdTx('(' + name + ')', { ind: 230, r: 64, al: 'center' }) : wdDot('({50})', { ind: 268 })) + (mvHas(pos) ? wdTx('ตำแหน่ง ' + pos, { ind: 230, r: 64, al: 'center' }) : wdDot('ตำแหน่ง{40}', { ind: 268 }));
+function wdMemoAdv(r) {
+  WD.w = 624;
+  const L = mvCost(r), c = (t, o) => ({ c: wdTx(t, o) });
+  wdFit(24, L.reduce((a, x, i) => a + Math.max(wdLines((i + 1) + '. ' + x.n, 168), wdLines(mvQtyMemo(x.it), 208)), 0) - 6 + (r ? wdLines(r.purpose, 600) - 1 : 0), 22);
+  const rows = L.length ? wdTbl([190, 214, 168], L.map((x, i) => ({ h: WD.lh, cells: [c((i + 1) + '. ' + x.n, { r: 8, ind: 14, first: -14 }), c(mvQtyMemo(x.it), { r: 6 }), c('จำนวน ' + mvN(x.amt) + ' บาท')] })), { ind: 52 }) + wdEnd()
+    : [1, 2, 3].map(i => wdDot(i + '.{64} จำนวน{16}บาท', { ind: 52 })).join('');
+  return { x: wdMemoHead('ขออนุมัติเบิกเงิน', r && r.docDate) +
+    wdTx('ตามที่' + mvSchool() + ' ได้อนุมัติให้ข้าพเจ้าจัดกิจกรรม/เข้าร่วมกิจกรรม/โครงการ ' + wdH(r && r.purpose, 60) + ' ณ ' + wdH(r && r.province, 30) + ' รายละเอียดดังแนบนั้น', { first: 94, mt: 12 }) +
+    wdTx('ในการนี้ ขอเบิกเงินจำนวน ' + (r && r.total ? mvN(r.total) : '................') + ' บาท เป็นค่าใช้จ่ายดังนี้', { ind: 52 }) + rows +
+    wdTx('จึงเรียนมาเพื่อโปรดพิจารณา', { mt: L.length > 6 ? 14 : 34 }) + wdSign('ผู้ขอเบิก', r && r.teacherName, r && r.teacherPos) +
+    wdApprove(['ได้ตรวจสอบเอกสารหลักฐานการขอเบิกเงินถูกต้องแล้ว', 'เห็นควรอนุมัติให้เบิกเงิน จำนวน{44}บาท']), m: [52, 90, 24, 80] };
+}
+function wdMemoRet(r) {
+  WD.w = 624; WD.lh = 27.5;
+  const R = (r && r.returns) || [], rcp = R.filter(t => t.kind !== 'cash'), cash = R.filter(t => t.kind === 'cash').reduce((x, t) => x + t.amount, 0);
+  const sum = rcp.reduce((x, t) => x + t.amount, 0), any = rcp.length || cash, total = r ? r.total : 0;
+  const last = R.reduce((d, t) => String(t.date || '') > d ? String(t.date) : d, '');
+  wdFit(26, rcp.reduce((a, t, i) => a + wdLines('1.' + (i + 1) + ' ' + (t.note || ''), 230), 0) - 3 + (r ? wdLines((r.purpose || '') + (r.activityName || ''), 600) - 1 : 0), 20);
+  const num = v => any ? wdTx(mvN(v), { al: 'right' }) : wdF([{ v: '', g: 1 }], { w: 80 });
+  const line = (lbl, v, tail, o) => { o = o || {}; return { h: Math.min(27, WD.lh), cells: [{ c: o.dot ? wdDot(lbl, { ind: 74, w: 316 }) : wdTx(lbl, { ind: (o.ind || 52) + (o.hang || 0), first: o.hang ? -o.hang : 0, r: 8, b: o.b }) }, { c: wdTx(o.k == null ? 'เป็นเงิน' : o.k, { b: o.b }) }, { c: v }, { c: wdTx(tail, { ind: 8, b: o.b }) }] }; };
+  const b = { b: 1, k: '' };
+  return { x: wdMemoHead('ขออนุมัติส่งใช้เงินยืม', last || (r && r.docDate)) +
+    wdTx('ตามที่' + mvSchool() + ' ได้อนุมัติให้ข้าพเจ้ายืมเงินเพื่อเป็นค่าใช้จ่าย โครงการ/กิจกรรม ' + wdH(r && r.purpose, 50) + ' งบกิจกรรม/โครงการ ' + wdH(r && r.activityName, 40) + ' ตามสัญญาการยืมเลขที่ ' + wdH(r && r.loanContractNo, 16) + ' ลงวันที่ ' + wdH(r && r.loanDate ? thDate(r.loanDate) : '', 30) +
+      ' เป็นเงิน ' + wdH(total ? mvN(total) : '', 16) + ' บาท (' + wdH(total ? bahtText(total) : '', 40) + ') และกำหนดใช้คืนภายในวันที่ ' + wdH(r && r.loanDueDate ? thDate(r.loanDueDate) : '', 30) + ' นั้น', { first: 94, mt: 10 }) +
+    wdTx('ข้าพเจ้าขอส่งใช้เงินยืมตามสัญญายืมเงินดังกล่าว พร้อมเอกสารที่เกี่ยวข้อง ดังนี้', { first: 94 }) +
+    wdTbl([320, 70, 84, 150], [line('1. หลักฐานการยืมเงิน', num(sum), 'บาท ตามรายการ ดังนี้')].concat(
+      rcp.length ? rcp.map((t, i) => line('1.' + (i + 1) + ' ' + (t.note || 'ใบสำคัญ'), wdTx(mvN(t.amount), { al: 'right' }), 'บาท', { ind: 74, hang: 24 })) : [1, 2].map(i => line('1.' + i + '{46}', wdF([{ v: '', g: 1 }], { w: 80 }), 'บาท', { dot: 1 })),
+      [line('2. เงินสด', num(cash), 'บาท'), line('รวมเป็นเงินทั้งสิ้น', any ? wdTx(mvN(sum + cash), { al: 'right', b: 1 }) : num(0), 'บาท', b)])) + wdEnd() +
+    wdTx('จึงเรียนมาเพื่อโปรดพิจารณา', { ind: 94, mt: 12 }) + wdSign('ผู้ยืม', r && r.teacherName, r && r.teacherPos) +
+    wdApprove(['ได้ตรวจสอบเอกสารหลักฐานการส่งใช้เงินยืมดังกล่าวแล้วถูกต้อง', 'เห็นควรอนุมัติใบสำคัญเพื่อส่งใช้เงินยืม', 'เป็นเงิน{26}บาท และคืนเงินสด{26}บาท']), m: [52, 90, 20, 80] };
+}
+function wdReceipt() {
+  WD.w = 620;
+  const sc = mvSchool(), nm = sc.replace(/\s*จังหวัด.*$/, '');
+  return { x: wdTx('ใบสำคัญรับเงิน', { al: 'center', b: 1, fs: 17, mt: 40 }) + wdTx('ที่  ' + sc, { al: 'right', mt: 28 }) +
+    wdF(['วันที่', { v: '', w: 50 }, 'เดือน', { v: '', w: 100 }, 'พ.ศ.', { v: '', g: 1 }], { ind: 330, mt: 14 }) +
+    wdF(['ข้าพเจ้า', { v: '', g: 3 }, 'อยู่บ้านเลขที่', { v: '', g: 1 }, 'ถนน', { v: '', g: 2 }], { ind: 60, mt: 16 }) + wdF(['ตำบล', { v: '', g: 1 }, 'อำเภอ', { v: '', g: 1 }, 'จังหวัด', { v: '', g: 1 }]) +
+    wdTx('ได้รับเงินจาก' + nm + ' จังหวัด' + mvProv() + ' ดังรายการต่อไปนี้', { mb: 18 }) +
+    wdTbl([430, 150, 40], [{ h: 28, cells: [{ c: wdTx('รายการ', { al: 'center', b: 1 }) }, { s: 2, c: wdTx('จำนวนเงิน', { al: 'center', b: 1 }) }] }].concat(Array.from({ length: 11 }, (_, i) => ({ h: 30, cells: [{ b: i ? 'l' : 'tl', c: wdTx('', { ind: 10 }) }, { b: i ? 'l' : 'tl', c: wdTx('', { al: 'right', r: 8 }) }, { b: i ? 'lr' : 'tlr', c: wdTx('', { al: 'center' }) }] })),
+      [{ h: 28, cells: [{ c: wdTx('รวมเป็นเงิน', { al: 'center', b: 1 }) }, { c: wdTx('', { al: 'right', r: 8 }) }, { c: wdTx('', { al: 'center' }) }] }]), { b: 'tlbr' }) + wdEnd() +
+    wdDot('ตัวอักษร ({82})', { mt: 24 }) + wdDot('ลงชื่อ{36}ผู้รับเงิน', { ind: 350, mt: 40 }) + wdDot('({40})', { ind: 362 }) + wdDot('ลงชื่อ{36}ผู้จ่ายเงิน', { ind: 350, mt: 40 }) + wdDot('({40})', { ind: 362 }), m: [40, 76, 30, 98] };
+}
+function wd111(r) {
+  WD.w = 686;
+  const C = [108, 334, 118, 126], b1 = { al: 'center', b: 1 };
+  return { x: wdTx('แบบ บก. 111', { al: 'right', b: 1, mt: 36 }) + wdTx('ใบรับรองแทนใบเสร็จรับเงิน', b1) + wdTx('ส่วนราชการ ' + mvSchool(), Object.assign({ mb: 4 }, b1)) +
+    wdTbl(C, [{ h: 52, cells: ['วัน  เดือน  ปี', 'รายละเอียดรายจ่าย', 'จำนวนเงิน', 'หมายเหตุ'].map(t => ({ va: 'center', c: wdTx(t, b1) })) }].concat(
+      Array.from({ length: 14 }, (_, i) => ({ h: 31, cells: [0, 1, 2, 3].map(k => ({ b: (i ? '' : 't') + (k === 3 ? 'lr' : 'l'), c: wdTx('', k === 2 ? { al: 'right', r: 8 } : k === 1 ? { ind: 8 } : { al: 'center' }) })) })),
+      [{ h: 28, cells: [{ s: 2, c: wdTx('รวมเป็นเงิน', { al: 'right', r: 8, b: 1 }) }, { c: wdTx('', { al: 'right', r: 8 }) }, {}] }]), { b: 'tlbr' }) + wdEnd() +
+    wdF(['รวมทั้งสิ้น  (ตัวอักษร)', { v: '', g: 1 }], { mt: 12 }) + wdF(['ข้าพเจ้า', { v: r && r.teacherName, g: 1.4 }, 'ตำแหน่ง', { v: r && r.teacherPos, g: 1 }], { ind: 90, mt: 12 }) +
+    wdF(['กลุ่มสาระ/ฝ่าย/งาน', { v: r && r.teacherDept, g: 1 }, 'ขอรับรองว่ารายจ่ายข้างต้นนี้  ไม่อาจเรียก']) + wdTx('ใบเสร็จรับเงินจากผู้รับได้  และข้าพเจ้าได้จ่ายไปในงานของราชการโดยแท้') +
+    wdDot('ลงชื่อ{66}', { ind: 335, mt: 44 }) + wdDot('({60})', { ind: 348 }) + wdDot('วันที่{60}', { ind: 348 }), m: [36, 40, 30, 68] };
+}
+const wdU = (v, n) => wdR(mvHas(v) ? ' ' + v + ' ' : '\u00a0'.repeat(n || 40), { u: 1 });
+function wdStudent(r) {
+  WD.w = 1076; WD.fs = 13.5; WD.lh = 24;
+  const C = [30, 207, 345, 64, 69, 68, 84, 95, 114], c1 = { al: 'center' };
+  const hd = ['ที่', 'ชื่อ - สกุล', 'ที่อยู่', 'ค่าอาหาร\n(บาท)', 'ค่าเช่าที่พัก\n(บาท)', 'ค่าพาหนะ\n(บาท)', 'รวมเป็นเงิน\n(บาท)', 'วันเดือนปีที่\nรับเงิน', 'ลายมือชื่อผู้รับเงิน'];
+  const f = mvDMY(r && r.dateFrom), t = mvDMY(r && (r.dateTo || r.dateFrom)), al = k => k === 1 || k === 2 ? { ind: 6 } : k > 2 && k < 7 ? { al: 'right', r: 6 } : { al: 'center' };
+  return { land: 1, x: wdTx('แบบใบสำคัญรับเงินค่าใช้จ่ายในการจัดกิจกรรมสำหรับนักเรียน', { al: 'center', b: 1 }) + wdP(wdR('ชื่อส่วนราชการผู้จัดกิจกรรม') + wdU(mvSchool()) + wdR(' โครงการ/หลักสูตร/กิจกรรม') + wdU(r && r.purpose), c1) +
+    wdP(wdR('วันที่') + wdU(f.d, 8) + wdR('เดือน') + wdU(f.m, 20) + wdR('พ.ศ.') + wdU(f.y, 12) + wdR('ถึงวันที่') + wdU(t.d, 8) + wdR('เดือน') + wdU(t.m, 20) + wdR('พ.ศ.') + wdU(t.y, 12) + wdR('  จำนวนผู้เข้าร่วมกิจกรรมทั้งสิ้น') + wdU(r && r.people > 1 ? r.people : '', 10) + wdR('คน'), c1) +
+    wdTx('ผู้เข้าร่วมกิจกรรมได้รับเงินจาก ' + mvSchool() + ' สังกัด' + mvArea() + ' ปรากฏรายละเอียดดังนี้', { al: 'center', mb: 4 }) +
+    wdTbl(C, [{ h: 42, cells: hd.map(x => ({ va: 'center', c: wdTx(x, { al: 'center', b: 1, fs: 12.5, lh: 19 }) })) }].concat(Array.from({ length: 11 }, () => ({ h: 30.5, cells: C.map((_, k) => ({ va: 'center', c: wdTx('', al(k)) })) })),
+      [{ h: 29, cells: [{ s: 3, b: 't', va: 'center', c: wdTx('รวมเป็นเงินทั้งสิ้น', { al: 'center', b: 1 }) }].concat(C.slice(3).map((_, k) => ({ va: 'center', c: wdTx('', al(k + 3)) }))) }]), { b: 'tlbr' }) + wdEnd() +
+    wdDot('ลงชื่อ{70}ผู้จ่ายเงิน', { ind: 390, mt: 16 }) + (mvHas(r && r.teacherName) ? wdTx('(' + r.teacherName + ')', { ind: 418, r: 1076 - 740, al: 'center' }) : wdDot('({60})', { ind: 440 })) +
+    (mvHas(r && r.teacherPos) ? wdTx('ตำแหน่ง ' + r.teacherPos, { ind: 418, r: 1076 - 740, al: 'center' }) : wdDot('ตำแหน่ง{50}', { ind: 440 })), m: [30, 26, 16, 20] };
+}
+function wd8708p2(r) {
+  WD.w = 1071; WD.fs = 13.5; WD.lh = 24;
+  const C = [46, 271, 93, 85, 81, 79, 85, 77, 85, 81, 88], B = { al: 'center', b: 0 }, c = (t, o) => Object.assign({ va: 'center', c: wdTx(t, { al: 'center', lh: 20 }) }, o || {}), d = mvDMY(r && (r.docDate || r.dateTo));
+  const me = r && r.teacherName, loan = r && dcIsLoan(r);
+  const rows = [
+    { h: 23, cells: [c('ลำดับที่', { vm: 'r' }), c('ชื่อ - สกุล', { vm: 'r' }), c('ตำแหน่ง', { vm: 'r' }), c('ค่าใช้จ่าย', { s: 4 }), c('รวม', { vm: 'r' }), c('ลายมือชื่อ\nผู้รับเงิน', { vm: 'r' }), c('วัน เดือน ปี\nที่รับเงิน', { vm: 'r' }), c('หมายเหตุ', { vm: 'r' })] },
+    { h: 28, cells: [{ vm: 'c' }, { vm: 'c' }, { vm: 'c' }, c('ค่าเบี้ยเลี้ยง'), c('ค่าเช่าที่พัก'), c('ค่าพาหนะ'), c('ค่าใช้จ่ายอื่น'), { vm: 'c' }, { vm: 'c' }, { vm: 'c' }, { vm: 'c' }] }
+  ].concat(Array.from({ length: 13 }, (_, i) => ({ h: 25.5, cells: C.map((_, k) => ({ va: 'center', c: wdTx(k === 0 ? i + 1 : !i && me && k === 1 ? r.teacherName : !i && me && k === 2 ? r.teacherPos : '', k === 1 ? { ind: 6 } : k > 2 && k < 8 ? { al: 'right', r: 6 } : { al: 'center' }) })) })),
+    [{ h: 56, cells: [{ s: 3, va: 'center', c: wdTx('รวมเงิน', { al: 'center', b: 1 }) }].concat([0, 1, 2, 3, 4].map(() => ({ va: 'center', c: wdTx('', { al: 'right', r: 6 }) })), [{ s: 3, c: wdF(['ตามสัญญายืมเงินเลขที่', { v: r && r.loanContractNo, g: 1 }], { w: 246, ind: 8 }) + wdF(['วันที่', { v: loan && r.loanDate ? thDate(r.loanDate) : '', g: 1 }], { w: 246, ind: 8 }) }]) }]);
+  const nt = (t, o) => wdTx(t, Object.assign({ fs: 11.5, lh: 20, ind: 98, first: -10 }, o || {}));
+  const left = wdDot('จำนวนเงินรวมทั้งสิ้น (ตัวอักษร) ({62})', { ind: 50, w: 740 }) + wdTx('คำชี้แจง', { fs: 11.5, lh: 20, ind: 50, b: 1, mt: 4 }) +
+    nt('1. ค่าเบี้ยเลี้ยงและค่าเช่าบ้านที่พักให้ระบุอัตราและจำนวนวันที่ขอเบิกของแต่ละบุคคลในช่องหมายเหตุ') + nt('2. ให้ผู้มีสิทธิแต่ละคนเป็นผู้ลงลายมือชื่อผู้รับเงินและวันเดือนปีที่ได้รับเงิน กรณีเป็นการรับจากเงินยืม ให้ระบุที่ที่ได้รับเงินยืม') +
+    nt('3. ผู้จ่ายเงินหมายถึงผู้ที่ขอยืมเงินจากทางราชการ และจ่ายเงินยืมนั้นให้แก่ผู้เดินทางแต่ละคนเป็นผู้ลงลายมือชื่อผู้จ่ายเงิน');
+  const o2 = { w: 325, lh: 27 };
+  const right = wdF(['ลงชื่อ', { v: '', g: 1 }, 'ผู้จ่ายเงิน'], o2) + wdF([{ t: '(' }, { v: '', w: 220 }, { t: ')', x: 1 }], Object.assign({ ind: 28 }, o2)) + wdF(['ตำแหน่ง', { v: '', w: 200 }], o2) + wdF(['วันที่', { v: '', w: 200 }], o2);
+  return { land: 1, x: wdTx('แบบ 8708 (ส่วนที่ 2)', { al: 'right', r: 8, mt: 20 }) + wdTx('หลักฐานการจ่ายค่าใช้จ่ายในการเดินทางไปราชการ', { al: 'center', b: 1 }) + wdP(wdR('ชื่อส่วนราชการผู้จัดกิจกรรม') + wdU(mvSchool()) + wdR(' โครงการ/หลักสูตร/กิจกรรม') + wdU(r && r.purpose), B) +
+    wdP(wdR('ประกอบใบเบิกค่าใช้จ่ายในการเดินทางของ') + wdU(me, 36) + wdR('และคณะ ลงวันที่') + wdU(d.d, 8) + wdR('เดือน') + wdU(d.m, 22) + wdR('พ.ศ.') + wdU(d.y, 14), { al: 'center', mb: 4 }) +
+    wdTbl(C, rows, { b: 'tlbr' }) + wdP('', { lh: 10 }) + wdTbl([746, 325], [{ cells: [{ c: left }, { c: right }] }]) + wdEnd(), m: [18, 30, 14, 21] };
+}
+function wd8708(r) {
+  WD.w = 624; WD.fs = 14.5; WD.lh = 28;
+  const f = (p, o) => wdF(p, o), v = (x, g) => ({ v: x, g: g }), loan = r && dcIsLoan(r);
+  const dp = mvDMY(r && r.departAt), rt = mvDMY(r && r.returnAt), doc = mvDMY(r && r.docDate), dur = r ? dcDuration(r) : null, ord = String((r && r.orderRef) || '');
+  const pd = r ? dcPerdiem(r) : 0, lg = r ? dcLodge(r) : 0, amt = x => x ? money(x) : '';
+  /* บรรทัดช่องกาเครื่องหมาย + วันเวลา */
+  const when = (lead, sel, D, tm) => {
+    const pl = ['บ้านพัก', 'สำนักงาน', 'ประเทศไทย'], lab = lead + pl.map(p => '      ' + p).join('') + ' ตั้งแต่วันที่';
+    const row = wdF([{ t: '\u0001' + lab }, v(D.d, .6), 'เดือน', v(D.m, .8), 'พ.ศ', v(D.y, .6), 'เวลา', v(tm, .6), 'น.']);
+    const runs = (lead ? wdR(lead + ' ') : '') + pl.map(p => wdBox(r && sel === p) + wdR(p + '  ')).join('') + wdR('ตั้งแต่วันที่');
+    return row.replace(/<w:r>(?:(?!<\/w:r>).)*ตั้งแต่วันที่<\/w:t><\/w:r>/, () => runs);
+  };
+  const end = 584, C2 = [320, 304];
+  const p1 = wdTbl([530, 94], [{ cells: [
+      { b: '', c: f(['สัญญายืมเงินเลขที่', v(loan ? r.loanContractNo : '', 1.1), 'วันที่', v(loan && r.loanDate ? thDate(r.loanDate) : '', 1.6)], { w: 516 }) + f(['ชื่อผู้ยืม', v(loan ? r.teacherName : '', 1.7), 'จำนวน', v(loan ? money(r.total) : '', 1.1), 'บาท'], { w: 516 }) },
+      { b: 'tlbr', va: 'center', c: wdTx('ส่วนที่ 1\nแบบ 8708', { al: 'center', fs: 12, lh: 22 }) }] }]) +
+    wdTx('ใบเบิกค่าใช้จ่ายในการเดินทางไปราชการ', { al: 'center', b: 1, fs: 17, mt: 6 }) + f(['ที่ทำการ', v(r ? mvSchool() : '', 1)], { ind: 300 }) + f(['วันที่', v(doc.d, .6), 'เดือน', v(doc.m, 1.2), 'พ.ศ.', v(doc.y, .7)], { ind: 300 }) +
+    wdTx('เรื่อง  ขออนุมัติเบิกค่าใช้จ่ายในการเดินทางไปราชการ') + f(['เรียน', { v: r ? mvDir() : '', w: 300 }]) +
+    (ord ? f(['ตามคำสั่ง/บันทึก ที่', v(ord, 1), 'ได้อนุมัติให้'], { ind: 60 }) : f(['ตามคำสั่ง/บันทึก ที่', v('', 1), 'ลงวันที่', v('', .5), 'เดือน', v('', 1), 'พ.ศ', v('', .5), 'ได้อนุมัติให้'], { ind: 60 })) +
+    f(['ข้าพเจ้า', v(r && r.teacherName, 1.7), 'ตำแหน่ง', v(r && r.teacherPos, 1)]) + f(['สังกัด', v(r ? mvSchool() : '', 1.25), 'พร้อมด้วย', v(r && r.people > 1 ? 'คณะรวม ' + r.people + ' คน' : '', 1)]) + f([v('', 1)]) + f([v('', 1)]) +
+    f(['เดินทางไปปฏิบัติราชการ', v(r && r.purpose, 1)]) + f([v(r && r.province ? 'ณ ' + r.province : '', 1), 'โดยออกเดินทางจาก']) + when('', r && r.departPlace, dp, r ? dcTime(r.departAt) : '') + when('และกลับถึง', r && r.returnPlace, rt, r ? dcTime(r.returnAt) : '') +
+    f(['รวมเวลาไปราชการครั้งนี้', v(dur ? dur.days : '', 1), 'วัน', v(dur ? dur.hours : '', 1), 'ชั่วโมง'], { w: 544 }) + wdTx('ข้าพเจ้าขอเบิกค่าใช้จ่ายในการเดินทางไปราชการสำหรับข้าพเจ้า คณะเดินทาง ดังนี้', { ind: 60 }) +
+    f(['ค่าเบี้ยเลี้ยงเดินทางประเภท', v(pd ? 'เหมาจ่าย ' + dcFmtN(r.perdiemRate) + ' บาท' : '', 1), 'จำนวน', v(pd ? r.perdiemDays : '', .7), 'วัน รวม', v(amt(pd), .95), 'บาท'], { w: end }) +
+    f(['ค่าเช่าที่พักประเภท', v(lg ? dcFmtN(r.lodgeRate) + ' บาท/คืน' : '', 1), 'จำนวน', v(lg ? r.lodgeDays : '', .95), 'วัน รวม', v(amt(lg), 1.1), 'บาท'], { w: end }) +
+    f(['ค่าพาหนะ', v(r && r.transportRoutes ? dcLines(r.transportRoutes).map(x => x.t).join(', ') : '', 2.9), 'รวม', v(amt(r && r.transportAmount), 1.1), 'บาท'], { w: end }) + f(['ค่าใช้จ่ายอื่น', v(r && r.otherDesc, 2.7), 'รวม', v(amt(r && r.otherAmount), 1.1), 'บาท'], { w: end }) +
+    f(['รวมทั้งสิ้น', v(r && r.total ? money(r.total) : '', 1), 'บาท'], { ind: 390, w: end }) + f(['จำนวนเงิน (ตัวอักษร)', v(r && r.total ? bahtText(r.total) : '', 1)]) +
+    wdTx('ข้าพเจ้าขอรับรองว่ารายการที่กล่าวมาข้างต้นเป็นความจริง และหลักฐานการจ่ายที่ส่งมาด้วย', { ind: 60, mt: 18 }) + f(['จำนวน', { v: '', w: 120 }, 'ฉบับ รวมทั้งจำนวนเงินที่ขอเบิกถูกต้องตามกฎหมายทุกประการ']) +
+    f(['ลงชื่อ', { v: '', w: 190 }, 'ผู้ขอรับเงิน'], { ind: 304, mt: 26 }) + (mvHas(r && r.teacherName) ? wdTx('(' + r.teacherName + ')', { ind: 330, r: 70, al: 'center' }) : wdDot('({42})', { ind: 334 })) + (mvHas(r && r.teacherPos) ? wdTx('ตำแหน่ง ' + r.teacherPos, { ind: 330, r: 70, al: 'center' }) : wdDot('ตำแหน่ง{40}', { ind: 304 }));
+  const cell = (hd, b) => ({ b: b, c: hd.map(t => wdTx(t, { ind: 6 })).join('') + wdDot('ลงชื่อ {50}', { ind: 6, w: 308 }) + wdDot('({46})', { ind: 46, w: 308 }) + wdDot('ตำแหน่ง {46}', { ind: 6, w: 308 }) + wdDot('วันที่ {50}', { ind: 6, w: 308, mb: 4 }) });
+  const two = (a, b, o) => wdTbl(C2, [{ cells: [{ c: wdDot(a, Object.assign({ w: 316 }, o || {})) }, { c: wdDot(b, Object.assign({ w: 304 }, o || {})) }] }]);
+  const ex = (n, t) => wdP(wdR(n + '\t' + t, { fs: 13.5 }), { ind: 72, first: -20, lh: 26, tabs: [{ x: 72 }] });
+  const sg = (a, b) => ({ cells: [{ c: a }, { c: b }] }), sL = { w: 316 }, sR = { w: 304 };
+  const p2 = wdTx('-2-', { al: 'center', brk: 1, mb: 14 }) + wdTbl([312, 312], [{ cells: [cell(['ได้ตรวจสอบหลักฐานการเบิกจ่ายที่แนบ', 'ถูกต้องแล้ว', 'เห็นควรอนุมัติให้เบิกจ่ายได้'], 'tlbr'), cell(['อนุมัติให้จ่ายได้', '', ''], 'tlbr')] }]) + wdEnd() +
+    wdF(['ได้รับเงินค่าใช้จ่ายในการเดินทางราชการ จำนวน', v('', 1), 'บาท'], { mt: 24 }) + wdF(['(', v('', 1), ') ไว้เป็นการถูกต้องแล้ว']) +
+    wdTbl(C2, [sg(wdDot('ลงชื่อ {42}ผู้รับเงิน', sL), wdDot('ลงชื่อ {42}ผู้จ่ายเงิน', sR)), sg(wdDot('({44})', { ind: 34, w: 316 }), wdDot('({44})', { ind: 34, w: 304 })), sg(wdDot('ตำแหน่ง{46}', sL), wdDot('ตำแหน่ง{46}', sR)), sg(wdDot('วันที่ {50}', sL), wdDot('วันที่ {50}', sR))]) + wdEnd() +
+    wdF(['จากเงินยืมตามสัญญาเลขที่', v('', 1), 'วันที่', v('', 1)]) + wdTbl([624], [{ h: 20, cells: [{ b: 'b', c: wdP('', { lh: 18 }) }] }]) +
+    wdP(wdR('หมายเหตุ', { u: 1 }), { mt: 12 }) + [1, 2, 3, 4].map(() => wdF([v('', 1)])).join('') + wdTbl([624], [{ h: 20, cells: [{ b: 'b', c: wdP('', { lh: 18 }) }] }]) + wdTx('คำชี้แจง', { fs: 13.5, lh: 26, mt: 12 }) +
+    ex('1.', 'กรณีเดินทางเป็นหมู่คณะและจัดทำใบเบิกค่าใช้จ่ายรวมฉบับเดียวกัน หากระยะเวลาในการเริ่มและสิ้นสุดการเดินทางของแต่ละบุคคลแตกต่างกัน ให้แสดงรายละเอียดของวันเวลาที่แตกต่างของบุคคลนั้นในช่องหมายเหตุ') +
+    ex('2.', 'กรณียื่นขอเบิกค่าใช้จ่ายรายบุคคล ให้ผู้ขอรับเงินเป็นผู้ลงลายมือชื่อผู้รับเงินและวันเดือนปีที่รับเงิน กรณีที่มีการยืม ให้ระบุวันที่ที่ได้รับเงินยืม เลขที่สัญญายืมและวันที่ขออนุมัติเงินยืมด้วย') +
+    ex('3.', 'กรณีที่ยื่นขอค่าใช้จ่ายรวมเป็นหมู่คณะ ผู้ขอรับเงินมิต้องลงลายมือชื่อในช่องผู้รับเงิน ทั้งนี้ ให้ผู้มีสิทธิแต่ละคนลงลายมือชื่อผู้รับเงินในหลักฐานการจ่ายเงิน (ส่วนที่ 2)');
+  return { x: p1 + p2, m: [44, 79, 24, 91] };
+}
+const WD_FORMS = { f2: wdF206, f3: wdMemoAdv, f4: wdMemoRet, f5: wd8708, f6: wd8708p2, f7: wdStudent, f8: wdReceipt, f10: wd111 };
+const wdU8 = s => new TextEncoder().encode(s);
+function wdCrc(b) {
+  if (!WD.crc) { WD.crc = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; WD.crc[n] = c >>> 0; } }
+  let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = WD.crc[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function wdZip(files) {
+  const out = [], cen = []; let off = 0;
+  const num = (v, n) => { const a = []; for (let i = 0; i < n; i++) a.push((v >>> (8 * i)) & 255); return a; };
+  files.forEach(([name, d]) => {
+    const nm = wdU8(name), h = [].concat(num(20, 2), num(0, 2), num(0, 2), num(0, 2), num(0x5C21, 2), num(wdCrc(d), 4), num(d.length, 4), num(d.length, 4), num(nm.length, 2), num(0, 2));
+    out.push(new Uint8Array([0x50, 0x4B, 3, 4].concat(h)), nm, d);
+    cen.push(new Uint8Array([0x50, 0x4B, 1, 2].concat(num(20, 2), h, num(0, 2), num(0, 2), num(0, 2), num(0, 4), num(off, 4))), nm);
+    off += 30 + nm.length + d.length;
+  });
+  const sz = cen.reduce((a, b) => a + b.length, 0);
+  return new Blob(out.concat(cen, [new Uint8Array([0x50, 0x4B, 5, 6, 0, 0, 0, 0].concat(num(files.length, 2), num(files.length, 2), num(sz, 4), num(off, 4), [0, 0]))]), { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+}
+const WD_CDN = 'https:' + '/' + '/cdn.jsdelivr.net/npm/@apw-pdf/fonts@0.1.0/files/THSarabunPSK-';
+async function wdLoadFonts() {
+  if (WD.fonts || WD.noFont) return;
+  try {
+    const get = async n => { const c = new AbortController(), t = setTimeout(() => c.abort(), 8000); try { const r = await fetch(WD_CDN + n + '.ttf', { signal: c.signal }); if (!r.ok) throw 0; return await r.arrayBuffer(); } finally { clearTimeout(t); } };
+    const [a, b] = await Promise.all([get('Regular'), get('Bold')]);
+    const F = [new FontFace('MVWord', a.slice(0), { weight: '400' }), new FontFace('MVWord', b.slice(0), { weight: '700' })];
+    await Promise.all(F.map(f => f.load())); F.forEach(f => document.fonts.add(f));
+    WD.fonts = [new Uint8Array(a), new Uint8Array(b)];
+  } catch (e) { WD.noFont = true; try { await document.fonts.load("15px 'THSarabunMVW'"); await document.fonts.load("700 15px 'THSarabunMVW'"); } catch (x) { /* ใช้ฟอนต์สำรอง */ } }
+}
+const WD_GUID = ['7A1C5E20-3B4D-4F6A-8C9E-1D2F3A4B5C6D', '9B2D6F31-4C5E-4A7B-9DAF-2E3A4B5C6D7E'];
+function wdObf(d, g) { const k = g.replace(/-/g, '').match(/../g).map(x => parseInt(x, 16)).reverse(), o = d.slice(); for (let i = 0; i < 32; i++) o[i] ^= k[i % 16]; return o; }
+function wdBuild(key, r) {
+  Object.assign(WD, { fs: 15, lh: 30, w: 624, img: 0 });
+  const D = WD_FORMS[key](r), S1 = 'http:' + '/' + '/schemas.openxmlformats.org/', X = '<' + '?xml version="1.0" encoding="UTF-8" standalone="yes"?' + '>';
+  const PK = S1 + 'package/2006/', OD = S1 + 'officeDocument/2006/', WM = S1 + 'wordprocessingml/2006/main', CT = 'application/vnd.openxmlformats-officedocument.wordprocessingml.';
+  const ns = ' xmlns:w="' + WM + '" xmlns:r="' + OD + 'relationships" xmlns:wp="' + S1 + 'drawingml/2006/wordprocessingDrawing" xmlns:a="' + S1 + 'drawingml/2006/main" xmlns:pic="' + S1 + 'drawingml/2006/picture"';
+  const m = D.m.map(wdT), pg = D.land ? 'w:w="16838" w:h="11906" w:orient="landscape"' : 'w:w="11906" w:h="16838"';
+  const doc = X + '<w:document' + ns + '><w:body>' + D.x.replace(/@@PIC@@/g, S1 + 'drawingml/2006/picture') + '<w:sectPr><w:pgSz ' + pg + '/><w:pgMar w:top="' + m[0] + '" w:right="' + m[1] + '" w:bottom="' + m[2] + '" w:left="' + m[3] + '" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>';
+  const fn = ' w:ascii="' + WD_FONT + '" w:hAnsi="' + WD_FONT + '" w:eastAsia="' + WD_FONT + '" w:cs="' + WD_FONT + '"';
+  const styles = X + '<w:styles' + ns + '><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts' + fn + '/><w:noProof/><w:sz w:val="32"/><w:szCs w:val="32"/><w:lang w:val="en-US" w:eastAsia="en-US" w:bidi="th-TH"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>' +
+    '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/><w:rPr><w:noProof/></w:rPr></w:style></w:styles>';
+  const emb = WD.fonts ? '<w:embedRegular r:id="rId1" w:fontKey="{' + WD_GUID[0] + '}"/><w:embedBold r:id="rId2" w:fontKey="{' + WD_GUID[1] + '}"/>' : '';
+  const ftab = X + '<w:fonts' + ns + '><w:font w:name="' + WD_FONT + '"><w:altName w:val="TH Sarabun New"/><w:charset w:val="DE"/><w:family w:val="swiss"/><w:pitch w:val="variable"/>' + emb + '</w:font></w:fonts>';
+  const settings = X + '<w:settings' + ns + '>' + (WD.fonts ? '<w:embedTrueTypeFonts/>' : '') + '<w:hideSpellingErrors/><w:hideGrammaticalErrors/><w:proofState w:spelling="clean" w:grammar="clean"/><w:defaultTabStop w:val="720"/><w:characterSpacingControl w:val="doNotCompress"/>' +
+    '<w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http:' + '/' + '/schemas.microsoft.com/office/word" w:val="15"/></w:compat><w:themeFontLang w:val="en-US" w:bidi="th-TH"/></w:settings>';
+  const rel = L => X + '<Relationships xmlns="' + PK + 'relationships">' + L.map(([i, t, g]) => '<Relationship Id="' + i + '" Type="' + t + '" Target="' + g + '"/>').join('') + '</Relationships>', RT = OD + 'relationships/';
+  const types = X + '<Types xmlns="' + PK + 'content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="odttf" ContentType="application/vnd.openxmlformats-officedocument.obfuscatedFont"/>' +
+    [['document', 'document.main'], ['styles', 'styles'], ['settings', 'settings'], ['fontTable', 'fontTable']].map(x => '<Override PartName="/word/' + x[0] + '.xml" ContentType="' + CT + x[1] + '+xml"/>').join('') + '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>';
+  const core = X + '<cp:coreProperties xmlns:cp="' + PK + 'metadata/core-properties" xmlns:dc="http:' + '/' + '/purl.org/dc/elements/1.1/"><dc:title>' + wdX(MV_FORMS[key].t) + '</dc:title></cp:coreProperties>';
+  const F = [['[Content_Types].xml', wdU8(types)], ['_rels/.rels', wdU8(rel([['rId1', RT + 'officeDocument', 'word/document.xml'], ['rId2', PK + 'relationships/metadata/core-properties', 'docProps/core.xml']]))], ['docProps/core.xml', wdU8(core)], ['word/document.xml', wdU8(doc)],
+    ['word/styles.xml', wdU8(styles)], ['word/settings.xml', wdU8(settings)], ['word/fontTable.xml', wdU8(ftab)]];
+  const R = [['rId1', RT + 'styles', 'styles.xml'], ['rId2', RT + 'settings', 'settings.xml'], ['rId3', RT + 'fontTable', 'fontTable.xml']];
+  if (WD.img) { R.push(['rId9', RT + 'image', 'media/garuda.png']); F.push(['word/media/garuda.png', Uint8Array.from(atob(MV_IMG.garuda.replace(/_/g, '/')), c => c.charCodeAt(0))]); }
+  F.push(['word/_rels/document.xml.rels', wdU8(rel(R))]);
+  if (WD.fonts) { F.push(['word/_rels/fontTable.xml.rels', wdU8(rel([['rId1', RT + 'font', 'fonts/font1.odttf'], ['rId2', RT + 'font', 'fonts/font2.odttf']]))], ['word/fonts/font1.odttf', wdObf(WD.fonts[0], WD_GUID[0])], ['word/fonts/font2.odttf', wdObf(WD.fonts[1], WD_GUID[1])]); }
+  return wdZip(F);
+}
+async function mvWord(key, r, blank, btn) {
+  if (!WD_FORMS[key]) return;
+  if (btn) btn.disabled = true;
+  try {
+    await wdLoadFonts();
+    const rec = blank ? null : r, b = wdBuild(key, rec), a = document.createElement('a');
+    const nm = (MV_FORMS[key].t + (rec && rec.teacherName ? ' ' + rec.teacherName : blank ? ' ฟอร์มเปล่า' : '')).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+    a.href = URL.createObjectURL(b); a.download = nm + '.docx';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    toast('ดาวน์โหลดไฟล์ Word แล้ว — ดูในโฟลเดอร์ดาวน์โหลด');
+  } catch (e) { fail(e); }
+  finally { if (btn) btn.disabled = false; }
+}
 function mvPrint(key, r, blank) {
   const F = MV_FORMS[key]; if (!F) return false;
   const rec = blank ? null : r;

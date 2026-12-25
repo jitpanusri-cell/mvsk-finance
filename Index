@@ -983,7 +983,7 @@
           <div class="d-flex flex-column gap-1">
             <button type="button" class="dc2-back" data-bs-dismiss="modal">‹ สัญญายืม ส่งคืน เบิก</button>
             <h3 class="modal-title" id="dcModalTitle">สร้างสัญญายืมเงิน</h3>
-            <ol class="dc2-steps" aria-label="ขั้นตอน"><li class="on"><span>1</span>กรอกข้อมูล</li><li><span>2</span>ดูเอกสาร แล้วพิมพ์</li></ol>
+            <ol class="dc2-steps" aria-label="ขั้นตอน"><li class="on"><button type="button"><span>1</span><b>กรอกข้อมูล</b></button></li><li><button type="button"><span>2</span><b>ดูเอกสาร แล้วพิมพ์ / Word</b></button></li></ol>
           </div>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button>
         </div>
@@ -1038,7 +1038,7 @@
                 <div class="fsec"><span class="no">3</span><span>รายละเอียดค่าใช้จ่าย</span><span class="hint">ไม่มีราคาต่อหน่วย กรอกช่อง "เป็นเงิน" เอง</span></div>
                 <div class="fx c4 dc-travel-only">
                   <div class="fc"><label for="fDcPerdiem">ค่าเบี้ยเลี้ยง (บาท/วัน/คน)</label><input class="fi num" type="number" step="0.01" min="0" id="fDcPerdiem"></div>
-                  <div class="fc"><label for="fDcPerdiemDays">จำนวนวัน (เบี้ยเลี้ยง)</label><input class="fi num" type="number" step="0.5" min="0" id="fDcPerdiemDays" value="1"></div>
+                  <div class="fc"><label for="fDcPerdiemDays">จำนวนวัน (เบี้ยเลี้ยง) <span class="fpill">คำนวณจากเวลาเดินทาง</span></label><input class="fi num" type="number" step="0.5" min="0" id="fDcPerdiemDays" value="1"></div>
                   <div class="fc"><label for="fDcLodge">ค่าที่พัก (บาท/คืน/คน)</label><input class="fi num" type="number" step="0.01" min="0" id="fDcLodge"></div>
                   <div class="fc"><label for="fDcLodgeDays">จำนวนคืน (ที่พัก)</label><input class="fi num" type="number" step="1" min="0" id="fDcLodgeDays" value="0"></div>
                 </div>
@@ -1067,11 +1067,11 @@
               <div class="dc2-docs" id="dcDocs">
                 <div class="dc2-docs-h"><div><b>เอกสารที่จะพิมพ์</b><span class="hint"><span class="mvv-key">พื้นสีฟ้า</span> = ข้อมูลที่กรอก (ตอนพิมพ์ไม่มีสี)</span></div>
                   <button type="button" class="btnx sec sm" id="btnDcBackForm">แก้ไขข้อมูล</button></div>
-                <div class="dc2-blank" id="dcBlank"></div>
                 <nav class="dc2-tabs" id="dcDocTabs" aria-label="เอกสารในชุดนี้"></nav>
-                <div class="dc2-prev-bar"><b id="dcPrevTitle"></b><div class="d-flex gap-2 flex-wrap"><button type="button" class="btnx sec sm" id="btnDcPrevBlank"></button><button type="button" class="btnx pri sm" id="btnDcPrevPrint"></button></div></div>
+                <div class="dc2-prev-bar"><b id="dcPrevTitle"></b><div class="d-flex gap-2 flex-wrap"><button type="button" class="btnx sec sm" id="btnDcPrevBlank"></button><button type="button" class="btnx word sm" id="btnDcPrevWord"></button><button type="button" class="btnx pri sm" id="btnDcPrevPrint"></button></div></div>
                 <div class="mv-prev" id="dcPrev"></div>
                 <div class="small-x muted mt-2" id="dcPrevNote"></div>
+                <div class="dc2-blank" id="dcBlank"></div>
               </div>
             </div>
 
@@ -1081,6 +1081,7 @@
               <div class="dc2-box d-flex flex-column gap-2">
                 <button class="btnx pri w-100" id="btnDcSave"></button>
                 <button class="btnx sec w-100" id="btnDcPrintNow"></button>
+                <button class="btnx word w-100" id="btnDcWord"></button>
                 <button class="btnx sec w-100" id="btnDcChecklist"></button>
                 <span id="dcSaveHint" class="small-x muted text-center"></span>
                 <button class="btnx sec w-100" id="btnDcDel" style="color:var(--bad);border-color:var(--bad)">ลบรายการ</button>
@@ -1112,7 +1113,7 @@
           <div class="d-flex flex-column gap-1">
             <button type="button" class="dc2-back" data-bs-dismiss="modal">‹ สัญญายืม ส่งคืน เบิก</button>
             <h3 class="modal-title">ส่งคืนเงินยืม (ล้างหนี้)</h3>
-            <ol class="dc2-steps green" aria-label="ขั้นตอน"><li class="on"><span>1</span>กรอกข้อมูล</li><li><span>2</span>ดูบันทึกข้อความ แล้วพิมพ์</li></ol>
+            <ol class="dc2-steps green" aria-label="ขั้นตอน"><li class="on"><button type="button"><span>1</span><b>กรอกข้อมูล</b></button></li><li><button type="button"><span>2</span><b>ดูบันทึก แล้วพิมพ์ / Word</b></button></li></ol>
           </div>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button>
         </div>
@@ -1165,10 +1166,10 @@
               </div>
               <div class="dc2-docs" id="dcDrDocs">
                 <div class="dc2-docs-h"><div><b>เอกสารที่จะพิมพ์</b><span class="hint"><span class="mvv-key">พื้นสีฟ้า</span> = ข้อมูลที่กรอก (ตอนพิมพ์ไม่มีสี)</span></div></div>
-                <div class="dc2-blank" id="dcDrBlank"></div>
                 <nav class="dc2-tabs" id="dcDrTabs" aria-label="เอกสารในชุดนี้"></nav>
-                <div class="dc2-prev-bar"><b id="dcDrPrevTitle"></b><div class="d-flex gap-2 flex-wrap"><button type="button" class="btnx sec sm" id="btnDrPrevBlank"></button><button type="button" class="btnx pri sm" id="btnDrPrevPrint"></button></div></div>
+                <div class="dc2-prev-bar"><b id="dcDrPrevTitle"></b><div class="d-flex gap-2 flex-wrap"><button type="button" class="btnx sec sm" id="btnDrPrevBlank"></button><button type="button" class="btnx word sm" id="btnDrPrevWord"></button><button type="button" class="btnx pri sm" id="btnDrPrevPrint"></button></div></div>
                 <div class="mv-prev" id="dcDrPrev"></div>
+                <div class="dc2-blank" id="dcDrBlank"></div>
               </div>
             </div>
             <aside class="dc2-side">
@@ -1177,6 +1178,7 @@
               <div class="dc2-box d-flex flex-column gap-2">
                 <button class="btnx pri green w-100" id="btnDrSave"></button>
                 <button class="btnx sec w-100" id="btnDrSavePrint"></button>
+                <button class="btnx word w-100" id="btnDrWord"></button>
                 <button class="btnx sec w-100" id="btnDrBack">พิมพ์สัญญาด้านหลัง</button>
               </div>
             </aside>
