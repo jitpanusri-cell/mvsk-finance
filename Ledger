@@ -285,9 +285,9 @@ function ledgerExtLastDataRow_(sh, head) {
 
 function ledgerExtWrite_(sh, row, r) {
   sh.getRange(row, 1, 1, 4).setNumberFormat('@');
-  sh.getRange(row, 1, 1, 7).setValues([[ledgerThDate_(r.date), r.sourceCode, r.activityCode, r.budgetCode, r.item, r.amount, r.paid]]);
+  sh.getRange(row, 1, 1, 7).setValues([[ledgerThDate_(r.date), r.sourceCode, r.activityCode, r.budgetCode, keepCell_(r.item), r.amount, r.paid]]);
   sh.getRange(row, 8).setFormula('=F' + row + '-G' + row);
-  sh.getRange(row, 9, 1, 2).setValues([[r.owner, ledgerExtNote_(r)]]);
+  sh.getRange(row, 9, 1, 2).setValues([[keepCell_(r.owner), keepCell_(ledgerExtNote_(r))]]);
   sh.getRange(row, 6, 1, 3).setNumberFormat('#,##0.00');
   sh.getRange(row, 10).setWrap(true);
   sh.getRange(row, 11).setValue(r.id).setFontColor('#9AA3AF').setFontSize(8);

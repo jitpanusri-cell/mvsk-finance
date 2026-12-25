@@ -4245,13 +4245,13 @@ const dcIsTravel = r => !!r && dcIsTravelKind(r.kind);
 /* แท็บ → ประเภทที่แสดง / ประเภทตั้งต้นตามแบบ (กิจกรรม | เดินทาง) */
 const DC_TAB_KINDS = { loan: ['travel', 'loanAct'], return: ['travel', 'loanAct'], adv: ['advance', 'advTravel'] };
 const dcKindOf = (tab, ptype) => tab === 'adv' ? (ptype === 'travel' ? 'advTravel' : 'advance') : (ptype === 'travel' ? 'travel' : 'loanAct');
-/* วันครบกำหนดส่งใช้ (ระเบียบการเบิกเงินจากคลังฯ 2562 ข้อ 57): เดินทาง 15 วันนับจากวันกลับ / อื่น ๆ 30 วันนับจากวันรับเงิน */
+/* วันครบกำหนดส่งใช้ (ระเบียบการเบิกเงินจากคลังฯ 2562 ข้อ 65): เดินทาง 15 วันนับจากวันกลับ / อื่น ๆ 30 วันนับจากวันรับเงิน */
 function dcAddDays(iso, n) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ''))) return '';
   const p = iso.split('-').map(Number), d = new Date(Date.UTC(p[0], p[1] - 1, p[2] + n));
   return d.toISOString().slice(0, 10);
 }
-const dcDueOf = (kind, loanDate, dateTo) => kind === 'travel' && dateTo ? dcAddDays(dateTo, 15) : dcAddDays(loanDate || S.boot.today, 30);
+const dcDueOf = (kind, loanDate, dateTo) => kind === 'travel' ? (dateTo ? dcAddDays(dateTo, 15) : '') : dcAddDays(loanDate || S.boot.today, 30);
 
 /* ---------- ตารางรายการค่าใช้จ่าย (ใช้ทั้ง ยืม / ส่งคืน / เบิก) ----------
  * เก็บเป็น JSON ใน itemsText: [{n: รายการ, p: ราคาต่อหน่วย, q1, u1, q2, u2, a: จำนวนเงิน}]

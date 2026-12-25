@@ -18,14 +18,14 @@ class Sheet {
   getLastRow() { let i = this.d.length; while (i && !(this.d[i - 1] || []).some(v => v !== '' && v != null)) i--; return i; }
   getLastColumn() { return Math.max(0, ...this.d.map(r => r.length)); }
   appendRow(r) { this.d[this.getLastRow()] = r.map(parse); }
-  insertRowAfter() { this.max++; }
+  insertRowAfter() { this.max++; } insertRowsAfter(r, n) { this.max += n; }
   deleteRows(s, n) { if (n >= this.max - 1) throw new Error('ลบแถวที่ไม่ตรึงทั้งหมดไม่ได้'); this.d.splice(s - 1, n); this.max -= n; }
   setFrozenRows() {}
   getDataRange() { return this.getRange(1, 1, this.getLastRow(), this.getLastColumn()); }
   getRange(r, c, h = 1, w = 1) {
     const S = this, R = {
       getValues: () => Array.from({ length: h }, (_, i) => Array.from({ length: w }, (_, j) => { const v = (S.d[r - 1 + i] || [])[c - 1 + j]; return v === undefined ? '' : v; })),
-      setValues: a => { if (S.failSet) throw new Error('หลุดกลางคัน'); a.forEach((x, i) => { const q = S.d[r - 1 + i] = S.d[r - 1 + i] || []; x.forEach((v, j) => q[c - 1 + j] = parse(v)); }); return R; },
+      setValues: a => { if (S.failSet) throw new Error('หลุดกลางคัน'); if (r - 1 + h > S.max) throw new Error('เกินขอบชีต'); a.forEach((x, i) => { const q = S.d[r - 1 + i] = S.d[r - 1 + i] || []; x.forEach((v, j) => q[c - 1 + j] = parse(v)); }); return R; },
       setValue: v => R.setValues([[v]]),
       clearContent: () => { for (let i = 0; i < h; i++) S.d[r - 1 + i] = []; return R; }
     };

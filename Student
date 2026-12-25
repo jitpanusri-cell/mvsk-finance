@@ -501,6 +501,9 @@ function setStudentStatus(studentId, acadYear, status) {
  */
 function importStudents(acadYear, rows, term) {
   requireWrite_('finance');
+  return withLock_(() => importStudents_(acadYear, rows, term));   // อ่านรายชื่อเดิมในล็อก กันทับการแก้ของอีกคน
+}
+function importStudents_(acadYear, rows, term) {
   acadYear = num_(acadYear);
   if (acadYear < 2500) throw new Error('ปีการศึกษาไม่ถูกต้อง');
   if (!rows || !rows.length) throw new Error('ไม่มีข้อมูลนักเรียน');
@@ -543,8 +546,10 @@ function importStudents(acadYear, rows, term) {
       leftTerm: txt_(wasActive ? term : o.leftTerm), fromTerm: txt_(o.fromTerm), phone: txt_(o.phone) }));
   });
   return withLock_(() => {
-    deleteWhere_('Students', o => num_(o.acadYear) === acadYear);
+    // เขียนชุดใหม่ให้สำเร็จก่อน แล้วค่อยลบแถวเดิม — ถ้าหลุดกลางคัน รายชื่อเดิมยังอยู่ครบ
+    const lastOld = sh_('Students').getLastRow();
     appendObjects_('Students', out);
+    deleteWhere_('Students', (o, row) => row <= lastOld && num_(o.acadYear) === acadYear);
     const cidAll = out.filter(s => s.citizenId).length;
     audit_('import', 'Students', '', { acadYear: acadYear, term: merge ? term : '', count: seen ? Object.keys(seen).length : 0,
       added: merge ? added : '', removed: removed, errors: errs.length, cid: cidAll, cidBad: cidBad });
@@ -586,7 +591,7 @@ function updateCitizenIds(acadYear, rows) {
     const cols = {};
     // ค่าเดิมของคอลัมน์ตัวเลขยาว เขียนกลับเป็นข้อความ (กัน Sheets แปลงเลขบัตร/บัญชีเป็นตัวเลขแล้วตัด 0 หน้า)
     FIELDS.forEach(f => { if (c(f) >= 0) cols[f] = data.slice(1).map(row => { const v = row[c(f)];
-      return [TXT[f] && v !== '' && v != null ? "'" + (typeof v === 'number' ? v.toFixed(0) : String(v).replace(/^'/, '')) : v]; }); });
+      return [TXT[f] && v !== '' && v != null ? "'" + (typeof v === 'number' ? v.toFixed(0) : String(v).replace(/^'/, '')) : keepCell_(v)]; }); });
     const cnt = { citizenId: 0, parentName: 0, phone: 0, bank: 0, accountName: 0, bankAccount: 0 };
     let matched = 0, byNo = 0, total = 0;
     data.slice(1).forEach((row, i) => {
@@ -599,7 +604,7 @@ function updateCitizenIds(acadYear, rows) {
       matched++;
       FIELDS.forEach(f => {
         if (!cols[f] || !hit.v[f]) return;
-        cols[f][i] = [TXT[f] ? "'" + hit.v[f] : hit.v[f]];
+        cols[f][i] = ["'" + hit.v[f]];
         cnt[f]++;
       });
     });
@@ -617,6 +622,9 @@ function updateCitizenIds(acadYear, rows) {
  */
 function closeUnclaimed(term, fund) {
   const u = requireWrite_('finance');
+  return withLock_(() => closeUnclaimed_(term, fund, u));   // คิดยอดจากข้อมูลสดในล็อก
+}
+function closeUnclaimed_(term, fund, u) {
   const t = getPaymentTracking(term, fund);
   const S = t.summary;
   const src = 'studentpay:' + term + ':' + fund;

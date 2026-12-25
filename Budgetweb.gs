@@ -51,7 +51,8 @@ function doGet(e) {
   const p = pages[page] || pages.Budget;
   let t;
   try { t = HtmlService.createTemplateFromFile(p[0]); } catch (err) { t = HtmlService.createTemplateFromFile('Budget'); }
-  t.loanTab = (e && e.parameter && e.parameter.t) ? String(e.parameter.t) : '';
+  const lt = (e && e.parameter && e.parameter.t) ? String(e.parameter.t) : '';
+  t.loanTab = ['loan', 'return', 'adv'].indexOf(lt) >= 0 ? lt : '';   // รับเฉพาะค่าที่รู้จัก กันฝังสคริปต์ผ่านลิงก์
   t.gkey = GROUPS[page] ? page : 'plan';
   t.G = GROUPS[t.gkey];
   return t.evaluate().setTitle(p[1])
@@ -66,7 +67,7 @@ function include(name) { return HtmlService.createHtmlOutputFromFile(name).getCo
 function island(page) {
   const t = HtmlService.createTemplateFromFile('Island');
   t.page = page || ''; t.url = getScriptUrl();
-  let staff = ''; try { staff = getConf_('staffUrl'); } catch (e) { }
+  let staff = ''; try { staff = staffUrl_(); } catch (e) { }
   t.staffUrl = staff;
   return t.evaluate().getContent();
 }
@@ -88,6 +89,17 @@ function getConf_(key) {
   return '';
 }
 
+/** ลิงก์ปุ่มเจ้าหน้าที่: รับเฉพาะเว็บแอปของ Google (กันชีตถูกแก้ให้ชี้ไปเว็บปลอม) */
+function staffUrl_() {
+  const u = getConf_('staffUrl');
+  return /^https:\/\/script\.google\.com\/(a\/|macros\/)[^\s"'<>]+$/.test(u) ? u : '';
+}
+/** ลิงก์รูปที่ใส่ใน CSS url("...") ได้ปลอดภัย: https เท่านั้น และแปลงเครื่องหมายที่ใช้แทรก CSS */
+function imgUrl_(u) {
+  u = str_(u);
+  return /^https:\/\//i.test(u) ? u.replace(/["'()\\<>\s]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')) : '';
+}
+
 function getAnnouncements() {
   const sh = sheet_(SHEET_NAME);
   if (!sh || sh.getLastRow() < 2) return [];
@@ -100,8 +112,8 @@ function getAnnouncements() {
       if (!links.length && r[6]) { try { links = JSON.parse(r[6]) || []; } catch (e) { links = []; } }
       const m = str_(r[0]).match(/^ANN-(\d{10,})/);
       return {
-        id: str_(r[0]), date: str_(r[1]), title: str_(r[2]), details: str_(r[3]), imageUrl: str_(r[4]).split(/\s*\n\s*/)[0] || '',
-        images: str_(r[4]).split(/\s*\n\s*/).filter(String),
+        id: str_(r[0]), date: str_(r[1]), title: str_(r[2]), details: str_(r[3]), imageUrl: imgUrl_(str_(r[4]).split(/\s*\n\s*/)[0]),
+        images: str_(r[4]).split(/\s*\n\s*/).map(imgUrl_).filter(String),
         types: annTypes_(r[5]), type: annTypes_(r[5])[0], links: links,
         pinned: str_(r[21]) === 'PIN', createdAt: m ? Number(m[1]) : 0
       };
@@ -118,7 +130,7 @@ function getSlides() {
   if (!sh || sh.getLastRow() < 2) return [];
   return sh.getRange(2, 1, sh.getLastRow() - 1, 9).getValues()
     .filter(r => str_(r[1]) && str_(r[6]) !== 'HIDDEN')
-    .map(r => ({ imageUrl: str_(r[1]), title: str_(r[2]), subtitle: str_(r[3]), link: str_(r[4]), linkText: str_(r[5]) }));
+    .map(r => ({ imageUrl: imgUrl_(r[1]), title: str_(r[2]), subtitle: str_(r[3]), link: str_(r[4]), linkText: str_(r[5]) }));
 }
 
 /* ส่วน "งานการเงินและบัญชี" (ชีต งานการเงิน — จัดการได้ที่ระบบการเงิน > เว็บไซต์ หรือแก้ในชีตตรง)
@@ -129,7 +141,7 @@ function embedUrl_(u) {
   if (/drive\.google\.com|docs\.google\.com/.test(u) && d) return 'https://drive.google.com/file/d/' + d[1] + '/preview';
   const y = u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/);
   if (y) return 'https://www.youtube.com/embed/' + y[1];
-  return u;
+  return '';   // ฝังในหน้าเว็บได้เฉพาะไฟล์ Google Drive และ YouTube
 }
 function getFinItems(name) {
   if (name && !/^(งาน|ขั้นตอนชำระเงิน$)/.test(String(name))) return null;   // เปิดสาธารณะ: อ่านได้เฉพาะชีตเอกสารกลุ่มงาน
@@ -169,7 +181,7 @@ function buildHomeData_() {
   try { news = getAnnouncements(); } catch (e) { }
   try { slides = getSlides(); } catch (e) { }
   let staffUrl = '';
-  try { staffUrl = getConf_('staffUrl'); } catch (e) { }
+  try { staffUrl = staffUrl_(); } catch (e) { }
   let fin = null;
   try { fin = getFinItems(); } catch (e) { }
   let sup = null;

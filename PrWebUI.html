@@ -518,11 +518,31 @@ $('pwColor').onchange = function () { $('pwBody').focus(); document.execCommand(
 $('pwBody').addEventListener('paste', e => {
   const html = e.clipboardData && e.clipboardData.getData('text/html'); if (!html) return;
   e.preventDefault();
-  const d = document.createElement('div'); d.innerHTML = html;
+  const d = new DOMParser().parseFromString(html, 'text/html').body;
   d.querySelectorAll('script,style,meta,link,img,iframe').forEach(x => x.remove());
   d.querySelectorAll('*').forEach(x => ['class', 'style', 'id'].forEach(k => x.removeAttribute(k)));
-  document.execCommand('insertHTML', false, d.innerHTML);
+  document.execCommand('insertHTML', false, pwClean(d.innerHTML));
 });
+
+/* กรอง HTML ของข่าวก่อนแสดงในช่องแก้ไข: ตัดสคริปต์ on... และลิงก์ที่ไม่ใช่ http/mailto (ชีตอาจถูกแก้จากภายนอก) */
+function pwClean(html) {
+  const OK = 'B STRONG I EM U BR P DIV SPAN FONT UL OL LI A H1 H2 H3 H4 BLOCKQUOTE HR SMALL SUB SUP'.split(' ');
+  const root = new DOMParser().parseFromString(String(html || ''), 'text/html').body;
+  Array.from(root.querySelectorAll('*')).reverse().forEach(c => {
+    if (!OK.includes(c.tagName)) {
+      if (['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'SVG', 'MATH', 'TEMPLATE', 'NOSCRIPT', 'IMG'].includes(c.tagName.toUpperCase())) c.remove();
+      else c.replaceWith(...c.childNodes);
+      return;
+    }
+    Array.from(c.attributes).forEach(a => {
+      const n = a.name.toLowerCase();
+      if (n === 'href' && c.tagName === 'A') { if (!/^(https?:|mailto:|tel:)/i.test(a.value.trim())) c.removeAttribute(a.name); }
+      else if (n === 'style') c.setAttribute('style', (a.value.match(/(color|font-weight|font-size|text-align)\s*:[^;]+/gi) || []).filter(x => !/url/i.test(x)).join(';'));
+      else if (!(c.tagName === 'FONT' && ['color', 'size', 'face'].includes(n)) && !(c.tagName === 'A' && ['target', 'rel'].includes(n))) c.removeAttribute(a.name);
+    });
+  });
+  return root.innerHTML;
+}
 
 function pwOpenNews(a) {
   PW.edit = a;
@@ -532,7 +552,7 @@ function pwOpenNews(a) {
   const y = a ? pwYmd(a.date) : PW.data.today;
   $('pwDate').value = y || ''; $('pwDate').dataset.raw = a && !y ? a.date : '';
   $('pwExp').value = a ? a.expire : '';
-  $('pwBody').innerHTML = a ? a.details : '';
+  $('pwBody').innerHTML = a ? pwClean(a.details) : '';
   PW.imgs = a ? (a.images || []).slice() : []; PW.uploading = 0; $('pwImg').value = ''; pwRenderGal();
   $('pwLinks').innerHTML = ''; (a ? a.links : []).forEach(l => pwLinkRow(l.name, l.url)); if (!a) pwLinkRow();
   $('pwVis').checked = a ? !a.isHidden : true; $('pwPin').checked = a ? a.pinned : false;

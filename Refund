@@ -77,7 +77,7 @@ function saveRefund(obj) {
         base.amount = amt;
       }
       updateObject_('Refunds', obj.id, base);
-      audit_('update', 'Refunds', obj.id, base);
+      audit_('update', 'Refunds', obj.id, { before: cur, after: base });
       return obj.id;
     }
     const fund = String(obj.fund || '');

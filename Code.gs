@@ -93,7 +93,7 @@ function doGet() {
       '<div style="font-family:sans-serif;padding:40px;text-align:center">' +
       '<h2>ไม่มีสิทธิ์เข้าใช้งาน</h2><p>บัญชี ' + escHtml_(user.email || '(ไม่ทราบอีเมล)') +
       ' ยังไม่ได้รับสิทธิ์ กรุณาติดต่อผู้ดูแลระบบให้เพิ่มในชีต Users</p>' +
-      (user.email ? '' : '<p style="color:#666">ระบบอ่านอีเมลผู้ใช้ไม่ได้ — ให้ Deploy แบบ "เรียกใช้ในฐานะ: ผู้ใช้ที่เข้าถึงเว็บแอป" และแชร์ไฟล์ชีตให้ผู้ใช้</p>') +
+      (user.email ? '' : '<p style="color:#666">ระบบอ่านอีเมลผู้ใช้ไม่ได้ — ให้เข้าด้วยบัญชี @mvsk.ac.th และให้ผู้ดูแล Deploy ด้วยบัญชี @mvsk.ac.th แบบ "เรียกใช้ในฐานะ: ฉัน" (ห้ามแชร์ไฟล์ชีตให้ผู้ใช้)</p>') +
       '</div>')
       .setTitle('งบประมาณ สพฐ.').setFaviconUrl(FAVICON_URL_);
   }
@@ -473,7 +473,7 @@ function currentUser_() {
   if (_curUserCache_) return _curUserCache_;    // อีเมลผู้ใช้ไม่เปลี่ยนระหว่างการรัน 1 ครั้ง — แคชไว้กันอ่านชีต Users ซ้ำ
   // ใช้อีเมลผู้เปิดหน้าเว็บเท่านั้น (ไม่ fallback เป็นเจ้าของสคริปต์ เพื่อไม่ให้ทุกคนได้สิทธิ์ admin)
   const email = (Session.getActiveUser().getEmail() || '').toLowerCase();
-  const u = readObjects_('Users').find(r => String(r.email).toLowerCase() === email && isTrue_(r.active));
+  const u = email && readObjects_('Users').find(r => String(r.email).toLowerCase() === email && isTrue_(r.active));   // อ่านอีเมลไม่ได้ = ไม่มีสิทธิ์
   if (!u || !ROLES[u.role]) return (_curUserCache_ = { email: email, name: '', role: '', roleLabel: '', pages: [] });
   const pages = ROLES[u.role].pages === '*'
     ? ['dashboard', 'allocation', 'receipt', 'expense', 'activity', 'account', 'students', 'reconcile', 'balance', 'refund', 'ktb', 'docs', 'print', 'settings', 'users']
@@ -672,7 +672,9 @@ function appendObjects_(name, list) {
   if (!list.length) return;
   const sh = sh_(name);
   const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
-  sh.getRange(sh.getLastRow() + 1, 1, list.length, head.length)
+  const last = sh.getLastRow(), short = last + list.length - sh.getMaxRows();
+  if (short > 0) sh.insertRowsAfter(sh.getMaxRows(), short);   // ชีตมีแถวว่างไม่พอ
+  sh.getRange(last + 1, 1, list.length, head.length)
     .setValues(list.map(o => head.map(h => toCell_(h, o[h]))));
   _clearRowCache_(name);
 }
@@ -694,7 +696,7 @@ function updateObject_(name, id, obj) {
   return false;
 }
 
-/** ลบทุกแถวที่ตรงเงื่อนไข (คืนจำนวนที่ลบ) */
+/** ลบทุกแถวที่ตรงเงื่อนไข pred(แถว, เลขแถวในชีต) (คืนจำนวนที่ลบ) */
 function deleteWhere_(name, pred) {
   const sh = sh_(name);
   if (sh.getLastRow() < 2) return 0;
@@ -703,7 +705,7 @@ function deleteWhere_(name, pred) {
   const data = sh.getRange(2, 1, sh.getLastRow() - 1, lastCol).getValues();
   const offMs = tzOffsetMs_(Session.getScriptTimeZone());
   const hit = [];
-  data.forEach((r, i) => { if (r.some(v => v !== '' && v !== null) && pred(rowToObj_(head, r, offMs))) hit.push(i + 2); });
+  data.forEach((r, i) => { if (r.some(v => v !== '' && v !== null) && pred(rowToObj_(head, r, offMs), i + 2)) hit.push(i + 2); });
   if (!hit.length) return 0;
   // ลบเฉพาะแถวที่ตรงเงื่อนไข (จากล่างขึ้นบน) — ไม่ล้างทั้งชีตแล้วเขียนใหม่ เพราะถ้าหลุดกลางคันข้อมูลหายทั้งชีต
   // และการเขียนกลับทำให้ 0 นำหน้าเลขบัญชี/ภาคเรียน "1/2569" ถูก Sheets แปลงค่า
@@ -870,6 +872,12 @@ function money_(n) {
 }
 function todayIso_() { return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'); }
 function isoToDate_(iso) { const p = String(iso).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+/** วันที่ต้องเป็น yyyy-MM-dd ปี ค.ศ. (กันกรอกปี พ.ศ. ลงช่อง ค.ศ.) */
+function checkDate_(iso, label) {
+  const y = /^\d{4}-\d{2}-\d{2}$/.test(String(iso || '')) ? Number(String(iso).slice(0, 4)) : 0;
+  if (!y) throw new Error('กรุณาระบุ' + label);
+  if (y < 2000 || y > 2400) throw new Error(label + 'ไม่ถูกต้อง (ปี ' + y + ')');
+}
 function newId_(prefix) { return (prefix || 'ID') + '-' + Utilities.getUuid().replace(/-/g, '').slice(0, 10); }
 function escHtml_(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 let _lockDepth_ = 0;

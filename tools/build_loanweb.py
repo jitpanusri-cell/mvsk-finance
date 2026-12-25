@@ -47,7 +47,7 @@ index = sub1(index, "<?!= include('CSS'); ?>", css, 'css')
 pre = """<script>
 window.__PUBLIC_DOCS = true;
 window.__LOAN_CONF = <?!= loanConfJson_(); ?>;
-window.__LOAN_T = <?!= JSON.stringify(String(loanTab || '')); ?>;
+window.__LOAN_T = <?!= JSON.stringify(String(loanTab || '')).replace(/</g, '\\\\u003c'); ?>;
 window.__PUBLIC_API = function (fn, args) {
   var C = window.__LOAN_CONF || {};
   if (fn === 'getDocsPageData') {

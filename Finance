@@ -53,7 +53,7 @@ function saveReceipt(obj) {
   obj = obj || {};
   const fy = Number(obj.fy);
   if (!fy) throw new Error('ไม่ระบุปีงบประมาณ');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(obj.date || ''))) throw new Error('กรุณาระบุวันที่');
+  checkDate_(obj.date, 'วันที่');
   if (!getFunds_().some(f => f.code === obj.fund)) throw new Error('รายการเงินไม่ถูกต้อง');
   const amount = round2_(num_(obj.amount));
   if (!(amount > 0)) throw new Error('จำนวนเงินต้องมากกว่า 0');
@@ -72,8 +72,9 @@ function saveReceipt(obj) {
  
   return withLock_(() => {
     if (obj.id) {
-      if (!updateObject_('Receipts_Finance', obj.id, rec)) throw new Error('ไม่พบรายการ');
-      audit_('update', 'Receipts_Finance', obj.id, rec);
+      const old = readObjects_('Receipts_Finance').find(r => String(r.id) === String(obj.id));
+      if (!old || !updateObject_('Receipts_Finance', obj.id, rec)) throw new Error('ไม่พบรายการ');
+      audit_('update', 'Receipts_Finance', obj.id, { before: old, after: rec });
       return obj.id;
     }
     rec.id = newId_('RF'); rec.source = 'manual'; rec.createdBy = u.email; rec.createdAt = new Date();
@@ -121,7 +122,7 @@ function saveExpense(obj) {
   obj = obj || {};
   const fy = Number(obj.fy);
   if (!fy) throw new Error('ไม่ระบุปีงบประมาณ');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(obj.date || ''))) throw new Error('กรุณาระบุวันที่');
+  checkDate_(obj.date, 'วันที่');
   if (!getFunds_().some(f => f.code === obj.fund)) throw new Error('รายการเงินไม่ถูกต้อง');
   if (!/^[12]\/\d{4}$/.test(String(obj.term || ''))) throw new Error('กรุณาเลือกภาคเรียน');
   const amount = round2_(num_(obj.amount));
@@ -146,6 +147,7 @@ function saveExpense(obj) {
     const prevAmt = cur && cur.fund === obj.fund && Number(cur.fy) === fy ? num_(cur.amount) : 0;
     const balanceAfter = fr ? round2_(fr.balance + prevAmt - amount) : 0;
     const warns = [];
+    if (fyOf_(rec.date) !== fy) warns.push('วันที่จ่ายอยู่ในปีงบประมาณ ' + fyOf_(rec.date) + ' แต่บันทึกลงปีงบ ' + fy);
     if (fr && balanceAfter < -0.004) warns.push('จ่ายเกินเงินจัดสรรของ' + fr.name + ' อยู่ ' + money_(-balanceAfter) + ' บาท');
     else if (fr) {
       // เทียบกับเงินที่เข้าบัญชีจริง (จัดสรรแล้วแต่เงินอาจยังไม่เข้า)
@@ -161,7 +163,7 @@ function saveExpense(obj) {
     let id = obj.id;
     if (id) {
       updateObject_('Expenses_Finance', id, rec);
-      audit_('update', 'Expenses_Finance', id, rec);
+      audit_('update', 'Expenses_Finance', id, { before: cur, after: rec });
     } else {
       id = rec.id = newId_('EF'); rec.source = 'manual'; rec.createdBy = u.email; rec.createdAt = new Date();
       appendObject_('Expenses_Finance', rec);

@@ -56,3 +56,31 @@ t('ครูกดโอนเงินไม่ได้ / โอนแล้�
 t('ข้อมูลส่งใช้เดิม (ไม่มีสถานะ) นับเป็นรับรองแล้ว', () => { const W = base(); const id = loan(W);
   W.run(`appendObject_('Doc_LoanReturns',{id:'old',requestId:'${id}',seq:1,date:'2026-06-01',kind:'receipt',amount:3000})`);
   eq(W.run(`saveLoanReturnBatch({requestId:'${id}',date:'2026-06-05',items:[{t:'a',amt:2000}]})`).pending, false); eq(W.run("readObjects_('Doc_Requests')[0].status"), 'closed'); });
+
+/* ---------- รอบตรวจ 2 (25 ธ.ค. 69) ---------- */
+t('นำเข้ารายชื่อหลุดกลางคัน รายชื่อเดิมต้องอยู่ครบ', () => { const W = base(); W.sheets.Students.failSet = true;
+  throws(() => W.run("importStudents(2569,[{studentId:'09999',firstName:'ใหม่',lastName:'ก',grade:'ม.1',room:'1',no:1}],'1/2569')"));
+  W.sheets.Students.failSet = false; eq(col(W, 'Students', 'studentId'), ['01001', '01002', '01003']); });
+t('นำเข้ารายชื่อแทนที่ปีเดิม ปีอื่นไม่หาย ชีตแถวไม่พอก็ขยาย', () => { const W = base(); W.sheets.Students.max = 4;
+  W.run("importStudents(2569,[{studentId:'01002',firstName:'ข',lastName:'ข',grade:'ม.1',room:'1',no:1},{studentId:'09999',firstName:'ใหม่',lastName:'ก',grade:'ม.1',room:'1',no:2}],'1/2569')");
+  eq(col(W, 'Students', 'studentId'), ['01001', '01002', '09999']); eq(col(W, 'Students', 'bankAccount'), ['0123456789', '0987654321', '']); });
+t('ชื่อมีคำนำหน้า/เว้นวรรคต่างกัน ก็รับรองหรือโอนให้ตัวเองไม่ได้', () => { const W = base(); W.run("saveUser({email:'f@x.com',isNew:true,name:'สมชาย ใจดี',role:'finance',active:true})"); W.me = 'f@x.com';
+  const id = loan(W, { teacherName: 'นายสมชาย  ใจดี' }); throws(() => W.run(`markDocTransferred({id:'${id}',payDate:'2026-06-01'})`));
+  eq(W.run(`saveLoanReturnBatch({requestId:'${id}',date:'2026-06-05',items:[{t:'a',amt:5000}]})`).pending, true); });
+t('ยืมเดินทางไม่ระบุวันกลับ โอนไม่ได้จนกว่าจะกรอกวันครบกำหนด', () => { const W = base(); const id = loan(W, { kind: 'travel' });
+  throws(() => W.run(`markDocTransferred({id:'${id}',payDate:'2026-06-01'})`)); eq(W.run(`markDocTransferred({id:'${id}',payDate:'2026-06-01',dueDate:'2026-06-20'})`).dueDate, '2026-06-20'); });
+t('แถวผู้ใช้ที่อีเมลว่าง ไม่ให้สิทธิ์คนที่อ่านอีเมลไม่ได้', () => { const W = base(); W.run("appendObject_('Users',{email:'',name:'x',role:'admin',active:true})"); W.me = ''; eq(W.run('currentUser_().role'), ''); });
+t('รายจ่าย: ปี พ.ศ. บันทึกไม่ได้ / วันที่คนละปีงบเตือน / แก้แล้วเก็บค่าเดิม', () => { const W = base();
+  const e = o => `saveExpense(Object.assign({date:'2026-06-01',fy:2569,term:'1/2569',fund:'TEACH',description:'x',amount:1000}, ${JSON.stringify(o)}))`;
+  throws(() => W.run(e({ date: '2569-06-01' }))); eq(/ปีงบประมาณ 2570/.test(W.run(e({ date: '2026-11-01' })).warning), true);
+  const id = W.run(e({})).id; W.run(e({ id: id, amount: 9000 })); const a = JSON.parse(W.run("readObjects_('AuditLog').pop().detail")); eq([a.before.amount, a.after.amount], [1000, 9000]); });
+t('อัปข้อมูล DMC: ชื่อผู้ปกครองขึ้นต้นด้วย = ไม่กลายเป็นสูตร', () => { const W = base(); W.run("updateCitizenIds(2569,[{studentId:'01002',firstName:'ข',lastName:'ข',parentName:'=1+1'}])");
+  eq(col(W, 'Students', 'parentName')[1], '=1+1'); });
+t('เว็บสาธารณะ: กันค่าอันตรายจากลิงก์และชีต', () => { const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'Budgetweb.gs'), 'utf8');
+  const g = require('vm').createContext({ conf: '', HtmlService: { XFrameOptionsMode: {}, createTemplateFromFile: () => g.T } });
+  const O = {}; ['setTitle', 'addMetaTag', 'setXFrameOptionsMode', 'setFaviconUrl'].forEach(k => O[k] = () => O); g.T = { evaluate: () => O };
+  require('vm').runInContext(src + "\ngetConf_ = () => conf;", g); const r = c => require('vm').runInContext(c, g);
+  r("doGet({parameter:{page:'Loan',t:'</scr'+'ipt>'}})"); eq(g.T.loanTab, ''); r("doGet({parameter:{page:'Loan',t:'return'}})"); eq(g.T.loanTab, 'return');
+  g.conf = 'https://evil.example/login'; eq(r('staffUrl_()'), ''); g.conf = 'https://script.google.com/a/mvsk.ac.th/macros/s/AK_x-1/exec'; eq(r('staffUrl_()'), g.conf);
+  eq(r("embedUrl_('javascript:alert(1)')"), ''); eq(r("embedUrl_('https://drive.google.com/file/d/10p8JXa1B-B_sxkrwkW7c30TKe8W_ob95/view')"), 'https://drive.google.com/file/d/10p8JXa1B-B_sxkrwkW7c30TKe8W_ob95/preview');
+  eq(r(`imgUrl_('https://a.b/x");color:red')`), 'https://a.b/x%22%29;color:red'); eq(r("imgUrl_('https://drive.google.com/thumbnail?id=1A&sz=w1000')"), 'https://drive.google.com/thumbnail?id=1A&sz=w1000'); });
