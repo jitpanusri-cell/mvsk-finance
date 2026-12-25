@@ -131,8 +131,10 @@ function staffUrl_() {
   return /^https:\/\/script\.google\.com\/(a\/|macros\/)[^\s"'<>]+$/.test(u) ? u : '';
 }
 /** ลิงก์รูปที่ใส่ใน CSS url("...") ได้ปลอดภัย: https เท่านั้น และแปลงเครื่องหมายที่ใช้แทรก CSS */
-function imgUrl_(u) {
+function imgUrl_(u, w) {
   u = str_(u);
+  const d = /drive\.google\.com/.test(u) && (u.match(/\/d\/([\w-]{20,})/) || u.match(/[?&]id=([\w-]{20,})/));
+  if (d) return 'https://lh3.googleusercontent.com/d/' + d[1] + '=w' + (w || 1200);   // ลิงก์ thumbnail ของ Drive ไม่ขึ้นบน iPhone ที่ล็อกอิน Google
   return /^https:\/\//i.test(u) ? u.replace(/["'()\\<>\s]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')) : '';
 }
 
@@ -149,7 +151,7 @@ function getAnnouncements() {
       const m = str_(r[0]).match(/^ANN-(\d{10,})/);
       return {
         id: str_(r[0]), date: str_(r[1]), title: str_(r[2]), details: str_(r[3]), imageUrl: imgUrl_(str_(r[4]).split(/\s*\n\s*/)[0]),
-        images: str_(r[4]).split(/\s*\n\s*/).map(imgUrl_).filter(String),
+        images: str_(r[4]).split(/\s*\n\s*/).map(x => imgUrl_(x)).filter(String),
         types: annTypes_(r[5]), type: annTypes_(r[5])[0], links: links,
         pinned: str_(r[21]) === 'PIN', createdAt: m ? Number(m[1]) : 0
       };
@@ -166,7 +168,7 @@ function getSlides() {
   if (!sh || sh.getLastRow() < 2) return [];
   return sh.getRange(2, 1, sh.getLastRow() - 1, 9).getValues()
     .filter(r => str_(r[1]) && str_(r[6]) !== 'HIDDEN')
-    .map(r => ({ imageUrl: imgUrl_(r[1]), title: str_(r[2]), subtitle: str_(r[3]), link: str_(r[4]), linkText: str_(r[5]) }));
+    .map(r => ({ imageUrl: imgUrl_(r[1], 1920), title: str_(r[2]), subtitle: str_(r[3]), link: str_(r[4]), linkText: str_(r[5]) }));
 }
 
 /* ส่วน "งานการเงินและบัญชี" (ชีต งานการเงิน — จัดการได้ที่ระบบการเงิน > เว็บไซต์ หรือแก้ในชีตตรง)
@@ -191,7 +193,7 @@ function getFinItems(name) {
       const ty = str_(r[1]), o = { type: ['pdf', 'link', 'manual', 'form'].indexOf(ty) >= 0 ? ty : 'video', title: str_(r[2]), date: str_(r[9]), url: str_(r[3]).replace(/\\n/g, '\n'), embed: embedUrl_(r[3]), linkText: str_(r[4]), link: str_(r[5]) };
       if (w > 10) {   // งานพัสดุ: คู่มือ/แบบฟอร์ม มีรูป หมวด บรรทัดเล็ก คำอธิบาย
         const im = str_(r[10]), d = im.match(/\/d\/([\w-]{20,})/) || im.match(/[?&]id=([\w-]{20,})/);
-        o.img = d ? 'https://drive.google.com/thumbnail?id=' + d[1] + '&sz=w1000' : im;
+        o.img = d ? 'https://lh3.googleusercontent.com/d/' + d[1] + '=w1000' : im;
         o.cat = str_(r[11]); o.sub = str_(r[12]); o.desc = str_(r[13]);
       }
       return o;
@@ -203,14 +205,35 @@ function getFinItems(name) {
 function getHomeData() {
   let rev = '';
   try { rev = getConf_('webRev'); } catch (e) { }
-  const cache = CacheService.getScriptCache(), key = 'home_' + rev;
+  const cache = CacheService.getScriptCache(), key = 'home2_' + rev;
   try { const c = cache.get(key); if (c) return JSON.parse(c); } catch (e) { }
   const out = buildHomeData_();
-  try {
-    const j = JSON.stringify(out);
-    if (Utilities.newBlob(j).getBytes().length < 100000) cache.put(key, j, 300);
-  } catch (e) { }
+  const j = JSON.stringify(out);
+  try { if (Utilities.newBlob(j).getBytes().length < 100000) cache.put(key, j, 300); } catch (e) { }
+  if (out.news.length) saveSnap_(j);   // อ่านชีตไม่สำเร็จ ไม่ทับชุดเดิม
   return out;
+}
+
+/* สำเนาข้อมูลหน้าเว็บชุดล่าสุด เก็บใน Script Properties (ช่องละไม่เกิน 9KB จึงตัดเป็นท่อน)
+ * ฝังไปกับหน้าเว็บ ข่าวจึงขึ้นทันทีโดยไม่ต้องรออ่านชีต แล้วหน้าเว็บถามชุดใหม่ตามหลังเอง */
+const SNAP_CUT_ = 2800, SNAP_MAX_ = 60;
+function readSnap_() {
+  const p = PropertiesService.getScriptProperties().getProperties(), n = Number(p.snap_n || 0);
+  let j = '';
+  for (let i = 0; i < n; i++) j += p['snap_' + i] || '';
+  return n && j.length === Number(p.snap_len) ? j : '';
+}
+function saveSnap_(j) {
+  try {
+    const n = Math.ceil(j.length / SNAP_CUT_);
+    if (n > SNAP_MAX_ || j === readSnap_()) return;
+    const o = { snap_n: String(n), snap_len: String(j.length) };
+    for (let i = 0; i < n; i++) o['snap_' + i] = j.substr(i * SNAP_CUT_, SNAP_CUT_);
+    PropertiesService.getScriptProperties().setProperties(o);
+  } catch (e) { }
+}
+function homeSnap() {
+  try { const j = readSnap_(); JSON.parse(j); return j.replace(/</g, '\\u003c').replace(/\//g, '\\/').replace(/\u2028|\u2029/g, ' '); } catch (e) { return 'null'; }
 }
 function buildHomeData_() {
   let news = [], slides = [];

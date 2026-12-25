@@ -245,7 +245,7 @@
     .scp i { flex: none; font-style: normal; color: var(--ink-3); } .scp i::after { content: '.'; }
 
     .nb .mt { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin-bottom: 8px; }
-    .lb { font: 600 14.5px 'IBM Plex Sans Thai', sans-serif; color: #8a6412; } .lb.hot { color: #b3261e; } .lb.pin { color: var(--navy); } .lb .ic { display: none; }
+    .lb { font: 600 14.5px 'IBM Plex Sans Thai', sans-serif; color: #8a6412; } .lb.pin { color: var(--navy); } .lb .ic { display: none; }
 
     /* ข่าวน้อยกว่า 3 เรื่อง: ไม่ปล่อยที่ว่าง */
     .ngrid.n2 { grid-template-columns: repeat(2, 1fr); } .ngrid.n1 { grid-template-columns: 1fr; }

@@ -12,6 +12,7 @@
 </head>
 <body>
   <?!= include('Icons'); ?>
+  <script>window.MV_SNAP = <?!= homeSnap() ?>;</script>
 
   <div class="main-container">
 
@@ -19,7 +20,7 @@
 
     <div class="site-header">
       <div class="header-content">
-        <img src="https://www.mvsk.ac.th/images/logo.png" alt="MVSK LOGO" class="logo-main" onerror="this.onerror=null;this.src='https://lh3.googleusercontent.com/d/1PVf5EA7ntHrhJBLbwOuobqWfd9mvscY8'">
+        <img data-logo alt="MVSK LOGO" class="logo-main">
         <h1 class="finance-title">งานพัสดุและสินทรัพย์</h1>
         <span class="school-subtitle-th">โรงเรียนมหาวชิราวุธ จังหวัดสงขลา</span>
         <span class="school-subtitle-en">MAHAVAJIRAVUDH CHANGWATSONGKHLA SCHOOL</span>
@@ -89,7 +90,7 @@
   <footer class="ft" id="contact">
     <div class="wrap cols">
       <div>
-        <div class="fb"><img src="https://drive.google.com/thumbnail?id=1PVf5EA7ntHrhJBLbwOuobqWfd9mvscY8&sz=w200" alt=""><span><b>งานพัสดุและสินทรัพย์</b>กลุ่มบริหารงบประมาณ โรงเรียนมหาวชิราวุธ จังหวัดสงขลา</span></div>
+        <div class="fb"><img data-logo alt=""><span><b>งานพัสดุและสินทรัพย์</b>กลุ่มบริหารงบประมาณ โรงเรียนมหาวชิราวุธ จังหวัดสงขลา</span></div>
         <p>เลขที่ 19 ถนนราชดำเนิน ตำบลบ่อยาง<br>อำเภอเมืองสงขลา จังหวัดสงขลา 90000</p>
       </div>
       <div>
@@ -249,13 +250,12 @@
       reveal();
     }
 
-    if (window.google && google.script && google.script.run) google.script.run.withSuccessHandler(function (d) {
+    mvHome(function (d) {
       d = d || {};
       renderNews(d.news);
-      if (google.script.url) google.script.url.getLocation(function (l) { if (l && l.parameter && l.parameter.news) openNews(l.parameter.news); });
+      mvNews(d.news, openNews);
       renderSup(d.sup === undefined ? null : d.sup);
-    }).withFailureHandler(function () { renderSup([]); }).getHomeData();
-    else renderSup(null);
+    }, function () { renderSup([]); });
 
     var io = null;
     function reveal() {

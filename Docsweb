@@ -48,7 +48,7 @@
     <?!= island('docs'); ?>
     <div class="site-header">
       <div class="header-content">
-        <img src="https://www.mvsk.ac.th/images/logo.png" alt="MVSK LOGO" class="logo-main" onerror="this.onerror=null;this.src='https://lh3.googleusercontent.com/d/1PVf5EA7ntHrhJBLbwOuobqWfd9mvscY8'">
+        <img data-logo alt="MVSK LOGO" class="logo-main">
         <h1 class="finance-title">ไฟล์เอกสาร</h1>
         <span class="school-subtitle-th">โรงเรียนมหาวชิราวุธ จังหวัดสงขลา</span>
         <span class="school-subtitle-en">MAHAVAJIRAVUDH CHANGWATSONGKHLA SCHOOL</span>
@@ -71,7 +71,7 @@
         <div class="fgrid" id="grid">
           <? for (var i = 0; i < DOC_FILES.length; i++) { var F = DOC_FILES[i]; ?>
           <article class="fc" data-cat="<?= F.cat ?>" data-name="<?= F.name ?>" data-pdf="<?= F.pdf ?>">
-            <button type="button" class="cov" data-view aria-label="ดูตัวอย่าง <?= F.name ?>"><svg class="ic"><use href="#i-file"/></svg><img src="https://drive.google.com/thumbnail?id=<?= F.pdf ?>&sz=w600" alt="หน้าปก <?= F.name ?>" loading="<?= i < 4 ? 'eager' : 'lazy' ?>" onerror="this.style.display='none'"></button>
+            <button type="button" class="cov" data-view aria-label="ดูตัวอย่าง <?= F.name ?>"><svg class="ic"><use href="#i-file"/></svg><img src="https://lh3.googleusercontent.com/d/<?= F.pdf ?>=w600" alt="หน้าปก <?= F.name ?>" loading="<?= i < 4 ? 'eager' : 'lazy' ?>" onerror="this.style.display='none'"></button>
             <div class="fb2">
               <h3><?= F.name ?></h3>
               <div class="acts">
@@ -91,7 +91,7 @@
   <footer class="ft" id="contact">
     <div class="wrap cols">
       <div>
-        <div class="fb"><img src="https://drive.google.com/thumbnail?id=1PVf5EA7ntHrhJBLbwOuobqWfd9mvscY8&sz=w200" alt=""><span><b>กลุ่มบริหารงบประมาณ</b>โรงเรียนมหาวชิราวุธ จังหวัดสงขลา</span></div>
+        <div class="fb"><img data-logo alt=""><span><b>กลุ่มบริหารงบประมาณ</b>โรงเรียนมหาวชิราวุธ จังหวัดสงขลา</span></div>
         <p>เลขที่ 19 ถนนราชดำเนิน ตำบลบ่อยาง<br>อำเภอเมืองสงขลา จังหวัดสงขลา 90000</p>
       </div>
       <div><h4>โทรศัพท์</h4><ul><li>โรงเรียน 074-311006</li><li>งานการเงิน 074-311006 ต่อ 102</li></ul></div>
