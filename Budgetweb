@@ -233,10 +233,9 @@
       section { padding: 48px 0; }
       .sh h2 { font-size: 27px; }
       .spot { padding: 16px 16px 20px; border-radius: 12px; margin: 0 -6px; } .spot .ph { border-radius: 10px; } .spot .tt, .spot .item:hover .tt { font-size: 22px; } .thumbs { gap: 8px; }
-      .grid { grid-template-columns: 1fr; gap: 12px; }
-      .grid .item { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: start; }
-      .grid .item .ph { margin: 14px 0 14px 14px; border-radius: 8px; } .grid .ph .cnt, .grid .ph .dots { display: none; }
-      .grid .nb { padding: 12px 14px 14px; gap: 5px; } .grid .tt { font-size: 17px; line-height: 1.45; }
+      .grid { grid-template-columns: 1fr; gap: 18px; }
+      .grid .item { margin: 0 -6px; }
+      .grid .nb { padding: 14px 16px 18px; gap: 8px; } .grid .tt { font-size: 19px; line-height: 1.45; }
       .grid .file { font-size: 14.5px; padding: 8px 12px; min-height: 44px; } .grid .file span { white-space: normal; line-height: 1.4; }
       .spot { gap: 16px; } .spot .rt { gap: 0; } .spot .cta { margin-top: 0; } .spot .act { margin-top: 16px; } .spot .meta { font-size: 15px; } .spot .tt, .spot .item:hover .tt { margin: 8px 0 6px; }
       .all { margin-top: 22px; } .bar { gap: 12px; margin-bottom: 16px; } .sh { margin-bottom: 18px; }
