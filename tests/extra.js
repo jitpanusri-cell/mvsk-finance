@@ -161,7 +161,7 @@ function reg70() { const W = base(), s = new W.Sheet('เงินงบปร�
   s.d[4][20] = 'คืน'; W.ext.F70 = { getSheets: () => [s], getName: () => 'x', getUrl: () => 'u' }; W.run("setLedgerExt(2570,'F70')"); return { W, s }; }
 t('ทะเบียนคุมแบบ 2570: ผูกไฟล์ไม่แก้ไฟล์ และนำเข้ายอดใช้+วันที่ถูกต้อง ไม่ซ้ำ', () => { const { W, s } = reg70(); eq(s.maxC, 22);
   eq(W.run('importLedgerFromExt(2570).count'), 2); eq(W.run('importLedgerFromExt(2570).count'), 0); const R = W.run('getLedgerData(2570).rows'); eq(R.map(r => [r.date, r.amount, r.paid, r.budgetCode, r.docIn]), [['2026-11-06', 720720, 720720, '2000445', 'ว1'], ['2026-11-13', 80000, 0, '-', 'ว2']]);
-  eq(R[0].uses[0].date, '2026-11-12'); eq(s.d[2][22], 'รหัสอ้างอิง'); eq(s.d[3][6], 720720); });
+  eq(R[0].uses[0].date, '2026-11-12'); eq([s.d[2].length, s.maxC, s.d[3].length], [22, 22, 22]); eq(s.d[3][6], 720720); });
 t('ทะเบียนคุมแบบ 2570: บันทึกใช้เงินลงช่องครั้งที่ 1–5 ไม่แตะช่องอื่น และไม่ทับยอดที่คนอื่นแก้ในไฟล์', () => { const { W, s } = reg70(); W.run('importLedgerFromExt(2570)'); const id = W.run("getLedgerData(2570).rows[1].id");
   for (let k = 1; k <= 6; k++) eq(W.run(`saveLedgerUse({ledgerId:'${id}',date:'2026-12-0${k}',amount:${k}}).warn`), ''); eq([7, 9, 11, 13, 15].map(c => s.d[4][c]), [1, 2, 3, 4, 11]); eq(+s.d[4][16], +beD(2569, 12, 6)); eq([s.d[4][1], s.d[4][20]], ['ว2', 'คืน']); eq(s.f['5,18'], '=H5+J5+L5+N5+P5');
   s.d[4][7] = 500; throws(() => W.run(`saveLedgerUse({ledgerId:'${id}',date:'2026-12-07',amount:1})`)); eq(s.d[4][7], 500);
@@ -200,3 +200,8 @@ t('ซิงก์ KTB จากโฟลเดอร์: ไม่ซ้ำก�
   const I = () => W.run("readObjects_('KTB_Items').filter(x=>x.src).map(x=>[x.expenseCat,x.customName,x.name,x.amount,x.budgetType,x.loanFlag,x.loanDueDate])"); eq(I(), [['ลูกหนี้เงินยืม', 'กิจกรรม ก', 'นายทดสอบ หนึ่ง', 100, 'off', true, '2027-01-01'], ['ค่าใช้สอยอื่นๆ', 'ข', 'ร้าน ค', 50.5, 'bud', false, '']]);
   const id = W.run("readObjects_('KTB_Items').find(x=>x.amount===50.5).id"); W.run(`saveKtbItem({id:'${id}',fy:2570,date:'2026-12-02',bankAccount:'ต่างธนาคาร',fundSource:'6',name:'ร้าน ค',amount:50.5})`); eq(bal(), 942.5);
   f.p = 'ktb2'; f.t = 2; const r2 = W.run("ktbSyncFolder_('K')"); eq(r2.msg, 'เพิ่ม 1 ปรับ 0 เอาออก 1'); if (!/ร้าน ค 50.50 มีในระบบแต่ไม่มีในไฟล์/.test(r2.warn)) throw new Error(r2.warn); eq(bal(), 942.5); });
+t('ทะเบียนคุมแบบ 2570: ไม่เขียนอะไรในไฟล์ตอนซิงก์ และยังจับคู่ได้เมื่อย้าย/แทรก/แก้แถว', () => { const { W, s } = reg70(); const snap = () => JSON.stringify([s.d, s.f || {}, s.maxC]), S = () => W.run('ledgerSyncFile_(2570)').msg; const a = snap();
+  eq(S(), 'รายการใหม่ 2 แก้ไข 0'); eq(snap(), a); eq(S(), 'รายการใหม่ 0 แก้ไข 0'); const ids = W.run("getLedgerData(2570).rows.map(r=>r.id)");
+  const n = s.d[4].slice(); n[1] = 'ว9'; n[4] = '777'; n[5] = 'แทรก'; n[6] = 5; const x = s.d[3]; s.d[3] = s.d[4]; s.d[4] = n; s.d[5] = x; eq(S(), 'รายการใหม่ 1 แก้ไข 0'); 
+  s.d[3][5] = 'HCEC เปลี่ยนชื่อ'; s.d[5][19] = 'ผู้รับผิดชอบใหม่'; const b = snap(); eq(S(), 'รายการใหม่ 0 แก้ไข 2'); eq(snap(), b); const R = W.run('getLedgerData(2570).rows'); eq([R.length, R.find(r => r.id === ids[1]).item, R.find(r => r.id === ids[0]).owner], [3, 'HCEC เปลี่ยนชื่อ', 'ผู้รับผิดชอบใหม่']);
+  eq(W.run(`saveLedgerUse({ledgerId:'${ids[1]}',date:'2026-12-01',amount:9}).warn`), ''); eq([s.d[3][7], s.d[4][7], s.d[3].length], [9, '', 22]); s.d.splice(4, 1); eq(S(), 'รายการใหม่ 0 แก้ไข 0 มีในระบบแต่ไม่มีในไฟล์ 1'); });

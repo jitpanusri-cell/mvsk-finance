@@ -406,7 +406,7 @@ function getKtbMonthExport(ym) {
  * เปลี่ยนไฟล์ปลายทางได้ที่ Settings → ktbLogSheetId
  * ========================================================= */
 var KTB_SYNC_HOLD = false;
-const KTB_LOG_SHEET_DEFAULT = '18cstdU7rgNJBvlsBC523Pqta2cZuT9-muu36qeGWdDY';
+const KTB_LOG_SHEET_DEFAULT = '';   // ว่าง = ไม่เขียนชีตภายนอก (ตั้ง ktbLogSheetId ใน Settings เมื่อต้องการใช้)
 const KTB_LOG_TAB = 'ข้อมูลแจ้งโอน';
 const KTB_LOG_HEAD = ['เดือน', 'วันที่โอน', 'ที่', 'รายการ', 'ชื่อ-สกุล', 'บัญชีปลายทาง', 'วันที่เงินเข้า', 'ประเภทงบ',
   'ตัดยอดจากประเภทเงิน', 'หมวดรายจ่าย', 'จำนวนเงิน', 'หมายเหตุ', 'ผู้บันทึก', 'วันเวลาที่บันทึก', 'วันที่โอน (ISO)', 'รหัสรายการ'];
@@ -437,7 +437,7 @@ function ktbLogSheet_() {
 /** เขียนข้อมูลของวันโอน (และวันเดิม ถ้ารายการถูกย้ายวัน) ลงชีตภายนอก · คืนข้อความเตือนถ้าเขียนไม่ได้ (ไม่ทำให้การบันทึกล้ม) */
 function ktbSyncLog_(date, date2) {
   const dates = [].concat(date, date2).filter((d, i, a) => d && a.indexOf(d) === i);
-  if (!dates.length) return '';
+  if (!dates.length || !String(getSettingsMap_().ktbLogSheetId || KTB_LOG_SHEET_DEFAULT).trim()) return '';
   try {
     const sh = ktbLogSheet_(), isoCol = KTB_LOG_HEAD.length - 1;
     const school = getSettingsMap_();
@@ -581,8 +581,6 @@ function ktbSyncFolder_(id) {
   if (!dates.length) { if (!bad.length) seen.forEach(s => P.setProperty(s[0], s[1])); return { msg: 'ไม่มีการเปลี่ยนแปลง', warn: bad.join('\n') }; }
   const r = withLock_(() => ktbApplyDays_(day, dates));
   if (!bad.length) seen.forEach(s => P.setProperty(s[0], s[1]));
-  const w = r.touched.length ? ktbSyncLog_(r.touched) : '';
-  if (w) bad.push(w);
   return { msg: r.added || r.updated || r.removed ? 'เพิ่ม ' + r.added + ' ปรับ ' + r.updated + ' เอาออก ' + r.removed : 'ไม่มีการเปลี่ยนแปลง', warn: bad.concat(r.warn).join('\n') };
 }
 function ktbApplyDays_(day, dates) {
