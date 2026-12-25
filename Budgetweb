@@ -50,15 +50,17 @@
     .menu-card { background: rgba(255, 255, 255, .08); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, .12); border-radius: 24px; padding: 24px; display: flex; align-items: center; transition: all .4s cubic-bezier(.16, 1, .3, 1); position: relative; overflow: hidden; opacity: 0; animation: up .9s .4s var(--ease) forwards; }
     .menu-card + .menu-card { animation-delay: .5s; }
     .menu-card::before { content: ''; position: absolute; top: 0; left: 0; width: 6px; height: 100%; background: #fbbc04; border-radius: 24px 0 0 24px; }
-    .menu-card:hover { transform: translateY(-8px) scale(1.02); background: rgba(255, 255, 255, .12); border-color: rgba(251, 188, 4, .5); box-shadow: 0 20px 40px rgba(0, 0, 0, .4); }
     .card-content { display: flex; align-items: center; gap: 20px; width: 100%; margin-left: 10px; }
     .icon-wrapper { width: 56px; height: 56px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .1); border-radius: 16px; display: flex; align-items: center; justify-content: center; transition: all .4s ease; flex-shrink: 0; }
     .icon-svg { width: 28px; height: 28px; fill: #fff; transition: fill .4s; }
     .card-title { font-size: 20px; font-weight: 500; color: #fff; flex-grow: 1; }
     .arrow-circle { width: 40px; height: 40px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .1); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; transition: all .4s cubic-bezier(.16, 1, .3, 1); }
-    .menu-card:hover .icon-wrapper { background: rgba(251, 188, 4, .15); border-color: #fbbc04; transform: rotate(5deg) scale(1.1); }
-    .menu-card:hover .icon-svg { fill: #fbbc04; }
-    .menu-card:hover .arrow-circle { background: #fbbc04; color: #0f172a; border-color: #fbbc04; transform: translateX(8px) scale(1.1); box-shadow: 0 0 15px rgba(251, 188, 4, .5); }
+    @media (hover: hover) {
+      .menu-card:hover { transform: translateY(-8px) scale(1.02); background: rgba(255, 255, 255, .12); border-color: rgba(251, 188, 4, .5); box-shadow: 0 20px 40px rgba(0, 0, 0, .4); }
+      .menu-card:hover .icon-wrapper { background: rgba(251, 188, 4, .15); border-color: #fbbc04; transform: rotate(5deg) scale(1.1); }
+      .menu-card:hover .icon-svg { fill: #fbbc04; }
+      .menu-card:hover .arrow-circle { background: #fbbc04; color: #0f172a; border-color: #fbbc04; transform: translateX(8px) scale(1.1); box-shadow: 0 0 15px rgba(251, 188, 4, .5); }
+    }
     .hctl { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 0 20px 34px; flex-wrap: wrap; }
     .cap { display: none; align-items: center; gap: 12px; color: #fff; background: rgba(15, 23, 42, .55); border: 1px solid rgba(255, 255, 255, .12); backdrop-filter: blur(12px); border-radius: 40px; padding: 8px 10px 8px 20px; max-width: 720px; }
     .cap.has { display: inline-flex; }
@@ -146,7 +148,7 @@
     .thumbs button .ph { border-radius: 0; box-shadow: none; }
     .thumbs button:hover { opacity: 1; } .thumbs button.on { opacity: 1; box-shadow: 0 0 0 3px #fbbc04; }
 
-    .all { margin-top: 64px; }
+    .all { margin-top: 36px; }
     .bar { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; margin-bottom: 30px; }
     .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
     .tabs button { padding: 9px 20px; font-family: 'IBM Plex Sans Thai'; font-weight: 500; font-size: 15.5px; color: var(--navy); background: #fff; border-radius: 99px; box-shadow: inset 0 0 0 1px #c5d3ea; transition: background .2s, color .2s; }
@@ -159,8 +161,8 @@
     .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px 28px; }
     .grid .item { background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; transition: border-color .2s; position: relative; }
     .grid .item:hover { border-color: #9fb0ca; }
-    .grid .nb { display: grid; gap: 10px; padding: 18px 22px 24px; }
-    .grid .tt { font-size: 18.5px; }
+    .grid .nb { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 10px; padding: 18px 22px 24px; }
+    .grid .tt { font-size: 18.5px; overflow-wrap: anywhere; }
     .empty { grid-column: 1 / -1; text-align: center; color: var(--ink-3); padding: 40px 0; }
     .btn-out { display: inline-flex; align-items: center; gap: 10px; border: 1px solid var(--navy); color: var(--navy); padding: 11px 26px; font-family: 'IBM Plex Sans Thai'; font-weight: 500; transition: all .25s; }
     .btn-out:hover { background: var(--navy); color: #fff; }
@@ -195,8 +197,6 @@
     footer a:hover { color: #fff; }
     footer .bt { border-top: 1px solid rgba(255, 255, 255, .08); }
     footer .bt .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 16px; padding-bottom: 16px; font-size: 13.5px; }
-
-    .hero-in { will-change: transform, opacity; }
 
     .modal { position: fixed; inset: 0; z-index: 100; background: rgba(11, 26, 51, .6); display: none; justify-content: center; align-items: flex-start; padding: 48px 16px; overflow-y: auto; opacity: 0; transition: opacity .25s; }
     .modal.on { display: flex; }
@@ -233,7 +233,25 @@
       section { padding: 48px 0; }
       .sh h2 { font-size: 27px; }
       .spot { padding: 16px 16px 20px; border-radius: 12px; margin: 0 -6px; } .spot .ph { border-radius: 10px; } .spot .tt, .spot .item:hover .tt { font-size: 22px; } .thumbs { gap: 8px; }
-      .grid { grid-template-columns: 1fr; gap: 24px; }
+      .grid { grid-template-columns: 1fr; gap: 12px; }
+      .grid .item { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: start; }
+      .grid .item .ph { margin: 14px 0 14px 14px; border-radius: 8px; } .grid .ph .cnt, .grid .ph .dots { display: none; }
+      .grid .nb { padding: 12px 14px 14px; gap: 5px; } .grid .tt { font-size: 17px; line-height: 1.45; }
+      .grid .file { font-size: 14.5px; padding: 8px 12px; min-height: 44px; } .grid .file span { white-space: normal; line-height: 1.4; }
+      .spot { gap: 16px; } .spot .rt { gap: 0; } .spot .cta { margin-top: 0; } .spot .act { margin-top: 16px; } .spot .meta { font-size: 15px; } .spot .tt, .spot .item:hover .tt { margin: 8px 0 6px; }
+      .all { margin-top: 22px; } .bar { gap: 12px; margin-bottom: 16px; } .sh { margin-bottom: 18px; }
+      /* ภาพใหญ่บนโทรศัพท์: ปุ่ม 6 งานอยู่ครบในจอเดียว ข่าวอยู่ถัดลงมาทันที */
+      .hero { min-height: 0; }
+      .hero-in { padding: 0 14px 18px; justify-content: flex-start; }
+      .site-header { padding: 94px 8px 20px; }
+      .site-header img.logo { width: 104px; margin-bottom: 10px; }
+      .finance-title { font-size: 29px; margin-bottom: 2px; } .school-subtitle-th { font-size: 16.5px; } .school-subtitle-en { font-size: 10.5px; margin-top: 4px; letter-spacing: 1px; }
+      .menu-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .menu-card { padding: 14px 10px 14px 16px; border-radius: 16px; min-height: 100px; } .menu-card::before { width: 5px; border-radius: 16px 0 0 16px; }
+      .card-content { flex-direction: column; align-items: flex-start; gap: 8px; margin-left: 4px; }
+      .icon-wrapper { width: 38px; height: 38px; border-radius: 11px; } .icon-svg { width: 21px; height: 21px; }
+      .card-title { font-size: 16px; line-height: 1.4; } .arrow-circle { display: none; }
+      .hctl { padding: 0 14px 18px; } .hctl:not(:has(.bars button + button)) { padding-bottom: 6px; }
       .tabs { flex-wrap: nowrap; overflow-x: auto; margin: 0 -18px; padding: 2px 18px; scrollbar-width: none; max-width: 100vw; } .tabs button { white-space: nowrap; } .srch { width: 100%; }
       .qs { grid-template-columns: 1fr 1fr; gap: 12px; } .q { padding: 18px; min-height: 132px; font-size: 16.5px; }
       footer .cols { grid-template-columns: 1fr; gap: 28px; padding: 40px 18px 28px; }
@@ -313,7 +331,7 @@
 
   <section id="news">
     <div class="wrap">
-      <div class="sh rv"><h2>ข่าวประชาสัมพันธ์</h2><a class="link-more" href="#all" data-go="all">ค้นหาข่าวทั้งหมด<svg class="ic"><use href="#i-down"/></svg></a></div>
+      <div class="sh rv"><h2>ข่าวประชาสัมพันธ์</h2><a class="link-more" href="#all" data-go="all">ค้นหาข่าว<svg class="ic"><use href="#i-down"/></svg></a></div>
       <div class="feat" id="feat"></div>
       <div class="all" id="all">
         <div class="bar rv">
@@ -377,7 +395,7 @@
   <script>
     var TYPES = { 'alert': 'ด่วนที่สุด', 'finance-alert': 'งานการเงิน', 'supplies-alert': 'งานพัสดุ', 'plan-alert': 'งานแผนงาน', 'bank-alert': 'ธนาคารโรงเรียน', 'control-alert': 'ควบคุมภายใน', 'office-alert': 'งานสำนักงาน', 'student-alert': 'นักเรียน', 'teacher-alert': 'ครู', 'general': 'ข่าวทั่วไป', 'document': 'เอกสาร/ดาวน์โหลด' };
     var DEF_SLIDE = { imageUrl: 'https:' + String.fromCharCode(47, 47) + 'lh3.googleusercontent.com/d/1z1tiStUX6sSO5Fg1by-5HPU7mJ2oX8No=w1920', title: 'กลุ่มบริหารงบประมาณ', subtitle: 'โรงเรียนมหาวชิราวุธ จังหวัดสงขลา' };
-    var PAGE = 6, DUR = 7000;
+    var PAGE = 12, DUR = 7000;
     var ST = { featIds: [], news: [], slides: [], type: 'all', q: '', shown: PAGE, cur: 0, timer: null, openId: '' };
     var BASE = (document.getElementById('baseUrl').textContent || '').trim();
 
@@ -461,7 +479,7 @@
     }, 6500);
     function renderFeat() {
       var L = ST.news.slice().sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); });
-      L = L.slice(0, 4);
+      L = L.slice(0, 1);   /* ข่าวล่าสุดใบใหญ่ ข่าวที่เหลือแสดงครบด้านล่าง */
       ST.featIds = L.map(function (x) { return x.id; });
       $('feat').innerHTML = L.length ? spot(L) : '<div class="empty">ยังไม่มีข่าวประชาสัมพันธ์</div>'; SP.i = 0;
     }
@@ -552,14 +570,12 @@
     $('next').onclick = function () { show(ST.cur + 1); };
     $('moreBtn').onclick = function () { ST.shown += PAGE; renderAll(); };
     var qt; $('q').oninput = function () { var v = this.value; clearTimeout(qt); qt = setTimeout(function () { ST.q = v.trim(); ST.shown = PAGE; renderAll(); }, 180); };
-    var heroIn = document.querySelector('.hero-in'), ticking = false;
+    var ticking = false;
     window.addEventListener('scroll', function () {
       if (ticking) return; ticking = true;
       requestAnimationFrame(function () {
         var y = window.scrollY, H = document.documentElement.scrollHeight - innerHeight;
         $('head').classList.toggle('scrolled', y > 20);
-
-        if (y < innerHeight) { heroIn.style.transform = 'translateY(' + y * 0.3 + 'px)'; heroIn.style.opacity = String(Math.max(0, 1 - y / (innerHeight * 0.8))); }
         ticking = false;
       });
     }, { passive: true });
