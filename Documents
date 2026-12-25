@@ -237,8 +237,8 @@ function docOtherLoans_(cur) {
 
 /**
  * การเงินบันทึกว่าโอนเงินแล้ว (หรือแก้วันที่โอน)
- * o: {id, payDate, dueDate?, reason?, ktbItemId?} — เงินยืม: dueDate ว่าง = คิดตามระเบียบ (เดินทาง 15 วันหลังกลับ / อื่น ๆ 30 วันหลังรับเงิน)
- * ผู้ยืมมีสัญญาอื่นค้าง ต้องระบุ reason จึงบันทึกได้ (เก็บในประวัติ)
+ * o: {id, payDate, dueDate?, ktbItemId?} — เงินยืม: dueDate ว่าง = คิดตามระเบียบ (เดินทาง 15 วันหลังกลับ / อื่น ๆ 30 วันหลังรับเงิน)
+ * ผู้ยืมมีสัญญาอื่นค้าง → บันทึกโอนไม่ได้ (ระเบียบฯ 2562 ข้อ 59)
  */
 function markDocTransferred(o) {
   const u = requireWrite_('docs');
@@ -261,11 +261,10 @@ function markDocTransferred(o) {
       if (due < o.payDate) throw new Error('วันครบกำหนดต้องไม่ก่อนวันที่โอนเงิน');
       rec.loanDueDate = due;
       const other = String(cur.status || 'draft') === 'draft' ? docOtherLoans_(cur) : [];
-      if (other.length && !String(o.reason || '').trim())
-        throw new Error('ผู้ยืมยังมีสัญญาค้าง ' + other.length + ' สัญญา ต้องระบุเหตุผลก่อนบันทึกโอน');
+      if (other.length) throw new Error('ผู้ยืมยังมีสัญญาค้าง ' + other.length + ' สัญญา ให้ยืมใหม่ไม่ได้จนกว่าจะล้างหนี้เดิม (ระเบียบฯ 2562 ข้อ 59)');
     }
     updateObject_('Doc_Requests', o.id, rec);
-    audit_('transfer', 'Doc_Requests', o.id, { payDate: o.payDate, dueDate: rec.loanDueDate || '', reason: String(o.reason || ''), before: { status: cur.status, payDate: cur.payDate, loanDueDate: cur.loanDueDate } });
+    audit_('transfer', 'Doc_Requests', o.id, { payDate: o.payDate, dueDate: rec.loanDueDate || '', before: { status: cur.status, payDate: cur.payDate, loanDueDate: cur.loanDueDate } });
     return { payDate: o.payDate, dueDate: rec.loanDueDate || '' };
   });
 }

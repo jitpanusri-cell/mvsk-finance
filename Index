@@ -824,7 +824,7 @@
             <div class="col-sm-5 d-flex align-items-end">
               <label class="d-inline-flex align-items-center gap-2" style="min-height:44px"><input type="checkbox" id="fUsActive" checked style="width:18px;height:18px"> ใช้งานอยู่</label>
             </div>
-            <div class="col-12" id="fUsRoomsWrap"><label class="flabel" for="fUsRooms">ห้องที่รับผิดชอบ (ครูที่ปรึกษา, คั่นด้วยจุลภาค — ว่าง = ทุกห้อง)</label>
+            <div class="col-12" id="fUsRoomsWrap"><label class="flabel" for="fUsRooms">ห้องที่รับผิดชอบ (ครูที่ปรึกษา, คั่นด้วยจุลภาค — ว่าง = ไม่เห็นนักเรียน)</label>
               <input class="inp" id="fUsRooms" placeholder="เช่น ม.1/1, ม.1/2"></div>
             <div class="col-12"><label class="flabel" for="fUsNote">หมายเหตุ</label><input class="inp" id="fUsNote"></div>
           </div>

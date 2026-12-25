@@ -478,10 +478,10 @@ function currentUser_() {
   const pages = ROLES[u.role].pages === '*'
     ? ['dashboard', 'allocation', 'receipt', 'expense', 'activity', 'account', 'students', 'reconcile', 'balance', 'refund', 'ktb', 'docs', 'print', 'settings', 'users']
     : ROLES[u.role].pages;
-  // ครูที่ปรึกษา: ห้องที่รับผิดชอบ เช่น "ม.1/1, ม.1/2" (ว่าง = ทุกห้อง)
+  // ครูที่ปรึกษา: ห้องที่รับผิดชอบ เช่น "ม.1/1, ม.1/2" (ว่าง = ไม่เห็นนักเรียนจนกว่าผู้ดูแลจะกำหนดห้อง)
   const rooms = roomsOf_(u.rooms);
-  // กรอกไว้แต่อ่านไม่ออกเลย → ไม่ให้เห็นห้องใด (เดิมกลายเป็นเห็นทุกห้อง)
-  if (!rooms.length && String(u.rooms || '').trim()) rooms.push('(รูปแบบห้องไม่ถูกต้อง)');
+  // ว่าง หรืออ่านไม่ออก → ไม่ให้เห็นห้องใด (เดิมกลายเป็นเห็นทุกห้องรวมเลขบัตรประชาชน)
+  if (!rooms.length) rooms.push(String(u.rooms || '').trim() ? '(รูปแบบห้องไม่ถูกต้อง)' : '(ยังไม่กำหนดห้อง)');
   return (_curUserCache_ = { email: email, name: u.name || email, role: u.role, roleLabel: ROLES[u.role].label, pages: pages, rooms: rooms });
 }
 /** 'ม.1/1, 1/2 ม3/4' → ['ม.1/1','ม.1/2','ม.3/4'] */

@@ -40,8 +40,9 @@ t('วันครบกำหนด: กิจกรรม 30 วันหล�
   eq(W.run(`markDocTransferred({id:'${loan(W, { kind: 'travel', teacherName: 'ข', dateTo: '2026-06-10' })}',payDate:'2026-06-01'})`).dueDate, '2026-06-25');
   const c = loan(W, { teacherName: 'ค' }); eq(W.run(`markDocTransferred({id:'${c}',payDate:'2026-06-01',dueDate:'2026-06-16'})`).dueDate, '2026-06-16');
   eq(W.run(`getDocsData(2569).list.find(r=>r.id==='${c}').payDate`), '2026-06-01'); });
-t('มีหนี้ค้าง ต้องมีเหตุผลจึงโอนสัญญาใหม่ได้', () => { const W = base(); const a = loan(W), b = loan(W); W.run(`markDocTransferred({id:'${a}',payDate:'2026-05-01'})`);
-  throws(() => W.run(`markDocTransferred({id:'${b}',payDate:'2026-06-01'})`)); W.run(`markDocTransferred({id:'${b}',payDate:'2026-06-01',reason:'เร่งด่วน'})`); });
+t('มีหนี้ค้าง โอนสัญญาใหม่ไม่ได้แม้ใส่เหตุผล ล้างหนี้แล้วจึงโอนได้', () => { const W = base(); const a = loan(W), b = loan(W); W.run(`markDocTransferred({id:'${a}',payDate:'2026-05-01'})`);
+  throws(() => W.run(`markDocTransferred({id:'${b}',payDate:'2026-06-01'})`)); throws(() => W.run(`markDocTransferred({id:'${b}',payDate:'2026-06-01',reason:'เร่งด่วน'})`));
+  W.run(`saveLoanReturnBatch({requestId:'${a}',date:'2026-05-20',items:[{t:'a',amt:5000}]})`); W.run(`markDocTransferred({id:'${b}',payDate:'2026-06-01'})`); });
 t('ส่งกลับให้แก้: หนี้ยังอยู่ ครูเห็นเหตุผล ยื่นใหม่ได้', () => { const W = base(); asTeacher(W, 'ม.1/1'); const id = loan(W);
   W.run(`saveLoanReturnBatch({requestId:'${id}',date:'2026-06-05',items:[{t:'a',amt:5000}]})`); throws(() => W.run(`saveLoanReturnBatch({requestId:'${id}',date:'2026-06-05',items:[{t:'a',amt:1}]})`));
   W.me = 'admin@x.com'; throws(() => W.run(`rejectLoanReturn('${id}','')`)); W.run(`rejectLoanReturn('${id}','ขาดใบเสร็จ')`); W.me = 't@x.com';
@@ -84,3 +85,5 @@ t('เว็บสาธารณะ: กันค่าอันตรายจ
   g.conf = 'https://evil.example/login'; eq(r('staffUrl_()'), ''); g.conf = 'https://script.google.com/a/mvsk.ac.th/macros/s/AK_x-1/exec'; eq(r('staffUrl_()'), g.conf);
   eq(r("embedUrl_('javascript:alert(1)')"), ''); eq(r("embedUrl_('https://drive.google.com/file/d/10p8JXa1B-B_sxkrwkW7c30TKe8W_ob95/view')"), 'https://drive.google.com/file/d/10p8JXa1B-B_sxkrwkW7c30TKe8W_ob95/preview');
   eq(r(`imgUrl_('https://a.b/x");color:red')`), 'https://a.b/x%22%29;color:red'); eq(r("imgUrl_('https://drive.google.com/thumbnail?id=1A&sz=w1000')"), 'https://drive.google.com/thumbnail?id=1A&sz=w1000'); });
+t('ครูที่ไม่ได้กำหนดห้อง ไม่เห็นนักเรียนและบันทึก/ยกเลิกรับเงินไม่ได้', () => { const W = base(); W.run("savePayment('1/2569',['EQUIP'],['01002'],'2026-06-01','')"); const pid = W.run("readObjects_('StudentPayments')[0].id");
+  asTeacher(W, ''); eq(W.run("getPaymentTracking('1/2569','EQUIP').students.length"), 0); throws(() => W.run("savePayment('1/2569',['EQUIP'],['01003'],'2026-06-01','')")); throws(() => W.run(`cancelPayment('${pid}')`)); });

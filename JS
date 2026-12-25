@@ -4710,7 +4710,7 @@ function renderDocs() {
 }
 
 /* ---------- การเงิน: บันทึกโอนเงิน / ตรวจรับการส่งใช้ ---------- */
-const dcName = s => String(s || '').replace(/\s+/g, ' ').trim();
+const dcName = s => String(s || '').replace(/[\s\u200b\u00a0]+/g, '').replace(/^(ว่าที่(ร้อยตรี|ร\.ต\.)(หญิง)?|นางสาว|น\.ส\.|นาง|นาย|ครู)/, '').replace(/^(นางสาว|นาง|นาย)/, '');
 const dcOtherLoans = (name, id) => dcName(name) ? ((DC.data && DC.data.list) || []).filter(x => dcIsLoan(x) && (x.status === 'transferred' || (x.status !== 'closed' && x.loanDueDate && x.loanDueDate < S.boot.today)) && x.id !== id && dcName(x.teacherName) === dcName(name)) : [];
 const dcOtherHtml = L => `<div class="dcf-warn"><b>${ic('warn', 'sm')}ผู้ยืมยังมีสัญญาค้าง ${L.length} สัญญา</b><ul>${L.map(x => `<li>${esc(x.purpose)} · ${money(x.outstanding)} บาท${x.loanDueDate ? ' · ครบกำหนด ' + thDate(x.loanDueDate, true) : ''}</li>`).join('')}</ul></div>`;
 function dcfOpen(title, body, foot) {
@@ -4736,16 +4736,14 @@ function dcfPay(id) {
   dcfOpen(edit ? 'แก้วันที่โอนเงิน' : 'บันทึกว่าโอนเงินแล้ว', dcfHead(r) + (other.length ? dcOtherHtml(other) : '') +
     `<div class="row g-3"><div class="col-sm-6"><label class="flabel" for="dcfDate">วันที่โอนเงิน</label><input class="inp" type="date" id="dcfDate" max="${S.boot.today}" value="${r.payDate || S.boot.today}"></div>
     ${loan ? `<div class="col-sm-6"><label class="flabel" for="dcfDue">ครบกำหนดส่งคืน</label><input class="inp" type="date" id="dcfDue"><div class="small-x muted mt-1">${dcIsTravel(r) ? '15 วันหลังกลับจากไปราชการ' : '30 วันหลังรับเงิน'} แก้ได้</div></div>` : ''}
-    ${other.length ? '<div class="col-12"><label class="flabel" for="dcfReason">เหตุผลที่ให้ยืมทั้งที่มีหนี้ค้าง</label><input class="inp" id="dcfReason"></div>' : ''}</div>`,
-    (edit ? '<button type="button" class="btnx sec" id="dcfUndo">ยกเลิกการโอน</button>' : '') + '<button type="button" class="btnx pri" id="dcfOk">บันทึก</button>');
+    ${other.length ? '<div class="col-12"><b>บันทึกโอนไม่ได้จนกว่าจะล้างหนี้เดิม (ระเบียบฯ 2562 ข้อ 59)</b></div>' : ''}</div>`,
+    (edit ? '<button type="button" class="btnx sec" id="dcfUndo">ยกเลิกการโอน</button>' : '') + `<button type="button" class="btnx pri" id="dcfOk"${other.length ? ' disabled' : ''}>บันทึก</button>`);
   let touched = false;
   const calc = () => { if (loan && !touched) $('dcfDue').value = dcDueOf(r.kind, $('dcfDate').value, r.dateTo); };
   if (loan) { if (r.loanDueDate) { $('dcfDue').value = r.loanDueDate; touched = true; } else calc(); $('dcfDue').oninput = () => { touched = !!$('dcfDue').value; }; }
   $('dcfDate').onchange = calc;
   $('dcfOk').onclick = e => {
-    const reason = other.length ? $('dcfReason').value.trim() : '';
-    if (other.length && !reason) { $('dcfReason').focus(); fail(new Error('กรุณาระบุเหตุผลที่ให้ยืมเพิ่ม')); return; }
-    dcfRun(e.target, 'markDocTransferred', [{ id: r.id, payDate: $('dcfDate').value, dueDate: loan ? $('dcfDue').value : '', reason: reason }], x => 'บันทึกโอนเงินแล้ว' + (x && x.dueDate ? ' · ครบกำหนด ' + thDate(x.dueDate, true) : ''));
+    dcfRun(e.target, 'markDocTransferred', [{ id: r.id, payDate: $('dcfDate').value, dueDate: loan ? $('dcfDue').value : '' }], x => 'บันทึกโอนเงินแล้ว' + (x && x.dueDate ? ' · ครบกำหนด ' + thDate(x.dueDate, true) : ''));
   };
   if (edit) $('dcfUndo').onclick = e => { if (confirm('ยกเลิกการโอนเงินรายการนี้?')) dcfRun(e.target, 'undoDocTransferred', [r.id], 'ยกเลิกการโอนแล้ว'); };
 }
