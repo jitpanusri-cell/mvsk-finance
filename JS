@@ -146,7 +146,7 @@ const api = (fn, ...args) => {
 async function swrPrefetch() {
   if (!S.boot || SWR._prefetching) return;
   SWR._prefetching = true;
-  const fy = S.fy || S.boot.currentFy, pages = S.boot.user.pages || [];
+  const fy = S.fy || S.boot.currentFy, vo = S.boot.user.viewOnly || [], pages = (S.boot.user.pages || []).filter(p => vo.indexOf(p) < 0);   /* เมนูดูอย่างเดียวโหลดตอนเปิด ลดภาระเซิร์ฟเวอร์ */
   const L = [
     ['students', 'getStudentPageData', [(typeof ST !== 'undefined' && ST.term) || '1/' + S.boot.currentFy, (typeof ST !== 'undefined' && ST.fund) || 'EQUIP']],
     ['docs', 'getDocsPageData', [fy]], ['allocation', 'getAllocationReport', [fy]], ['receipt', 'getReceiptData', [fy]],
@@ -288,12 +288,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderGFy();
     renderTermSeg();
     const pg = S.boot.user.pages || [];
-    if (pg.includes('dashboard')) await loadDashboard();
+    if (pg.includes('dashboard') && !isVo('dashboard')) await loadDashboard();
     else if (pg.length) go(pg.includes('docs') ? 'docs' : pg[0]);   /* ครูไม่มีสิทธิ์แดชบอร์ด → เปิดเมนูแรกที่ใช้ได้ */
     swrPrune();
     setTimeout(swrPrefetch, 800);
   } catch (e) { fail(e); }
 });
+
+/* ---------- เมนูดูอย่างเดียว: หน้าเป็นขาวดำและมีแถบบอก ---------- */
+const isVo = p => ((S.boot && S.boot.user.viewOnly) || []).includes(p);
+function markViewOnly(page) {
+  const el = $('page-' + page); if (!el) return;
+  const on = isVo(page); el.classList.toggle('vo', on);
+  document.body.classList.toggle('vo-on', on);
+  let n = el.querySelector(':scope > .vo-note');
+  if (on && !n) { n = document.createElement('div'); n.className = 'vo-note'; n.textContent = 'ดูข้อมูลได้อย่างเดียว ถ้าต้องการสิทธิ์แก้ไขให้ติดต่องานการเงิน'; el.prepend(n); }
+  else if (!on && n) n.remove();
+}
 
 /* ---------- เมนูซ้าย + ผู้ใช้ ---------- */
 function renderShell() {
@@ -307,7 +318,7 @@ function renderShell() {
     const items = g.items.filter(i => allowed.includes(i.id));
     if (!items.length) return '';
     return (g.group ? `<div class="nav-group">${g.group}</div>` : '') + items.map(i =>
-      `<button class="nav-item${i.id === S.page ? ' active' : ''}${IMPLEMENTED.includes(i.id) ? '' : ' soon-item'}" data-page="${i.id}"` +
+      `<button class="nav-item${i.id === S.page ? ' active' : ''}${isVo(i.id) ? ' vo-item' : ''}${IMPLEMENTED.includes(i.id) ? '' : ' soon-item'}" data-page="${i.id}"` +
       `${IMPLEMENTED.includes(i.id) ? '' : ' title="อยู่ระหว่างพัฒนา"'}>${ic(i.id)}<span>${i.label}</span></button>`).join('');
   }).join('');
   document.querySelectorAll('.nav-item').forEach(b => b.onclick = () => go(b.dataset.page));
@@ -348,11 +359,13 @@ function go(page) {
   S.page = page;
   document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.page === page));
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === 'page-' + page));
+  markViewOnly(page);
   const item = MENU.flatMap(g => g.items).find(i => i.id === page);
   $('topTitle').textContent = item ? item.label : '';
   useLog('view', item ? item.label : page);
   document.body.classList.remove('menu-open');
   window.scrollTo({ top: 0 });
+  if (page === 'dashboard' && isVo('dashboard')) loadPageIfStale('dashboard', loadDashboard);   /* บัญชีดูอย่างเดียวไม่ได้โหลดแดชบอร์ดตอนเปิดเว็บ */
   if (page === 'allocation') loadPageIfStale('allocation', loadAllocation);
   if (page === 'receipt') loadPageIfStale('receipt', loadReceipt);
   if (page === 'expense') loadPageIfStale('expense', loadExpense);
@@ -2924,7 +2937,7 @@ async function loadUsers() {
 function renderUsers() {
   const D = US.data;
   $('btnUsAdd').style.display = D.canEdit ? '' : 'none';
-  $('usDomainBox').style.display = D.canEdit ? '' : 'none';
+  $('usDomainBox').style.display = $('ulCard').style.display = D.canEdit ? '' : 'none';
   $('usDomainName').textContent = D.domain || ''; $('usDomain').checked = !!D.domainOpen;
   const roleLabel = r => (D.roles.find(x => x.code === r) || { label: r }).label;
   $('usList').innerHTML = `<thead><tr><th>ชื่อ</th><th>อีเมล</th><th>บทบาท</th><th>สถานะ</th><th>ห้องที่รับผิดชอบ</th><th>หมายเหตุ</th><th></th></tr></thead><tbody>
@@ -2969,7 +2982,7 @@ async function saveUsForm() {
 }
 async function deleteUsForm() {
   const email = $('fUsEmail').value; if (!email) return;
-  if (!confirm('ลบผู้ใช้นี้?' + (US.data.domainOpen && email.endsWith('@' + US.data.domain) ? ' บัญชีโรงเรียนที่ถูกลบยังเข้าดูรายการของตัวเองได้ ถ้าต้องการห้ามเข้า ให้ปิดใช้งานแทน' : ''))) return;
+  if (!confirm('ลบผู้ใช้นี้?' + (US.data.domainOpen && email.endsWith('@' + US.data.domain) ? ' บัญชีโรงเรียนที่ถูกลบยังเข้าดูข้อมูลได้ ถ้าต้องการห้ามเข้า ให้ปิดใช้งานแทน' : ''))) return;
   try { await api('deleteUser', email); modal('usModal').hide(); toast('ลบแล้ว'); await loadUsers(); }
   catch (e) { fail(e); }
 }

@@ -98,7 +98,8 @@ function getPaymentTracking(term, fund) {
   } : null;
   // ไม่แสดงคนที่ยังไม่เข้าเรียนในภาคนี้ (ยกเว้นมีการรับเงินแล้ว)
   let students = allYear.filter(s => stuJoined_(s, term) || pays[String(s.studentId)]);
-  if (u.role === 'teacher' && u.rooms.length) students = students.filter(s => u.rooms.indexOf(roomLabel_(s)) >= 0);
+  const vo = isViewOnly_(u, 'students');   // ดูอย่างเดียว: เห็นทุกห้อง แต่ไม่ส่งเลขบัตรประชาชน
+  if (!vo && u.role === 'teacher' && u.rooms.length) students = students.filter(s => u.rooms.indexOf(roomLabel_(s)) >= 0);
   const retry = retryMap_(term);
 
   const list = students.map(s => {
@@ -106,7 +107,7 @@ function getPaymentTracking(term, fund) {
     return {
       id: String(s.studentId), no: num_(s.no), name: [s.prefix, s.firstName].join('') + ' ' + (s.lastName || ''),
       grade: String(s.grade), room: roomLabel_(s), level: lv, status: stuStatusIn_(s, term),
-      due: onlyTerm1 ? 0 : rate[lv], paid: p ? round2_(num_(p.amount)) : 0, paidDate: p ? p.paidDate : '', payId: p ? p.id : '', batch: p ? num_(p.batch) || 1 : 0, cid: normCid_(s.citizenId),
+      due: onlyTerm1 ? 0 : rate[lv], paid: p ? round2_(num_(p.amount)) : 0, paidDate: p ? p.paidDate : '', payId: p ? p.id : '', batch: p ? num_(p.batch) || 1 : 0, cid: vo ? '' : normCid_(s.citizenId),
       retry: retry[String(s.studentId)] || 'returned'
     };
   }).sort((a, b) => a.room.localeCompare(b.room, 'th', { numeric: true }) || a.no - b.no || a.id.localeCompare(b.id));
@@ -142,9 +143,9 @@ function getPaymentTracking(term, fund) {
     }),
     grades: grades, rooms: rooms, students: list,
     refundSent: refunds.reduce((x, r) => x + num_(r.amount), 0),
-    canPay: WRITE_ROLES.student.indexOf(u.role) >= 0,
+    canPay: !vo && WRITE_ROLES.student.indexOf(u.role) >= 0,
     canManage: WRITE_ROLES.finance.indexOf(u.role) >= 0,
-    myRooms: u.role === 'teacher' ? u.rooms : [],
+    myRooms: !vo && u.role === 'teacher' ? u.rooms : [],
     today: todayIso_()
   };
 }
@@ -313,7 +314,7 @@ function getDisbursement(term) {
  */
 function getDisbMemoData(term) {
   requirePage_('students');
-  if (currentUser_().role === 'teacher') throw new Error('เฉพาะเจ้าหน้าที่การเงินพิมพ์เอกสารชุดนี้ได้');   // มีเลขบัตรนักเรียนทั้งโรงเรียน
+  if (currentUser_().role === 'teacher' || isViewOnly_(currentUser_(), 'students')) throw new Error('เฉพาะเจ้าหน้าที่การเงินพิมพ์เอกสารชุดนี้ได้');   // มีเลขบัตรนักเรียนทั้งโรงเรียน
   if (!/^[12]\/\d{4}$/.test(String(term))) throw new Error('ภาคเรียนไม่ถูกต้อง');
   const sem = String(term).charAt(0), acadYear = Number(String(term).split('/')[1]);
   const funds = sem === '2' ? ['EQUIP'] : ['UNIFORM', 'EQUIP'];

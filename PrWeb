@@ -175,12 +175,13 @@ function pwFind_(sh, id) {
 }
 
 function getPwData() {
-  const u = pwUser_();
+  const u = currentUser_(), vo = isViewOnly_(u, 'webpr');
+  if (!vo) pwUser_();
   const id = pwStr_(getSetting_('prSheetId'));
-  const out = { linked: !!id, canAdmin: u.role === 'admin', today: todayIso_(), items: [], slides: [], sheetUrl: '', sheetName: '', webUrl: '' };
+  const out = { linked: !!id, canAdmin: u.role === 'admin', canEdit: !vo, today: todayIso_(), items: [], slides: [], sheetUrl: '', sheetName: '', webUrl: '' };
   if (!id) return out;
   const ss = pwSs_();
-  pwSetConf_(ss, 'staffUrl', ScriptApp.getService().getUrl() || '');
+  if (!vo) pwSetConf_(ss, 'staffUrl', ScriptApp.getService().getUrl() || '');
   out.sheetUrl = ss.getUrl();
   out.sheetName = ss.getName();
   out.webUrl = pwStr_(getSetting_('prWebUrl'));

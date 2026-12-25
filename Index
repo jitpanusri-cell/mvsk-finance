@@ -471,9 +471,9 @@
       <div class="cardx mb-grid" id="usDomainBox" style="display:none">
         <label class="d-flex align-items-start gap-2" style="cursor:pointer"><input type="checkbox" id="usDomain" class="mt-1">
           <span><b>ทุกบัญชี @<span id="usDomainName"></span> เข้าใช้ได้ ไม่ต้องเพิ่มชื่อ</b>
-          <span class="d-block small-x muted">เห็นเฉพาะเมนูสัญญายืม ส่งคืน เบิก และเฉพาะรายการของตัวเอง ถ้าต้องการให้สิทธิ์มากกว่านี้ให้เพิ่มผู้ใช้ ถ้าต้องการห้ามใครให้เพิ่มผู้ใช้แล้วปิดใช้งาน</span></span></label>
+          <span class="d-block small-x muted">เมนูสัญญายืม ส่งคืน เบิก ใช้งานได้เฉพาะรายการของตัวเอง เมนูอื่นเห็นทุกแท็บ ดูข้อมูลได้อย่างเดียว (แสดงเป็นขาวดำ) ถ้าต้องการให้สิทธิ์มากกว่านี้ให้เพิ่มผู้ใช้ ถ้าต้องการห้ามใครให้เพิ่มผู้ใช้แล้วปิดใช้งาน</span></span></label>
       </div>
-      <div class="cardx mb-grid">
+      <div class="cardx mb-grid" id="ulCard">
         <h3 style="font-size:18px">ประวัติการใช้งาน</h3>
         <div class="controls mb-3">
           <input type="date" class="inp" style="width:auto" id="ulFrom" aria-label="ตั้งแต่วันที่">

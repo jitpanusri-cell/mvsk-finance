@@ -41,7 +41,7 @@ function ledgerEnsure_() {
 
 function ledgerView_() {
   const u = currentUser_();
-  if (LEDGER_VIEW_ROLES.indexOf(u.role) < 0) throw new Error('ไม่มีสิทธิ์เข้าถึงทะเบียนคุมเงินงบประมาณ');
+  if (LEDGER_VIEW_ROLES.indexOf(u.role) < 0 && !isViewOnly_(u, 'ledger')) throw new Error('ไม่มีสิทธิ์เข้าถึงทะเบียนคุมเงินงบประมาณ');
   ledgerEnsure_();
   return u;
 }

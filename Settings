@@ -1,8 +1,7 @@
 /*******************************************************************
  * Settings.gs — ตั้งค่า (เมนู 11) + ผู้ใช้และสิทธิ์ (เมนู 12)
  * ----------------------------------------------------------------
- * ทั้งสองเมนูจำกัดเฉพาะ admin (WRITE_ROLES.settings) และมองเห็นได้เฉพาะ admin
- * (เพราะ 'settings'/'users' ไม่อยู่ใน pages ของบทบาทอื่นใน ROLES)
+ * แก้ไขได้เฉพาะ admin (WRITE_ROLES.settings) · บัญชีโรงเรียนอื่นดูได้อย่างเดียว ยกเว้นประวัติการใช้งานที่เห็นเฉพาะ admin
  *******************************************************************/
 const SETTINGS_FIELDS = [
   'schoolName', 'area', 'docPrefix',
@@ -64,7 +63,7 @@ function getUsersData() {
   const raw = readObjects_('Users');
   const list = raw.map(r => ({
     email: String(r.email || ''), name: String(r.name || ''), role: String(r.role || ''),
-    active: isTrue_(r.active), rooms: String(r.rooms || ''), note: String(r.note || '')
+    active: isTrue_(r.active), rooms: String(r.rooms || ''), note: isViewOnly_(u, 'users') ? '' : String(r.note || '')
   })).sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email, 'th'));
   return {
     list: list, roles: Object.keys(ROLES).map(k => ({ code: k, label: ROLES[k].label })),
@@ -180,7 +179,7 @@ function logTail_(name) {
 
 /** ประวัติการใช้งาน (ผู้ดูแลระบบเท่านั้น) q = {from, to: yyyy-MM-dd, user} */
 function getUseLog(q) {
-  requirePage_('users');
+  if (requirePage_('users').role !== 'admin') throw new Error('ประวัติการใช้งานดูได้เฉพาะผู้ดูแลระบบ');
   q = q || {};
   const names = {}, email = v => String(v || '').trim().toLowerCase();
   readObjects_('Users').forEach(r => { names[email(r.email)] = String(r.name || '') || email(r.email); });

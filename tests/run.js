@@ -1,7 +1,7 @@
 /* ทดสอบโค้ดฝั่งเซิร์ฟเวอร์กับชีตจำลอง: node tests/run.js [โฟลเดอร์โค้ด] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const dir = process.argv[2] || path.join(__dirname, '..');
-const FILES = ['Code.gs', 'Allocation', 'Finance', 'Student', 'Refund', 'Report', 'Balance25', 'Ktb', 'Documents', 'Activity', 'Settings', 'FiscalYear', 'Account', 'Reconcile', 'Ledger', 'Office'];
+const FILES = ['Code.gs', 'Allocation', 'Finance', 'Student', 'Refund', 'Report', 'Balance25', 'Ktb', 'Documents', 'Activity', 'Settings', 'FiscalYear', 'Account', 'Reconcile', 'Ledger', 'Office', 'Print', 'Electric', 'Incoming', 'PrWeb'];
 /* เลียนแบบการตีความค่าของ Google Sheets เมื่อเขียนด้วย setValues/appendRow */
 function parse(v) {
   if (typeof v !== 'string') return v == null ? '' : v;

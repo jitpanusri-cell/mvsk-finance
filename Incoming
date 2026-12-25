@@ -486,7 +486,7 @@ function incomingSetupCheck() {
  * ================================================================ */
 function incView_() {
   const u = currentUser_();
-  if (INC_VIEW_ROLES.indexOf(u.role) < 0) throw new Error('ไม่มีสิทธิ์เข้าถึงเมนูหนังสือเข้า');
+  if (INC_VIEW_ROLES.indexOf(u.role) < 0 && !isViewOnly_(u, 'incoming')) throw new Error('ไม่มีสิทธิ์เข้าถึงเมนูหนังสือเข้า');
   incEnsure_();
   return u;
 }

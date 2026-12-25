@@ -938,4 +938,12 @@ select.fi{cursor:pointer}
   main.main .tbl{font-size:15.5px} main.main .tbl td b,main.main .tbl tr.tot td,main.main .al-tbl tr.sub.rem td{font-size:16px}
   main.main .kpi .v{font-size:27px} main.main .card-h h3{font-size:17.5px}
 }
+
+/* เมนูดูอย่างเดียว = ขาวดำ (ใส่ที่หน้าและหน้าต่างป๊อปอัป ไม่กระทบเมนูซ้าย) */
+.page.vo,body.vo-on .modal{filter:grayscale(1)}
+.vo-note{background:#EDEEF0;border:1px solid #C9CDD3;border-radius:10px;padding:8px 12px;margin-bottom:14px;font-size:14px;font-weight:600;color:#3A4350}
+.nav-item.vo-item svg{filter:grayscale(1);opacity:.65}
+#page-settings.vo input{pointer-events:none}
+.page.vo .pw-act,.page.vo .pw-ord,.page.vo #pwAdd,.page.vo #pwSaveOrder,.page.vo #pwSgSave,.page.vo #pwConfSave{display:none!important}
+@media print{.page.vo{filter:none}.vo-note{display:none}}
 </style>

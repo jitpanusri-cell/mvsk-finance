@@ -480,11 +480,22 @@ function seedUsers_() {
 /* ================================================================
  * ผู้ใช้และสิทธิ์
  * ================================================================ */
-/* บัญชีโรงเรียนที่ไม่มีชื่อในชีต Users เข้าได้ในสิทธิ์ครู เห็นเฉพาะรายการสัญญายืม/ส่งคืน/เบิกของตัวเอง
+/* บัญชีโรงเรียนที่ไม่มีชื่อในชีต Users เข้าได้: เมนูสัญญายืม/ส่งคืน/เบิก ใช้งานได้เฉพาะรายการของตัวเอง
+ * เมนูอื่นเปิดดูได้ทุกเมนูแต่แก้ไขไม่ได้ (viewOnly หน้าเว็บแสดงเป็นขาวดำ)
  * (ปิดได้ที่เมนูผู้ใช้และสิทธิ์ · คนที่มีชื่อแต่ปิดใช้งาน = เข้าไม่ได้) */
 const SCHOOL_DOMAIN = 'mvsk.ac.th';
 function domainOpen_() { const v = getSetting_('domainAccess'); return v === undefined || v === '' || isTrue_(v); }
 function isSchoolEmail_(email) { const p = String(email).split('@'); return p.length === 2 && !!p[0] && p[1] === SCHOOL_DOMAIN; }
+const BASE_PAGES_ = ['dashboard', 'allocation', 'receipt', 'expense', 'activity', 'account', 'students', 'reconcile', 'balance', 'refund', 'ktb', 'docs', 'print', 'settings', 'users'];
+const STAFF_PAGES_ = ['ledger', 'electric', 'incoming', 'post', 'bank', 'regs', 'close', 'webpr'];   // เมนูที่เดิมเปิดเฉพาะ admin/finance/exec/account
+/** เติมเมนูที่ดูได้อย่างเดียวให้บัญชีโรงเรียน own = เมนูที่บทบาทมีสิทธิ์อยู่แล้ว */
+function withViewOnly_(u, own) {
+  const all = isSchoolEmail_(u.email) && domainOpen_();
+  u.viewOnly = all ? BASE_PAGES_.concat(STAFF_PAGES_).filter(p => own.indexOf(p) < 0) : [];
+  u.pages = u.pages.concat(u.viewOnly.filter(p => u.pages.indexOf(p) < 0));
+  return u;
+}
+function isViewOnly_(u, page) { return (u.viewOnly || []).indexOf(page) >= 0; }
 let _curUserCache_ = null;
 function currentUser_() {
   if (_curUserCache_) return _curUserCache_;    // อีเมลผู้ใช้ไม่เปลี่ยนระหว่างการรัน 1 ครั้ง — แคชไว้กันอ่านชีต Users ซ้ำ
@@ -492,17 +503,19 @@ function currentUser_() {
   const email = (Session.getActiveUser().getEmail() || '').toLowerCase();
   const mine = email ? readObjects_('Users').filter(r => String(r.email).trim().toLowerCase() === email) : [];   // อ่านอีเมลไม่ได้ = ไม่มีสิทธิ์
   if (!mine.length && isSchoolEmail_(email) && domainOpen_())
-    return (_curUserCache_ = { email: email, name: email, role: 'teacher', roleLabel: 'บัญชีโรงเรียน', pages: ['docs'], rooms: ['(ยังไม่กำหนดห้อง)'], domain: true });
+    return (_curUserCache_ = withViewOnly_({ email: email, name: email, role: 'teacher', roleLabel: 'บัญชีโรงเรียน', pages: ['docs'], rooms: ['(ยังไม่กำหนดห้อง)'], domain: true }, ['docs']));
   const u = mine.find(r => isTrue_(r.active));
   if (!u || !ROLES[u.role]) return (_curUserCache_ = { email: email, name: '', role: '', roleLabel: '', pages: [] });
   const pages = ROLES[u.role].pages === '*'
-    ? ['dashboard', 'allocation', 'receipt', 'expense', 'activity', 'account', 'students', 'reconcile', 'balance', 'refund', 'ktb', 'docs', 'print', 'settings', 'users']
+    ? BASE_PAGES_
     : ROLES[u.role].pages;
   // ครูที่ปรึกษา: ห้องที่รับผิดชอบ เช่น "ม.1/1, ม.1/2" (ว่าง = ไม่เห็นนักเรียนจนกว่าผู้ดูแลจะกำหนดห้อง)
   const rooms = roomsOf_(u.rooms);
   // ว่าง หรืออ่านไม่ออก → ไม่ให้เห็นห้องใด (เดิมกลายเป็นเห็นทุกห้องรวมเลขบัตรประชาชน)
-  if (!rooms.length) rooms.push(String(u.rooms || '').trim() ? '(รูปแบบห้องไม่ถูกต้อง)' : '(ยังไม่กำหนดห้อง)');
-  return (_curUserCache_ = { email: email, name: u.name || email, role: u.role, roleLabel: ROLES[u.role].label, pages: pages, rooms: rooms });
+  const hasRoom = rooms.length > 0;
+  if (!hasRoom) rooms.push(String(u.rooms || '').trim() ? '(รูปแบบห้องไม่ถูกต้อง)' : '(ยังไม่กำหนดห้อง)');
+  const own = u.role === 'teacher' ? pages.filter(p => p !== 'students' || hasRoom) : pages.concat(STAFF_PAGES_);
+  return (_curUserCache_ = withViewOnly_({ email: email, name: u.name || email, role: u.role, roleLabel: ROLES[u.role].label, pages: pages, rooms: rooms }, own));
 }
 /** 'ม.1/1, 1/2 ม3/4' → ['ม.1/1','ม.1/2','ม.3/4'] */
 function roomsOf_(v) {
