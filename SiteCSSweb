@@ -15,7 +15,7 @@
        ========================================== */
     :root {
       --navy: #13294b; --navy-2: #0b1a33; --gold: #c79a2e; --gold-2: #e0b85a;
-      --ink: #1b2432; --ink-2: #4a5568; --ink-3: #8a94a6; --line: #e3e7ed; --soft: #f5f6f8;
+      --ink: #1b2432; --ink-2: #4a5568; --ink-3: #606c7f; --line: #e3e7ed; --soft: #f5f6f8;
       --ease: cubic-bezier(.22, .61, .36, 1);
     }
     html { scroll-behavior: smooth; }
@@ -49,10 +49,10 @@
       .school-subtitle-en { font-size: 10px; }
     }
     @media (min-width: 768px) {
-      .site-header { padding: 140px 40px 70px 40px; }
-      .site-header img.logo-main { width: 110px; margin-bottom: 20px; }
-      .finance-title { font-size: 46px; margin-bottom: 15px; }
-      .school-subtitle-th { font-size: 22px; }
+      .site-header { padding: 124px 40px 48px 40px; }
+      .site-header img.logo-main { width: 96px; margin-bottom: 16px; }
+      .finance-title { font-size: 42px; margin-bottom: 10px; }
+      .school-subtitle-th { font-size: 20px; }
       .school-subtitle-en { font-size: 14px; margin-top: 5px; }
     }
 
@@ -65,9 +65,9 @@
     .pg { font-family: 'Sarabun', sans-serif; font-size: 16px; line-height: 1.65; color: var(--ink); background: #fff; }
     .pg h2, .pg h3, .pg h4, .hd { font-family: 'IBM Plex Sans Thai', 'Sarabun', sans-serif; line-height: 1.35; }
     .pg a { color: inherit; text-decoration: none; }
-    .pg section { padding: 72px 0; scroll-margin-top: 90px; }
-    .sh { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 32px; flex-wrap: wrap; }
-    .sh h2 { font-size: 34px; font-weight: 600; color: var(--navy); position: relative; padding-bottom: 10px; }
+    .pg section { padding: 60px 0; scroll-margin-top: 90px; }
+    .sh { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 28px; flex-wrap: wrap; }
+    .sh h2 { font-size: 30px; font-weight: 600; color: var(--navy); position: relative; padding-bottom: 10px; }
     .sh h2::after { content: ''; position: absolute; left: 0; bottom: 0; width: 56px; height: 3px; background: var(--gold); transform: scaleX(0); transform-origin: left; transition: transform .9s .2s var(--ease); }
     .sh.in h2::after { transform: scaleX(1); }
     .sh p { color: var(--ink-3); flex-basis: 100%; margin-top: -8px; }
@@ -102,7 +102,7 @@
     /* ประชาสัมพันธ์งานการเงิน */
     .ngrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
     .ngrid .nc { cursor: pointer; color: inherit; }
-    .ph { position: relative; overflow: hidden; background: #e9edf3; aspect-ratio: 4 / 3; border-radius: 0 0 22px 22px; }
+    .ph { position: relative; overflow: hidden; background: #e9edf3; aspect-ratio: 4 / 3; }
     .ph .im { position: absolute; inset: 0; background: center / cover no-repeat; transition: transform .9s var(--ease); }
     .nc:hover .ph .im { transform: scale(1.06); }
     .ph .none { position: absolute; inset: 0; display: grid; place-items: center; color: #b3bccb; }
@@ -144,8 +144,8 @@
     /* คู่มือ / หลักเกณฑ์ (การ์ดแบบเดียวกับข่าว) */
     .feat { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
     .nc { background: #fff; border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 8px 24px rgba(16, 24, 40, .06); transition: transform .45s var(--ease), box-shadow .45s var(--ease); }
-    .nc:hover { transform: translateY(-6px); box-shadow: 0 2px 4px rgba(16, 24, 40, .04), 0 22px 44px rgba(19, 41, 75, .16); }
-    .media { position: relative; overflow: hidden; background: #0f172a; aspect-ratio: 4 / 3; border-radius: 0 0 22px 22px; }
+    .nc:hover { transform: translateY(-4px); box-shadow: 0 2px 4px rgba(16, 24, 40, .04), 0 22px 44px rgba(19, 41, 75, .16); }
+    .media { position: relative; overflow: hidden; background: #0f172a; aspect-ratio: 16 / 10; }
     .media.doc { background: #e9edf3; }
     .media iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
     .media .badges { position: absolute; left: 16px; top: 16px; z-index: 2; pointer-events: none; }
@@ -160,16 +160,16 @@
 
     /* ขั้นตอนการชำระเงิน */
     .pay { background: var(--soft); }
-    .steps { display: grid; grid-template-columns: repeat(3, 1fr); counter-reset: s; }
-    .st { padding: 10px 28px 14px; border-left: 1px solid var(--line); }
-    .st:first-child { border-left: 0; padding-left: 0; }
-    .st .no { font-family: 'IBM Plex Sans Thai'; font-size: 40px; font-weight: 600; color: var(--gold); line-height: 1; display: block; margin-bottom: 14px; }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .st { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 26px 26px 24px; }
+    .st .no { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--navy); color: #fff; font-family: 'IBM Plex Sans Thai'; font-size: 17px; font-weight: 600; line-height: 1; margin-bottom: 16px; }
     .st h3 { font-size: 20px; font-weight: 600; color: var(--navy); margin-bottom: 8px; }
     .st p { color: var(--ink-2); font-size: 15.5px; }
     .st p a { color: var(--navy); font-weight: 600; border-bottom: 1px solid var(--gold); }
     .st b { color: var(--navy); font-weight: 600; }
-    .center { text-align: center; margin-top: 44px; }
-    .btn-out { display: inline-flex; align-items: center; gap: 10px; border: 1px solid var(--navy); color: var(--navy); padding: 11px 26px; font-family: 'IBM Plex Sans Thai'; font-weight: 500; transition: all .25s; }
+    .center { text-align: center; margin-top: 32px; }
+    .btn-out { display: inline-flex; align-items: center; gap: 10px; border: 1px solid var(--navy); color: var(--navy); padding: 11px 26px; border-radius: 30px; font-family: 'IBM Plex Sans Thai'; font-weight: 500; transition: all .25s; }
+    .pg .btn-fill { background: var(--navy); color: #fff; } .pg .btn-fill:hover { background: #1d3c6b; }
     .btn-out:hover { background: var(--navy); color: #fff; }
 
     /* FOOTER (แบบหน้าหลัก) */
@@ -200,13 +200,12 @@
       .ngrid { grid-template-columns: repeat(2, 1fr); }
     }
     @media (max-width: 860px) {
-      .steps { grid-template-columns: 1fr; gap: 28px; }
-      .st { border-left: 0; padding: 0; }
+      .steps { grid-template-columns: 1fr; gap: 14px; }
     }
     @media (max-width: 640px) {
       .wrap { padding: 0 18px; }
-      .pg section { padding: 52px 0; }
-      .sh h2 { font-size: 27px; }
+      .pg section { padding: 40px 0; }
+      .sh h2 { font-size: 23px; } .sh { margin-bottom: 20px; }
       .svcs, .quick, .feat, .ngrid { grid-template-columns: 1fr; }
       .sv { border-left: 0; padding-left: 0; }
       .tt { font-size: 19px; }
@@ -220,7 +219,7 @@
     @media (max-width: 1080px) { .svcs.c2 { grid-template-columns: 1fr; } }
     /* โครงรอข้อมูล (skeleton) */
     .sk { position: relative; overflow: hidden; background: #e9edf3; border-radius: 18px; min-height: 120px; }
-    .sk.tall { aspect-ratio: 4 / 3; min-height: 0; }
+    .sk.tall { aspect-ratio: 16 / 12; min-height: 0; }
     .sk::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .6), transparent); animation: skm 1.3s infinite; }
     @keyframes skm { to { transform: translateX(100%); } }
     /* มือถือ: ส่วนหัวเตี้ยลง เห็นเนื้อหาเร็วขึ้น */
@@ -230,4 +229,39 @@
       .finance-title { font-size: 24px !important; margin-bottom: 6px !important; }
       .school-subtitle-en { display: none !important; }
     }
+  
+    /* แถบสลับกลุ่มงาน */
+    .dep { background: #fff; border-bottom: 1px solid var(--line); }
+    .dep .wrap { display: flex; justify-content: center; gap: 4px; overflow-x: auto; scrollbar-width: none; } .dep .wrap::-webkit-scrollbar { display: none; }
+    .dep a { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 16px 15px 13px; border-bottom: 3px solid transparent; color: var(--ink-2); text-decoration: none; font: 500 15px 'IBM Plex Sans Thai', sans-serif; transition: color .2s, border-color .2s; }
+    .dep a .ic { width: 18px; height: 18px; } .dep a:hover { color: var(--navy); border-color: #d6dbe3; }
+    .dep a.on { color: var(--navy); font-weight: 600; border-color: #fbbc04; } .dep a.on .ic { color: #a87c17; }
+
+    /* การ์ดบริการ */
+    .tls { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); } .tls + .tls { margin-top: 16px; }
+    .tls.n1 { grid-template-columns: minmax(0, 1fr); } .tls.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tls.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .tl { display: flex; align-items: center; gap: 16px; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; transition: border-color .25s, box-shadow .25s, transform .25s; }
+    .tl:hover { border-color: #b9c4d6; box-shadow: 0 12px 28px rgba(19, 41, 75, .11); transform: translateY(-2px); }
+    .tl .ti { flex: none; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: #eaf0f9; color: #1b478f; } .tl .ti .ic { width: 24px; height: 24px; }
+    .tl .tb { flex: 1; min-width: 0; } .tl b { display: block; font: 600 17.5px/1.4 'IBM Plex Sans Thai', sans-serif; color: var(--navy); } .tl small { display: block; font-size: 15px; line-height: 1.5; color: var(--ink-3); margin-top: 2px; }
+    .tl .ar { width: 18px; height: 18px; color: #8b97aa; transition: transform .25s, color .25s; } .tl:hover .ar { transform: translateX(3px); color: var(--navy); }
+    .tls.n4 .tl { padding: 16px; gap: 12px; } .tls.n4 .tl .ti { width: 42px; height: 42px; } .tls.n4 .tl b { font-size: 16px; } .tls.n4 .ar { display: none; }
+    .tl.big { background: linear-gradient(135deg, #1b478f, #13294b 75%); border-color: transparent; padding: 24px; } .tl.big b { color: #fff; font-size: 20px; } .tl.big small { color: #cfdaeb; }
+    .tl.big .ti { background: rgba(255, 255, 255, .12); color: #fbbc04; width: 54px; height: 54px; } .tl.big .ar { color: #fbbc04; } .tl.big:hover .ar { color: #fff; }
+    .pg a:focus-visible, .dep a:focus-visible, .pg button:focus-visible { outline: 3px solid rgba(199, 154, 46, .6); outline-offset: 2px; }
+
+    /* บทบาทหน้าที่ */
+    .scp { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; }
+    .scp li { display: flex; gap: 16px; align-items: flex-start; padding: 18px 0; border-top: 1px solid var(--line); font-size: 17px; }
+    .scp i { flex: none; font: 600 14px/28px 'IBM Plex Sans Thai', sans-serif; width: 28px; height: 28px; text-align: center; border-radius: 50%; background: #eaf0f9; color: #1b478f; }
+
+    .nb .mt { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; } .nb .mt .dt { margin: 0; }
+    .lb { display: inline-flex; align-items: center; gap: 5px; font: 600 13.5px 'IBM Plex Sans Thai', sans-serif; padding: 5px 12px; border-radius: 99px; background: #fbf3df; color: #7d5a0c; } .lb.hot { background: #fdeaea; color: #b3261e; } .lb.pin { background: #eaf0f9; color: #1b478f; }
+
+    /* ข่าวน้อยกว่า 3 เรื่อง: ไม่ปล่อยที่ว่าง */
+    .ngrid.n2 { grid-template-columns: repeat(2, 1fr); } .ngrid.n1 { grid-template-columns: 1fr; }
+    @media (min-width: 861px) { .ngrid.n1 .nc { flex-direction: row; } .ngrid.n1 .ph { flex: 0 0 44%; } .ngrid.n1 .nb { padding: 36px 40px; justify-content: center; } .ngrid.n1 .tt { font-size: 24px; } .ngrid.n1 .ex { font-size: 17px; -webkit-line-clamp: 4; } .ngrid.n1 .rm { margin-top: 0; } }
+    @media (max-width: 1180px) { .dep .wrap { justify-content: flex-start; } .tls.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 860px) { .tls, .tls.n2 { grid-template-columns: minmax(0, 1fr); gap: 12px; } .tls + .tls { margin-top: 12px; } .scp { grid-template-columns: 1fr; } .tl.big { padding: 18px 20px; } .tl.big b { font-size: 18px; } }
+    @media (max-width: 640px) { .tls.n4 { grid-template-columns: minmax(0, 1fr); } .tls.n4 .ar { display: block; } .dep .wrap { padding: 0 8px; } .dep a { padding: 13px 11px 10px; font-size: 14.5px; } .ngrid.n2 { grid-template-columns: 1fr; } }
   </style>

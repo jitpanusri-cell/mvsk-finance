@@ -83,6 +83,8 @@
     var dd = document.getElementById('grpDd'), db = document.getElementById('grpBtn');
     db.addEventListener('click', function (e) { e.stopPropagation(); var o = dd.classList.toggle('open'); db.setAttribute('aria-expanded', o); });
     document.addEventListener('click', function (e) { if (!dd.contains(e.target)) { dd.classList.remove('open'); db.setAttribute('aria-expanded', 'false'); } });
+    /* มือถือ: เลื่อนแถบกลุ่มงานให้เห็นงานที่เปิดอยู่ */
+    setTimeout(function () { var o = document.querySelector('.dep a.on'); if (o) o.parentNode.scrollLeft = o.offsetLeft - (o.parentNode.clientWidth - o.offsetWidth) / 2; }, 60);
     s.addEventListener('click', function (e) { if (s.getAttribute('href') === '#') { e.preventDefault(); alert('ยังไม่ได้ผูกเว็บกับระบบการเงิน (ระบบการเงิน > เว็บไซต์ > ตั้งค่า)'); } });
   })();
 </script>

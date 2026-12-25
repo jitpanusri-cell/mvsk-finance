@@ -29,15 +29,14 @@
 
   </div>
 
+  <?!= deptNav(gkey); ?>
   <main class="pg">
 
     <? if (G.links) { ?>
-    <section class="svc boxed" id="sys">
+    <section class="svc" id="sys">
       <div class="wrap">
         <div class="sh rv"><h2><?= G.linksTitle || 'ระบบงาน' ?></h2></div>
-        <div class="svcs <?= G.links.length > 2 ? 'c3' : 'c2' ?>">
-          <? for (var k = 0; k < G.links.length; k++) { var L = G.links[k]; ?><a class="sv rv" href="<?= L.page ? getScriptUrl() + '?page=' + L.page : L.url ?>" target="<?= L.page ? '_top' : '_blank' ?>" rel="noopener"><svg class="ic lg"><use href="#i-<?= L.page ? 'arrow' : 'external' ?>"/></svg><span class="kk"><?= L.en ?></span><h3><?= L.name ?></h3></a><? } ?>
-        </div>
+        <?!= svcTiles(G.links); ?>
       </div>
     </section>
     <? } ?>
@@ -46,9 +45,9 @@
     <section id="scope">
       <div class="wrap">
         <div class="sh rv"><h2>บทบาทหน้าที่</h2></div>
-        <div class="steps" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 28px 0;">
-          <? for (var i = 0; i < G.scope.length; i++) { ?><div class="st rv"><span class="no"><?= (i < 9 ? '0' : '') + (i + 1) ?></span><p><?= G.scope[i] ?></p></div><? } ?>
-        </div>
+        <ol class="scp rv">
+          <? for (var i = 0; i < G.scope.length; i++) { ?><li><i><?= i + 1 ?></i><span><?= G.scope[i] ?></span></li><? } ?>
+        </ol>
       </div>
     </section>
     <? } ?>
@@ -207,14 +206,15 @@
       var L = (list || []).filter(function (a) { var m = (a.types || [a.type]).filter(function (t) { return NEWS_TYPES.indexOf(t) >= 0; }); a._ty = m[0]; return m.length; })
         .sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); });
       NEWS = L; L = L.slice(0, 3); if (!L.length) return;
+      $('newsGrid').className = 'ngrid n' + L.length;
       $('newsGrid').innerHTML = L.map(function (a) {
         var img = (a.images && a.images[0]) || a.imageUrl || '';
         var date = String(a.date || '').replace(/^วันที่\s*/, '').replace(/พ\.ศ\.\s*/, '');
         var ex = plain(a.details);
         return '<article class="nc rv" data-open="' + esc(a.id) + '">' +
           '<div class="ph">' + (img ? '<div class="im" style="background-image:url(&quot;' + esc(img) + '&quot;)"></div>' : '<div class="none">' + ico('megaphone') + '</div>') +
-          '<div class="badges">' + (a.pinned ? '<span class="pin">' + ico('pin', 'sm') + 'ปักหมุด</span>' : '') + '<span>' + (NEWS_LBL[a._ty || a.type] || '') + '</span></div></div>' +
-          '<div class="nb">' + (date ? '<span class="dt">' + ico('calendar') + esc(date) + '</span>' : '') +
+          '</div>' +
+          '<div class="nb"><div class="mt">' + (date ? '<span class="dt">' + ico('calendar') + esc(date) + '</span>' : '') + '<span class="lb' + ((a._ty || a.type) === 'alert' ? ' hot' : '') + '">' + (NEWS_LBL[a._ty || a.type] || '') + '</span>' + (a.pinned ? '<span class="lb pin">' + ico('pin', 'sm') + 'ปักหมุด</span>' : '') + '</div>' +
           '<h3 class="tt">' + esc(a.title) + '</h3>' + (ex ? '<p class="ex">' + esc(ex) + '</p>' : '') +
           '<span class="rm">อ่านต่อ' + ico('arrow') + '</span></div></article>';
       }).join('');

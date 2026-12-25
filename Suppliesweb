@@ -29,6 +29,7 @@
 
   </div>
 
+  <?!= deptNav('Supplies'); ?>
   <main class="pg">
 
 <style>
@@ -37,19 +38,19 @@
   .mc:hover { transform: translateY(-4px); border-color: var(--gold); box-shadow: 0 14px 30px rgba(19, 41, 75, .10); }
   .mc img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: var(--soft); }
   .mc .b { padding: 20px 24px 22px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
-  .mc .rf { font-family: 'IBM Plex Sans Thai'; font-size: 13.5px; color: var(--gold); font-weight: 600; }
+  .mc .rf { font-family: 'IBM Plex Sans Thai'; font-size: 14px; color: #8a6412; font-weight: 600; }
   .mc h3 { font-size: 20px; font-weight: 600; color: var(--navy); line-height: 1.4; }
   .mc p { color: var(--ink-2); font-size: 15px; }
   .mc .go, .fc .go { display: inline-flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 6px; font-family: 'IBM Plex Sans Thai'; font-weight: 500; font-size: 14.5px; color: var(--navy); }
-  .mc:hover h3, .fc:hover h3 { color: var(--gold); }
-  .tabs2 { display: flex; gap: 8px; flex-wrap: wrap; margin: -12px 0 24px; }
-  .tabs2 button { font: 500 14.5px 'IBM Plex Sans Thai'; padding: 8px 18px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink-2); cursor: pointer; }
+  .fc .go { justify-content: center; margin-top: auto; padding: 9px 12px; border: 1px solid #c9d1dd; border-radius: 12px; } .fc:hover .go { background: var(--navy); border-color: var(--navy); color: #fff; } .fc h3 { margin-bottom: 8px; }
+  .tabs2 { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 24px; }
+  .tabs2 button { font: 500 14.5px 'IBM Plex Sans Thai'; padding: 9px 20px; min-height: 42px; border-radius: 999px; border: 1px solid #c9d1dd; background: #fff; color: var(--ink-2); cursor: pointer; }
   .tabs2 button.on { background: var(--navy); border-color: var(--navy); color: #fff; }
   .forms { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
   .fc { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; transition: transform .35s var(--ease), box-shadow .35s var(--ease), border-color .35s; }
   .fc:hover { transform: translateY(-4px); border-color: var(--gold); box-shadow: 0 14px 30px rgba(19, 41, 75, .10); }
-  .fc .pv { position: relative; aspect-ratio: 4 / 4.2; overflow: hidden; background: var(--soft); border-bottom: 1px solid var(--line); }
-  .fc .pv img { width: 100%; display: block; }
+  .fc .pv { position: relative; height: 290px; padding: 22px; display: grid; place-items: center; overflow: hidden; background: #e9edf3; }
+  .fc .pv img { max-width: 100%; max-height: 246px; display: block; background: #fff; box-shadow: 0 6px 18px rgba(19, 41, 75, .2); }
   .fc .pv span { position: absolute; top: 10px; left: 10px; background: var(--navy); color: #fff; font: 600 12.5px 'IBM Plex Sans Thai'; padding: 3px 10px; border-radius: 999px; }
   .fc .b { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
   .fc .st { font: 500 13px 'IBM Plex Sans Thai'; color: var(--ink-3); }
@@ -63,7 +64,7 @@
   .sheet .mf img { width: 100%; height: 200px; object-fit: cover; object-position: top; display: block; border-bottom: 1px solid var(--line); }
   .sheet .mf b { display: block; padding: 10px 12px; font: 500 14px 'IBM Plex Sans Thai'; line-height: 1.4; }
   @media (max-width: 1080px) { .forms { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 720px) { .mans, .forms, .sheet .mf { grid-template-columns: 1fr; } }
+  @media (max-width: 720px) { .mans, .sheet .mf { grid-template-columns: 1fr; } .forms { gap: 14px; } .fc .pv { height: 200px; padding: 14px; } .fc .pv img { max-height: 172px; } .fc .b { padding: 12px; } .fc h3 { font-size: 15.5px; } }
 </style>
 <section class="svc" id="manual" hidden><div class="wrap">
 <div class="sh rv"><h2>คู่มือการจัดซื้อจัดจ้าง</h2></div>
@@ -233,14 +234,15 @@
       var L = (list || []).filter(function (a) { var m = (a.types || [a.type]).filter(function (t) { return NEWS_TYPES.indexOf(t) >= 0; }); a._ty = m[0]; return m.length; })
         .sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); });
       NEWS = L; L = L.slice(0, 3); if (!L.length) return;
+      $('newsGrid').className = 'ngrid n' + L.length;
       $('newsGrid').innerHTML = L.map(function (a) {
         var img = (a.images && a.images[0]) || a.imageUrl || '';
         var date = String(a.date || '').replace(/^วันที่\s*/, '').replace(/พ\.ศ\.\s*/, '');
         var ex = plain(a.details);
         return '<article class="nc rv" data-open="' + esc(a.id) + '">' +
           '<div class="ph">' + (img ? '<div class="im" style="background-image:url(&quot;' + esc(img) + '&quot;)"></div>' : '<div class="none">' + ico('megaphone') + '</div>') +
-          '<div class="badges">' + (a.pinned ? '<span class="pin">' + ico('pin', 'sm') + 'ปักหมุด</span>' : '') + '<span>' + (NEWS_LBL[a._ty || a.type] || '') + '</span></div></div>' +
-          '<div class="nb">' + (date ? '<span class="dt">' + ico('calendar') + esc(date) + '</span>' : '') +
+          '</div>' +
+          '<div class="nb"><div class="mt">' + (date ? '<span class="dt">' + ico('calendar') + esc(date) + '</span>' : '') + '<span class="lb' + ((a._ty || a.type) === 'alert' ? ' hot' : '') + '">' + (NEWS_LBL[a._ty || a.type] || '') + '</span>' + (a.pinned ? '<span class="lb pin">' + ico('pin', 'sm') + 'ปักหมุด</span>' : '') + '</div>' +
           '<h3 class="tt">' + esc(a.title) + '</h3>' + (ex ? '<p class="ex">' + esc(ex) + '</p>' : '') +
           '<span class="rm">อ่านต่อ' + ico('arrow') + '</span></div></article>';
       }).join('');

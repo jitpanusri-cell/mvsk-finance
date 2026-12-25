@@ -29,20 +29,27 @@
 
   </div>
 
+  <?!= deptNav('finan'); ?>
   <main class="pg">
 
-    <section class="svc boxed" id="sys">
+    <section class="svc" id="sys">
       <div class="wrap">
-        <div class="sh rv"><h2>ระบบงาน</h2></div>
-        <div class="svcs c2">
-          <a class="sv rv" href="https://mvsk.ksom2.net/money/index_desktop.php" target="_blank" rel="noopener"><svg class="ic lg"><use href="#i-external"/></svg><span class="kk">e-Money</span><h3>ระบบ e-money</h3></a>
-        </div>
+        <div class="sh rv"><h2>บริการงานการเงิน</h2></div>
+        <?!= svcTiles([
+          { name: 'ทำสัญญายืมเงิน', icon: 'receipt', desc: 'กรอกแล้วพิมพ์ หรือดาวน์โหลด Word', main: true, page: 'Loan&t=loan' },
+          { name: 'ส่งคืนเงินยืม', icon: 'refresh', desc: 'กิจกรรม 30 วัน · ไปราชการ 15 วัน', main: true, page: 'Loan&t=return' },
+          { name: 'ขอเบิกเงิน', icon: 'coins', desc: 'กรณีสำรองจ่ายไปก่อน', main: true, page: 'Loan&t=adv' },
+          { name: 'ไฟล์เอกสาร', icon: 'folder', desc: 'แบบฟอร์ม PDF และ Word', page: 'docs' },
+          { name: 'ระบบ e-money', icon: 'wallet', desc: 'ระบบการเงินออนไลน์', url: 'https://mvsk.ksom2.net/money/index_desktop.php' },
+          { name: 'ชำระเงินบำรุงการศึกษา', icon: 'card', desc: 'สำหรับผู้ปกครอง', url: 'https://schoolbillingdev31.com/SBMVSK/Pages/PrintReportPayInForStudent.aspx' },
+          { name: 'โครงสร้างฝ่าย', icon: 'sitemap', desc: 'งานการเงินและบัญชี', url: 'https://script.google.com/a/macros/mvsk.ac.th/s/AKfycbxYvQpKdRqI3dPfDj_GhFnIceZ6VBC44qI3IzZSN94rjI4ETdT9dym1nOK44cgriRjoxA/exec' }
+        ]); ?>
       </div>
     </section>
 
     <section id="guides">
       <div class="wrap">
-        <div class="sh rv"><h2>งานการเงินและบัญชี</h2></div>
+        <div class="sh rv"><h2>คู่มือและหลักเกณฑ์</h2></div>
         <div class="feat" id="finGrid"><div class="sk tall"></div><div class="sk tall"></div></div>
         <template id="finDefault">
           <article class="nc rv">
@@ -67,17 +74,6 @@
       </div>
     </section>
 
-    <section class="svc boxed" id="loan">
-      <div class="wrap">
-        <div class="sh rv"><h2>ทำสัญญายืม ส่งคืน เบิกเงิน</h2></div>
-        <div class="svcs c3">
-          <a class="sv rv" href="<?= getScriptUrl(); ?>?page=Loan&t=loan" target="_top"><svg class="ic lg"><use href="#i-file"/></svg><span class="kk">ขั้นที่ 1</span><h3>สัญญายืมเงิน</h3></a>
-          <a class="sv rv" href="<?= getScriptUrl(); ?>?page=Loan&t=return" target="_top"><svg class="ic lg"><use href="#i-check"/></svg><span class="kk">ขั้นที่ 2</span><h3>ส่งคืนเงินยืม</h3></a>
-          <a class="sv rv" href="<?= getScriptUrl(); ?>?page=Loan&t=adv" target="_top"><svg class="ic lg"><use href="#i-download"/></svg><span class="kk">สำรองจ่าย</span><h3>เบิกเงิน</h3></a>
-        </div>
-      </div>
-    </section>
-
     <section class="pay" id="payment">
       <div class="wrap">
         <div class="sh rv"><h2>ขั้นตอนการชำระเงินบำรุงการศึกษา</h2></div>
@@ -99,25 +95,7 @@
             <p><b>วิธีที่ 1</b> สแกนชำระผ่าน Mobile Banking ได้ทุกธนาคาร<br><b>วิธีที่ 2</b> พิมพ์ใบ Pay in นำไปชำระที่ธนาคารกรุงไทยทุกสาขา</p>
           </div>
         </template>
-        <div class="center rv"><a class="btn-out" href="https://schoolbillingdev31.com/SBMVSK/Pages/PrintReportPayInForStudent.aspx" target="_blank" rel="noopener">ไปที่ระบบชำระเงิน<svg class="ic sm"><use href="#i-external"/></svg></a></div>
-      </div>
-    </section>
-
-    <section id="services">
-      <div class="wrap">
-        <div class="sh rv"><h2>บริการข้อมูล</h2></div>
-        <div class="svcs">
-          <a class="sv rv" href="<?= getScriptUrl() ?>?page=docs"><svg class="ic lg"><use href="#i-file"/></svg><h3>แบบฟอร์มต่างๆ สำหรับครูและบุคลากร</h3></a>
-          <a class="sv rv" href="https://drive.google.com/drive/folders/15tkyyaOcauqCc4JJLilAJgmJBd_7ROIN?usp=sharing" target="_blank" rel="noopener"><svg class="ic lg"><use href="#i-receipt"/></svg><h3>ตัวอย่างการกรอกแบบฟอร์ม</h3></a>
-          <a class="sv rv" href="https://schoolbillingdev31.com/SBMVSK/Pages/PrintReportPayInForStudent.aspx" target="_blank" rel="noopener"><svg class="ic lg"><use href="#i-card"/></svg><h3>การชำระเงินบำรุงการศึกษา</h3></a>
-          <a class="sv rv" href="https://script.google.com/a/macros/mvsk.ac.th/s/AKfycbxYvQpKdRqI3dPfDj_GhFnIceZ6VBC44qI3IzZSN94rjI4ETdT9dym1nOK44cgriRjoxA/exec" target="_blank" rel="noopener"><svg class="ic lg"><use href="#i-sitemap"/></svg><h3>โครงสร้างฝ่ายการเงินและบัญชี</h3></a>
-        </div>
-        <div class="quick rv">
-          <a href="https://drive.google.com/file/d/1zjeZ-AjS92v2coOzxFu01LRL7OB4D1jd/view?usp=sharing" target="_blank" rel="noopener"><svg class="ic"><use href="#i-download"/></svg>คู่มือการเบิกเงินเยี่ยมบ้าน<svg class="ic sm"><use href="#i-arrow"/></svg></a>
-          <a href="https://drive.google.com/file/d/13f1lR8pkpezsddCNb_ex1gvfWb1TZvUf/view?usp=drive_link" target="_blank" rel="noopener"><svg class="ic"><use href="#i-file"/></svg>ประกาศหลักเกณฑ์ มว 69<svg class="ic sm"><use href="#i-arrow"/></svg></a>
-          <a href="#payment" data-go="payment"><svg class="ic"><use href="#i-coins"/></svg>ขั้นตอนชำระเงินบำรุงการศึกษา<svg class="ic sm"><use href="#i-arrow"/></svg></a>
-          <a href="https://script.google.com/a/macros/mvsk.ac.th/s/AKfycbyZJdbVKke-UxMNIs3YzrC_syttaATtJUjXPetrssfBIqf_IDbW-PuaHi8nXS-UyKZZDQ/exec"><svg class="ic"><use href="#i-home"/></svg>กลับหน้ากลุ่มบริหารงบประมาณ<svg class="ic sm"><use href="#i-arrow"/></svg></a>
-        </div>
+        <div class="center rv"><a class="btn-out btn-fill" href="https://schoolbillingdev31.com/SBMVSK/Pages/PrintReportPayInForStudent.aspx" target="_blank" rel="noopener">ไปที่ระบบชำระเงิน<svg class="ic sm"><use href="#i-external"/></svg></a></div>
       </div>
     </section>
 
@@ -138,7 +116,7 @@
       </div>
       <div>
         <h4>โทรศัพท์</h4>
-        <ul><li>โรงเรียน 074-311006</li><li>โทรสาร 074-326107</li><li>โครงการ SMA 074-315582</li><li>โครงการ EGL 074-311006 ต่อ 403</li></ul>
+        <ul><li>โรงเรียน 074-311006</li><li>งานการเงิน 074-311006 ต่อ 102</li><li>โทรสาร 074-326107</li><li>โครงการ SMA 074-315582</li><li>โครงการ EGL 074-311006 ต่อ 403</li></ul>
       </div>
       <div>
         <h4>ส่งเอกสารราชการ</h4>
@@ -264,14 +242,15 @@
       var L = (list || []).filter(function (a) { var m = (a.types || [a.type]).filter(function (t) { return NEWS_TYPES.indexOf(t) >= 0; }); a._ty = m[0]; return m.length; })
         .sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); });
       NEWS = L; L = L.slice(0, 3); if (!L.length) return;
+      $('newsGrid').className = 'ngrid n' + L.length;
       $('newsGrid').innerHTML = L.map(function (a) {
         var img = (a.images && a.images[0]) || a.imageUrl || '';
         var date = String(a.date || '').replace(/^วันที่\s*/, '').replace(/พ\.ศ\.\s*/, '');
         var ex = plain(a.details);
         return '<article class="nc rv" data-open="' + esc(a.id) + '">' +
           '<div class="ph">' + (img ? '<div class="im" style="background-image:url(&quot;' + esc(img) + '&quot;)"></div>' : '<div class="none">' + ico('megaphone') + '</div>') +
-          '<div class="badges">' + (a.pinned ? '<span class="pin">' + ico('pin', 'sm') + 'ปักหมุด</span>' : '') + '<span>' + (NEWS_LBL[a._ty || a.type] || '') + '</span></div></div>' +
-          '<div class="nb">' + (date ? '<span class="dt">' + ico('calendar') + esc(date) + '</span>' : '') +
+          '</div>' +
+          '<div class="nb"><div class="mt">' + (date ? '<span class="dt">' + ico('calendar') + esc(date) + '</span>' : '') + '<span class="lb' + ((a._ty || a.type) === 'alert' ? ' hot' : '') + '">' + (NEWS_LBL[a._ty || a.type] || '') + '</span>' + (a.pinned ? '<span class="lb pin">' + ico('pin', 'sm') + 'ปักหมุด</span>' : '') + '</div>' +
           '<h3 class="tt">' + esc(a.title) + '</h3>' + (ex ? '<p class="ex">' + esc(ex) + '</p>' : '') +
           '<span class="rm">อ่านต่อ' + ico('arrow') + '</span></div></article>';
       }).join('');
