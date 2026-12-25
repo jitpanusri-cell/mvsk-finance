@@ -38,7 +38,8 @@ const PERIOD_SHEETS = {
   StudentPayments:  { date: 'paidDate', keys: ['paidDate', 'term', 'fund', 'amount', 'studentId'] },
   Refunds:          { date: 'refundDate', keys: ['refundDate', 'fy', 'fund', 'amount', 'status'] },
   Balance25_Tx:     { date: 'date', keys: ['date', 'fy', 'itemId', 'direction', 'amount'] },
-  WHT:              { date: 'date', keys: ['date', 'base', 'tax'] }
+  WHT:              { date: 'date', keys: ['date', 'base', 'tax'] },
+  BankBook:         { date: 'dt', keys: ['dt', 'in', 'out'] }
 };
 function closedMonths_() {
   const m = {};
@@ -56,7 +57,7 @@ function periodGuard_(name, pairs) {
   if (!P) return;
   const closed = closedMonths_();
   if (!Object.keys(closed).length) return;
-  const norm = (k, v) => ['amount', 'base', 'tax', 'fy'].indexOf(k) >= 0 ? round2_(num_(v)) : offStr_(v);
+  const norm = (k, v) => ['amount', 'base', 'tax', 'fy', 'in', 'out'].indexOf(k) >= 0 ? round2_(num_(v)) : offStr_(v);
   pairs.forEach(x => {
     const a = x[0], b = x[1];
     if (a && b && P.keys.every(k => b[k] === undefined || norm(k, a[k]) === norm(k, b[k]))) return;   // ไม่ได้เปลี่ยนยอด เช่น แนบหลักฐาน
@@ -427,6 +428,102 @@ function getBankData(account, asOf) {
     ok: okMatch(r), match: String(r.matchIds || '').split(',').filter(Boolean).map(i => name[i] || 'รายการถูกลบแล้ว') }));
   base.bankFree = bankFree.map(r => ({ id: r.id, date: r.date, descr: offStr_(r.descr), out: round2_(num_(r.out)), 'in': round2_(num_(r['in'])) }));
   return base;
+}
+
+/* ---------- ทะเบียนคุมสมุดเงินฝากธนาคาร (รายเดือน) ---------- */
+const BANKBOOK = { account: '901-6-06469-9', bank: 'ธนาคาร กรุงไทย จำกัด(มหาชน)', fund: 'เงินงบประมาณ' };
+function bbOpen_() { try { const o = JSON.parse(getSetting_('bankBookOpen') || 'null'); return o && /^\d{4}-\d\d$/.test(o.ym) ? { ym: o.ym, amount: round2_(num_(o.amount)) } : null; } catch (e) { return null; } }
+function bbRows_() {
+  return readObjects_('BankBook').map(r => ({ id: offStr_(r.id), seq: num_(r.seq), dt: offStr_(r.dt), docNo: offStr_(r.docNo), item: offStr_(r.item), 'in': round2_(num_(r['in'])), out: round2_(num_(r.out)), owner: offStr_(r.owner), note: offStr_(r.note) }))
+    .sort((a, b) => a.dt.localeCompare(b.dt) || a.seq - b.seq);
+}
+/** ยอดยกมาต้นเดือน = ยอดตั้งต้น + รับ − จ่าย ของทุกเดือนก่อนหน้า (null = ยังไม่ตั้ง หรือเป็นเดือนก่อนเดือนตั้งต้น) */
+function bbBring_(rows, open, ym) {
+  if (!open || ym < open.ym) return null;
+  return round2_(open.amount + rows.filter(r => r.dt.slice(0, 7) >= open.ym && r.dt.slice(0, 7) < ym).reduce((x, r) => x + r['in'] - r.out, 0));
+}
+function getBankBook(ym) {
+  const u = offView_(), all = bbRows_(), open = bbOpen_(), last = all.length ? all[all.length - 1].dt.slice(0, 7) : '';
+  ym = /^\d{4}-\d\d$/.test(String(ym || '')) ? String(ym) : (last || todayIso_().slice(0, 7));
+  const bring = bbBring_(all, open, ym);
+  let bal = bring === null ? 0 : bring;
+  const rows = all.filter(r => r.dt.slice(0, 7) === ym).map(r => { bal = round2_(bal + r['in'] - r.out); return Object.assign({ balance: bal }, r); });
+  return { ym: ym, info: BANKBOOK, canEdit: offCanEdit_(u), closed: !!closedMonths_()[ym], open: open, bring: bring, rows: rows, sumIn: offSum_(rows, 'in'), sumOut: offSum_(rows, 'out'), close: bal, me: u.name || '' };
+}
+function bbSetOpen_(ym, amount) {
+  if (!/^\d{4}-\d\d$/.test(String(ym))) throw new Error('เดือนไม่ถูกต้อง');
+  periodAssertDate_(ym + '-01');
+  offSetSetting_('bankBookOpen', 'ยอดยกมาตั้งต้น สมุดเงินฝากธนาคาร ' + BANKBOOK.account + ' (JSON)', JSON.stringify({ ym: String(ym), amount: round2_(num_(amount)) }));
+}
+function setBankBookOpen(ym, amount) {
+  offWrite_();
+  if (String(amount == null ? '' : amount).trim() === '') throw new Error('กรุณากรอกยอดยกมา');
+  return withLock_(() => { bbSetOpen_(ym, amount); audit_('update', 'BankBook', 'ยอดยกมา', { ym: ym, amount: round2_(num_(amount)) }); return true; });
+}
+function bbClean_(o) {
+  const dt = String(o.dt || '');
+  checkDate_(dt.slice(0, 10), 'วันที่');
+  if (!/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(dt)) throw new Error('เวลาไม่ถูกต้อง');
+  const i = round2_(num_(o['in'])), x = round2_(num_(o.out));
+  if (i < 0 || x < 0 || (i > 0) === (x > 0)) throw new Error('กรอกจำนวนเงินรับ หรือจ่าย อย่างใดอย่างหนึ่ง (' + dt + ')');
+  return { dt: dt, docNo: offStr_(o.docNo), item: offStr_(o.item), 'in': i || '', out: x || '', owner: offStr_(o.owner), note: offStr_(o.note) };
+}
+const bbCell_ = r => Object.assign({}, r, { dt: "'" + r.dt });   // กัน Sheets แปลงเป็นวันที่แล้วเวลาหาย
+function saveBankBookRow(o) {
+  const u = offWrite_(), rec = bbClean_(o || {});
+  return withLock_(() => {
+    if (o.id) {
+      const old = bbRows_().find(r => r.id === o.id);
+      if (!old) throw new Error('ไม่พบรายการ');
+      updateObject_('BankBook', o.id, Object.assign(bbCell_(rec), { updatedAt: new Date() }));
+      audit_('update', 'BankBook', o.id, { before: old, after: rec });
+      return o.id;
+    }
+    const id = newId_('BB'), seq = Math.max(0, ...bbRows_().map(r => r.seq)) + 1;
+    appendObject_('BankBook', Object.assign({ id: id, seq: seq, account: BANKBOOK.account, createdBy: u.email, createdAt: new Date(), updatedAt: new Date() }, bbCell_(rec)));
+    audit_('create', 'BankBook', id, rec);
+    return id;
+  });
+}
+function deleteBankBookRow(id) {
+  offWrite_();
+  return withLock_(() => {
+    const old = bbRows_().find(r => r.id === id);
+    if (!old) throw new Error('ไม่พบรายการ');
+    deleteWhere_('BankBook', r => offStr_(r.id) === id);
+    audit_('delete', 'BankBook', id, old);
+    return true;
+  });
+}
+/**
+ * นำเข้าจากไฟล์ Excel ทะเบียนคุม data = { rows: [{dt, docNo, item, in, out, owner, note}], bring: {'2026-10': ยอดยกมา} }
+ * นำเข้าซ้ำได้: รายการเดิม (เวลา+ยอดเงินตรงกัน) ไม่เพิ่มซ้ำ แต่เติมช่องที่ในระบบยังว่างให้
+ */
+function importBankBook(data) {
+  const u = offWrite_();
+  data = data || {};
+  const list = [].concat(data.rows || []).map(bbClean_);
+  if (!list.length) throw new Error('ไม่พบรายการในไฟล์');
+  return withLock_(() => {
+    const cur = bbRows_(), key = r => r.dt + '|' + (num_(r['in']) || 0) + '|' + (num_(r.out) || 0), have = {};
+    cur.forEach(r => (have[key(r)] = have[key(r)] || []).push(r));
+    let seq = Math.max(0, ...cur.map(r => r.seq)), updated = 0;
+    const add = [], now = new Date();
+    list.forEach(r => {
+      const old = (have[key(r)] || []).shift();
+      if (!old) { add.push(Object.assign({ id: newId_('BB'), seq: ++seq, account: BANKBOOK.account, createdBy: u.email, createdAt: now, updatedAt: now }, bbCell_(r))); return; }
+      const f = {};
+      ['docNo', 'item', 'owner', 'note'].forEach(k => { if (r[k] && !old[k]) f[k] = r[k]; });
+      if (Object.keys(f).length) { updateObject_('BankBook', old.id, Object.assign(f, { updatedAt: now })); updated++; }
+    });
+    appendObjects_('BankBook', add);
+    const yms = Object.keys(data.bring || {}).filter(k => /^\d{4}-\d\d$/.test(k)).sort(), open = bbOpen_();
+    if (yms.length && (!open || yms[0] < open.ym)) bbSetOpen_(yms[0], data.bring[yms[0]]);
+    const all = bbRows_(), op = bbOpen_();
+    const diff = yms.filter(k => { const b = bbBring_(all, op, k); return b !== null && !same_(b, round2_(num_(data.bring[k]))); });
+    audit_('import', 'BankBook', '', { added: add.length, updated: updated });
+    return { added: add.length, updated: updated, skipped: list.length - add.length, diff: diff, last: list[list.length - 1].dt.slice(0, 7) };
+  });
 }
 
 /** รายงานเงินคงเหลือประจำวัน */

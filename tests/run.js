@@ -21,25 +21,27 @@ class Sheet {
   insertRowAfter() { this.max++; } insertRowsAfter(r, n) { this.max += n; }
   deleteRows(s, n) { if (n >= this.max - 1) throw new Error('ลบแถวที่ไม่ตรึงทั้งหมดไม่ได้'); this.d.splice(s - 1, n); this.max -= n; }
   setFrozenRows() {}
+  getMaxColumns() { return this.maxC || Math.max(26, this.getLastColumn()); } insertColumnsAfter(c, n) { this.maxC = this.getMaxColumns() + n; }
   getDataRange() { return this.getRange(1, 1, this.getLastRow(), this.getLastColumn()); }
   getRange(r, c, h = 1, w = 1) {
     const S = this, R = {
       getValues: () => Array.from({ length: h }, (_, i) => Array.from({ length: w }, (_, j) => { const v = (S.d[r - 1 + i] || [])[c - 1 + j]; return v === undefined ? '' : v; })),
       setValues: a => { if (S.failSet) throw new Error('หลุดกลางคัน'); if (r - 1 + h > S.max) throw new Error('เกินขอบชีต'); a.forEach((x, i) => { const q = S.d[r - 1 + i] = S.d[r - 1 + i] || []; x.forEach((v, j) => q[c - 1 + j] = parse(v)); }); return R; },
-      setValue: v => R.setValues([[v]]),
+      setValue: v => { R.setValues([[v]]); return R; }, setFormula: f => { (S.f = S.f || {})[r + ',' + c] = f; R.setValues([['']]); return R; },
+      getDisplayValues: () => R.getValues().map(x => x.map(v => v instanceof Date ? (z => z.getUTCDate() + '/' + (z.getUTCMonth() + 1) + '/' + z.getUTCFullYear())(new Date(+v + 7 * 36e5)) : String(v))),
       clearContent: () => { for (let i = 0; i < h; i++) S.d[r - 1 + i] = []; return R; }
     };
-    ['setFontWeight', 'setBackground', 'setFontColor', 'setNumberFormat'].forEach(k => R[k] = () => R);
+    ['setFontWeight', 'setBackground', 'setFontColor', 'setNumberFormat', 'setFontSize', 'setWrap'].forEach(k => R[k] = () => R);
     return R;
   }
 }
 function world() {
   const sheets = {}, props = {}, cache = {}, lock = { held: false, log: [] };
   const ss = { getSheetByName: n => sheets[n] || null, insertSheet: n => sheets[n] = new Sheet(n) };
-  const fmt = (d, tz, f) => { const x = new Date(+d + (tz === 'UTC' ? 0 : 7 * 36e5)).toISOString(); return f.includes('HH') ? x.slice(0, 19) + (f.includes('Z') ? 'Z' : '') : f === 'yyyy' ? x.slice(0, 4) : f === 'M' ? String(+x.slice(5, 7)) : x.slice(0, 10); };
-  const W = { sheets, cache, lock, me: 'admin@x.com', owner: 'admin@x.com' };
+  const fmt = (d, tz, f) => { const x = new Date(+d + (tz === 'UTC' ? 0 : 7 * 36e5)).toISOString(); return f.includes('HH') ? x.slice(0, 19) + (f.includes('Z') ? 'Z' : '') : f === 'yyyy' ? x.slice(0, 4) : f === 'MM-dd' ? x.slice(5, 10) : f === 'M' ? String(+x.slice(5, 7)) : x.slice(0, 10); };
+  const W = { ext: {}, Sheet, sheets, cache, lock, me: 'admin@x.com', owner: 'admin@x.com' };
   const g = { console, Date, JSON, Math,
-    SpreadsheetApp: { getActiveSpreadsheet: () => ss, flush() {} },
+    SpreadsheetApp: { getActiveSpreadsheet: () => ss, openById: id => W.ext[id], flush() {} },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => props[k] = v }) },
     CacheService: { getScriptCache: () => ({ get: k => cache[k] || null, getAll: ks => { const o = {}; ks.forEach(k => { if (cache[k]) o[k] = cache[k]; }); return o; }, putAll: o => Object.assign(cache, o), removeAll: ks => ks.forEach(k => delete cache[k]) }) },
     LockService: { getScriptLock: () => ({ waitLock() { lock.held = true; }, releaseLock() { lock.held = false; lock.log.push('release'); } }) },

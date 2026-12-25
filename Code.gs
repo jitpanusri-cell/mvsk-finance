@@ -12,7 +12,7 @@
  *******************************************************************/
 
 const APP_VERSION = '3.2.0';
-const SCHEMA_VERSION = '18';
+const SCHEMA_VERSION = '19';
 
 /* ---------- รายการเงิน 5 รายการ (ค่าเริ่มต้น — แก้ไขได้ในชีต FundTypes) ---------- */
 const DEFAULT_FUNDS = [
@@ -64,6 +64,8 @@ const SCHEMA = {
   /* งานหน่วยเบิก (Office.gs) */
   Periods:          ['id', 'status', 'by', 'at', 'note'],
   BankStmt:         ['id', 'seq', 'acctNo', 'date', 'time', 'descr', 'out', 'in', 'balance', 'matchIds', 'importedBy', 'importedAt'],
+  /* ทะเบียนคุมสมุดเงินฝากธนาคาร: dt = ข้อความ 'yyyy-MM-dd HH:mm:ss' */
+  BankBook:         ['id', 'seq', 'account', 'dt', 'docNo', 'item', 'in', 'out', 'owner', 'note', 'createdBy', 'createdAt', 'updatedAt'],
   CashDaily:        ['id', 'cash', 'cheque', 'treasury', 'banks', 'total', 'note', 'signers', 'updatedBy', 'updatedAt'],
   WHT:              ['id', 'date', 'payee', 'taxId', 'address', 'payeeType', 'incomeType', 'base', 'rate', 'tax', 'certNo', 'remitDate', 'remitRef', 'note', 'createdBy', 'createdAt'],
   ReceiptBooks:     ['id', 'bookNo', 'noFrom', 'noTo', 'receivedDate', 'holder', 'lastUsed', 'cancelled', 'status', 'note', 'createdBy', 'createdAt'],
@@ -133,7 +135,7 @@ function menuShowUrl_() {
   SpreadsheetApp.getUi().alert(ScriptApp.getService().getUrl() || 'ยังไม่ได้ Deploy เป็น Web App');
 }
 function menuImportLegacy_() {
-  const r = importLegacySheets(['ปีงบ68', 'ปีงบ69']);
+  const r = importLegacySheets(['ปีงบ68', 'ปีงบ69', 'ปีงบ70']);
   SpreadsheetApp.getUi().alert(r.messages.join('\n'));
 }
 
@@ -445,7 +447,7 @@ function seedSettings_() {
     ['accOfficer', 'ชื่อเจ้าหน้าที่บัญชี', ''],
     ['driveFolderId', 'ID โฟลเดอร์ Drive เก็บเอกสาร', ''],
     ['garudaUrl', 'ลิงก์รูปตราครุฑ (สำหรับบันทึกข้อความ, ว่าง = ไม่แสดง)', ''],
-    ['legacySpreadsheetId', 'ID สเปรดชีตตารางเดิม (ว่าง = ไฟล์นี้)', ''],
+    ['legacySpreadsheetId', 'ลิงก์หรือ ID ไฟล์หนังสือจัดสรร (ว่าง = ไฟล์ข้อมูลเงินอุดหนุนของโรงเรียน)', ''],
     ['rateEquipLower', 'อัตราค่าอุปกรณ์ ม.ต้น (บาท/คน/ภาค)', 260],
     ['rateEquipUpper', 'อัตราค่าอุปกรณ์ ม.ปลาย (บาท/คน/ภาค)', 260],
     ['rateUniformLower', 'อัตราค่าเครื่องแบบ ม.ต้น (บาท/คน/ปี)', 500],

@@ -153,3 +153,30 @@ t('ประวัติการใช้งาน: เปิด/เมนู/�
   eq(D.people.filter(p => p.known === false).map(p => p.email).sort(), ['n@mvsk.ac.th', 'z@gmail.com']); eq(W.run("getUseLog({to:'2020-01-01'}).total"), 0); });
 t('ประวัติเกินกำหนด ลบเฉพาะแถวเก่า', () => { const W = base(); const s = W.sheets.AccessLog; s.max = 70000; for (let i = 0; i < 60000; i++) s.d.push([new Date(2026, 0, 1), 'u' + i, '', 'view', '']);
   W.run("logUse([{e:'view',d:'ใหม่'}])"); eq(s.getLastRow(), 40001); eq(s.d[40000][4], 'ใหม่'); });
+
+const H70 = ['วัน เดือน ปี', 'เลขหนังสือเข้า', 'รหัสแหล่งเงิน', 'รหัสกิจกรรมหลัก', 'รหัสงบประมาณ', 'รายการ', 'จำนวนเงินรับ'].concat([1, 2, 3, 4, 5].flatMap(k => ['ใช้ไปครั้งที่ ' + k, 'วันที่ใช้ครั้งที่ ' + k]), ['ใช้ไปแล้วทั้งสิ้น', 'คงเหลือ', 'ผู้รับผิดชอบ', 'ส่งคืนเป็นรายได้แผ่นดิน', 'หมายเหตุ']);
+const beD = (y, m, d) => new Date(Date.UTC(y, m - 1, d) - 7 * 36e5);
+function reg70() { const W = base(), s = new W.Sheet('เงินงบประมาณ 70'); s.maxC = 22; const p = a => Array.from({ length: 22 }, (_, i) => a[i] === undefined ? '' : a[i]);
+  s.d = [p(['ทะเบียนคุม']), p(['โรงเรียน']), H70.slice(), p([beD(2569, 11, 6), 'ว1', '7011410', '2000', '2000445', 'อุปกรณ์ 70%', 720720, 720720, beD(2569, 11, 12)]), p([beD(2569, 11, 13), 'ว2', '7011220', '-', '-', 'HCEC', 80000])];
+  s.d[4][20] = 'คืน'; W.ext.F70 = { getSheets: () => [s], getName: () => 'x', getUrl: () => 'u' }; W.run("setLedgerExt(2570,'F70')"); return { W, s }; }
+t('ทะเบียนคุมแบบ 2570: ผูกไฟล์ไม่แก้ไฟล์ และนำเข้ายอดใช้+วันที่ถูกต้อง ไม่ซ้ำ', () => { const { W, s } = reg70(); eq(s.maxC, 22);
+  eq(W.run('importLedgerFromExt(2570).count'), 2); eq(W.run('importLedgerFromExt(2570).count'), 0); const R = W.run('getLedgerData(2570).rows'); eq(R.map(r => [r.date, r.amount, r.paid, r.budgetCode, r.docIn]), [['2026-11-06', 720720, 720720, '2000445', 'ว1'], ['2026-11-13', 80000, 0, '-', 'ว2']]);
+  eq(R[0].uses[0].date, '2026-11-12'); eq(s.d[2][22], 'รหัสอ้างอิง'); eq(s.d[3][6], 720720); });
+t('ทะเบียนคุมแบบ 2570: บันทึกใช้เงินลงช่องครั้งที่ 1–5 ไม่แตะช่องอื่น และไม่ทับยอดที่คนอื่นแก้ในไฟล์', () => { const { W, s } = reg70(); W.run('importLedgerFromExt(2570)'); const id = W.run("getLedgerData(2570).rows[1].id");
+  for (let k = 1; k <= 6; k++) eq(W.run(`saveLedgerUse({ledgerId:'${id}',date:'2026-12-0${k}',amount:${k}}).warn`), ''); eq([7, 9, 11, 13, 15].map(c => s.d[4][c]), [1, 2, 3, 4, 11]); eq(+s.d[4][16], +beD(2569, 12, 6)); eq([s.d[4][1], s.d[4][20]], ['ว2', 'คืน']); eq(s.f['5,18'], '=H5+J5+L5+N5+P5');
+  s.d[4][7] = 500; if (!/ถูกแก้โดยตรง/.test(W.run(`saveLedgerUse({ledgerId:'${id}',date:'2026-12-07',amount:1}).warn`))) throw new Error('ไม่เตือน'); eq(s.d[4][7], 500);
+  eq(W.run("saveLedgerEntry({date:'2026-12-08',item:'ใหม่',amount:100}).warn"), ''); eq([s.d[5][5], s.d[5][6]], ['ใหม่', 100]); });
+t('ทะเบียนคุมแบบเดิม (A–J + K) ยังเขียนเหมือนเดิม', () => { const W = base(), s = new W.Sheet('a'); s.maxC = 11; s.d = [['วัน เดือน ปี', 'รหัสแหล่งเงิน', 'รหัสกิจกรรมหลัก', 'รหัสงบประมาณ', 'รายการ', 'จำนวนเงินรับ', 'จ่ายไปแล้ว', 'คงเหลือ', 'ผู้รับผิดชอบ', 'หมายเหตุ', '']]; W.ext.OLD = { getSheets: () => [s], getName: () => 'x', getUrl: () => 'u' }; W.run("setLedgerExt(2570,'OLD')");
+  eq(W.run("saveLedgerEntry({date:'2026-12-08',item:'ก',amount:100,paid:30}).warn"), ''); eq(s.d[1].slice(4, 7), ['ก', 100, 30]); if (!/^BL-/.test(s.d[1][10])) throw new Error('ไม่มีรหัส'); });
+t('สมุดเงินฝาก: นำเข้าไฟล์จริงซ้ำไม่เพิ่ม ยอดคงเหลือรายเดือนตรงไฟล์ เวลาไม่หาย', () => { const W = base(); const D = { bring: { '2026-10': 1000, '2026-11': 900 }, rows: [
+    { dt: '2026-10-02 10:08:34', docNo: '03600', item: 'ก', in: 100, out: 0 }, { dt: '2026-10-02 10:08:34', in: 100, out: 0 }, { dt: '2026-10-05 09:00:00', in: 0, out: 300, item: '' }, { dt: '2026-11-01 08:00:00', in: 0, out: 50.25 }] };
+  const imp = d => W.run('importBankBook(' + JSON.stringify(d) + ')'); eq([imp(D).added, imp(D).added, imp(D).diff], [4, 0, []]); D.rows[2].item = 'เติม'; eq([imp(D).updated, imp(D).updated], [1, 0]);
+  const O = W.run("getBankBook('2026-10')"); eq([O.bring, O.close, O.rows.map(r => r.balance), O.rows[0].dt, O.rows[0].docNo, O.rows[2].item], [1000, 900, [1100, 1200, 900], '2026-10-02 10:08:34', '03600', 'เติม']); eq(W.run("getBankBook('')").ym, '2026-11'); eq(W.run("getBankBook('2026-12')").bring, 849.75);
+  D.bring['2026-11'] = 1; eq(imp(D).diff, ['2026-11']);
+  const id = O.rows[2].id; W.run(`saveBankBookRow({id:'${id}',dt:'2026-10-05 09:00:00',item:'แก้',out:200})`); eq(W.run("getBankBook('2026-10')").close, 1000); throws(() => W.run("saveBankBookRow({dt:'2026-10-05 09:00:00',in:1,out:1})"));
+  W.run("closeMonth('2026-10','x')"); throws(() => W.run(`deleteBankBookRow('${id}')`)); W.run(`saveBankBookRow({id:'${id}',dt:'2026-10-05 09:00:00',item:'แก้ชื่อได้',out:200})`); throws(() => W.run("saveBankBookRow({dt:'2026-10-06 09:00:00',in:1})"));
+  W.me = 'n@mvsk.ac.th'; throws(() => W.run("getBankBook('')")); throws(() => W.run("deleteBankBookRow('x')")); });
+t('ดึงยอดหนังสือจัดสรรจากแผ่น ปีงบ70 จริง ยอดตรง และดึงซ้ำไม่ซ้ำแถว', () => { const W = base(); const V = require('fs').readFileSync(__dirname + '/alloc70.csv', 'utf8').split('\n').map(l => (l.match(/("([^"]*)"|[^,]*)(,|$)/g) || []).map(x => x.replace(/,$/, '').replace(/^"|"$/g, '')));
+  const s = new W.Sheet('ปีงบ70'); s.d = V; W.ext['16S5lI8S1XAW15YRNbUjc9A3Ztb78d2QrqhhKDRrH7pk'] = { getSheetByName: n => n === 'ปีงบ70' ? s : null };
+  W.run("importLegacySheets(['ปีงบ70'])"); W.run("importLegacySheets(['ปีงบ70'])"); const A = W.run("readObjects_('Allocations')"); eq(A.map(a => [a.term, a.fy, a.total, a.docNo, a.docDate, a.TEACH]), [['2/2569', 2570, 8479240, 'ว19522', '2026-11-02', 6068160], ['2/2569', 2570, 3578000, 'ว21487', '2026-11-30', 2560500]]);
+  const T = W.run("getDashboard(2570,'ALL').total"); eq([T.allocated, T.received], [12057240, 12057240]); });

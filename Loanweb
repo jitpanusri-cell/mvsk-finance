@@ -1049,8 +1049,8 @@ select.fi{cursor:pointer}
           <p class="muted small-x mb-2">อ่านตาราง "ครั้งที่ / โอน" ของแต่ละภาคเรียน แล้วบันทึกเป็นหนังสือจัดสรร เงินเข้าบัญชี และรายจ่ายที่โอนให้นักเรียนแล้ว
             ถ้าเคยนำเข้าชีตเดียวกันมาก่อน ระบบจะแทนที่ข้อมูลชุดเดิม (ข้อมูลที่บันทึกเองไม่ถูกลบ)</p>
           <label class="form-label small-x fw-semibold" for="impNames">ชื่อชีต (คั่นด้วยจุลภาค)</label>
-          <input class="form-control" id="impNames" value="ปีงบ68, ปีงบ69" style="min-height:44px">
-          <div class="form-text">ถ้าตารางอยู่คนละไฟล์ ให้ใส่ ID สเปรดชีตในชีต Settings > legacySpreadsheetId</div>
+          <input class="form-control" id="impNames" value="ปีงบ68, ปีงบ69, ปีงบ70" style="min-height:44px">
+          <div class="form-text">อ่านจากไฟล์ข้อมูลเงินอุดหนุนของโรงเรียน เปลี่ยนไฟล์ได้ที่เมนูตั้งค่า</div>
           <div id="impResult" class="mt-3 small-x"></div>
         </div>
         <div class="modal-footer border-0 pt-0">

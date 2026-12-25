@@ -6,6 +6,7 @@
  *   2) ไฟล์ทะเบียนคุม (Google Sheet ของผู้ใช้) : คอลัมน์ A–J ตามแบบเดิม + K = รหัสอ้างอิง
  *      A วัน เดือน ปี | B รหัสแหล่งเงิน | C รหัสกิจกรรมหลัก | D รหัสงบประมาณ | E รายการ
  *      F จำนวนเงินรับ | G จ่ายไปแล้ว | H คงเหลือ (=F-G) | I ผู้รับผิดชอบ | J หมายเหตุ
+ *      หรือแบบใหม่ปีงบ 2570 (A–V: มีเลขหนังสือเข้า, ใช้ไปครั้งที่ 1–5 + วันที่, ส่งคืน) + W = รหัสอ้างอิง — เลือกแบบเองจากหัวตาราง
  * ไฟล์ทะเบียนคุมต้องเป็น Google ชีต (ไฟล์ .xlsx ให้ ไฟล์ > บันทึกเป็น Google ชีต ก่อน)
  * ลิงก์ไฟล์เก็บใน Settings คีย์ ledgerSpreadsheetId_<ปีงบ>
  * ไม่ต้องแก้ Code.gs — ชีตของเมนูนี้สร้างเองตอนเรียกใช้ครั้งแรก
@@ -13,7 +14,7 @@
 
 const LEDGER_SHEETS = {
   BudgetLedger:     ['id', 'fy', 'date', 'sourceCode', 'activityCode', 'budgetCode', 'item', 'amount', 'paidBase',
-                     'owner', 'note', 'extRow', 'createdBy', 'createdAt', 'updatedAt'],
+                     'owner', 'note', 'extRow', 'createdBy', 'createdAt', 'updatedAt', 'docIn', 'extPaid'],
   BudgetLedger_Use: ['id', 'ledgerId', 'date', 'amount', 'detail', 'createdBy', 'createdAt']
 };
 const LEDGER_VIEW_ROLES = ['admin', 'finance', 'exec', 'account'];
@@ -70,7 +71,7 @@ function ledgerRows_(fy) {
         id: r.id, fy: Number(r.fy), date: r.date, sourceCode: String(r.sourceCode || ''), activityCode: String(r.activityCode || ''),
         budgetCode: String(r.budgetCode || ''), item: String(r.item || ''), amount: amount, paidBase: round2_(num_(r.paidBase)),
         paid: paid, remain: round2_(amount - paid), owner: String(r.owner || ''), note: String(r.note || ''),
-        extRow: num_(r.extRow), uses: us, createdAt: r.createdAt
+        extRow: num_(r.extRow), docIn: String(r.docIn || ''), extPaid: r.extPaid === '' || r.extPaid == null ? null : round2_(num_(r.extPaid)), uses: us, createdAt: r.createdAt
       };
     })
     .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.createdAt).localeCompare(String(b.createdAt)));
@@ -227,25 +228,46 @@ function setLedgerExt(fy, urlOrId) {
   return getLedgerData(fy);
 }
 
-/** ชีตที่ใช้ในไฟล์ทะเบียน: ชีตแรกที่มีหัวตาราง "รายการ" ในคอลัมน์ E */
+/** ชีตที่ใช้ในไฟล์ทะเบียน: ชีตแรกที่มีหัวตารางทะเบียน (แบบเดิมหรือแบบใหม่) — แค่อ่าน ไม่แก้ไฟล์ */
 function ledgerExtSheet_(ss) {
   const list = ss.getSheets();
   for (let i = 0; i < list.length; i++) {
     const sh = list[i];
     if (sh.getMaxColumns() < 10) continue;
     if (!ledgerExtHeadRow_(sh)) continue;
-    if (sh.getMaxColumns() < 11) sh.insertColumnsAfter(sh.getMaxColumns(), 11 - sh.getMaxColumns());   /* คอลัมน์ K เก็บรหัสอ้างอิง */
     return sh;
   }
-  throw new Error('ไม่พบหัวตาราง "รายการ" (คอลัมน์ E) ในไฟล์ทะเบียน');
+  throw new Error('ไม่พบหัวตาราง "รายการ" ในไฟล์ทะเบียน');
 }
-function ledgerExtHeadRow_(sh) {
-  const n = Math.min(Math.max(sh.getLastRow(), 1), 15);
-  const v = sh.getRange(1, 1, n, 10).getDisplayValues();
+function ledgerExtHeadRow_(sh) { const m = ledgerExtMap_(sh); return m ? m.head : 0; }
+/** ตำแหน่งคอลัมน์ (นับจาก 1) ตามหัวตาราง — v2 = แบบมี "ใช้ไปครั้งที่ 1–5" */
+function ledgerExtMap_(sh) {
+  const n = Math.min(Math.max(sh.getLastRow(), 1), 15), w = Math.min(sh.getMaxColumns(), 30);
+  const v = sh.getRange(1, 1, n, w).getDisplayValues();
   for (let i = 0; i < v.length; i++) {
-    if (/รายการ/.test(v[i][4]) && /วัน/.test(v[i][0])) return i + 1;
+    const h = v[i].map(x => String(x).replace(/\s+/g, ''));
+    if (!/วัน/.test(h[0])) continue;
+    if (h.indexOf('ใช้ไปครั้งที่1') < 0) {
+      if (/รายการ/.test(h[4])) return { v2: false, head: i + 1, date: 1, source: 2, activity: 3, budget: 4, item: 5, amount: 6, paid: 7, remain: 8, owner: 9, note: 10, id: 11 };
+      continue;
+    }
+    const at = t => h.indexOf(t) + 1;
+    const m = { v2: true, head: i + 1, date: 1, docIn: at('เลขหนังสือเข้า'), source: at('รหัสแหล่งเงิน'), activity: at('รหัสกิจกรรมหลัก'), budget: at('รหัสงบประมาณ'),
+      item: at('รายการ'), amount: at('จำนวนเงินรับ'), paid: at('ใช้ไปแล้วทั้งสิ้น'), remain: at('คงเหลือ'), owner: at('ผู้รับผิดชอบ'), note: at('หมายเหตุ'), uses: [] };
+    for (let k = 1; at('ใช้ไปครั้งที่' + k); k++) m.uses.push([at('ใช้ไปครั้งที่' + k), at('วันที่ใช้ครั้งที่' + k)]);
+    if (['docIn', 'source', 'activity', 'budget', 'item', 'amount', 'paid', 'remain', 'owner', 'note'].some(k => !m[k]) || m.uses.some(p => !p[1])) continue;
+    m.id = m.note + 1;
+    return m;
   }
-  return 0;
+  return null;
+}
+/** เตรียมคอลัมน์รหัสอ้างอิงก่อนเขียน (ห้ามทับคอลัมน์ที่มีข้อมูลอื่น) */
+function ledgerExtIdCol_(sh, m) {
+  if (sh.getMaxColumns() < m.id) sh.insertColumnsAfter(sh.getMaxColumns(), m.id - sh.getMaxColumns());
+  if (!m.v2) return;
+  const c = sh.getRange(m.head, m.id), t = String(c.getDisplayValues()[0][0]).trim();
+  if (!t) c.setValue('รหัสอ้างอิง').setFontColor('#9AA3AF').setFontSize(8);
+  else if (t !== 'รหัสอ้างอิง') throw new Error('คอลัมน์ถัดจาก "หมายเหตุ" ในไฟล์ทะเบียนมีข้อมูลอื่นอยู่ (' + t + ')');
 }
 
 /** วันที่ไทย d/m/พ.ศ. (short = ปี 2 หลัก) */
@@ -264,33 +286,73 @@ function ledgerExtNote_(r) {
   return lines.join('\n');
 }
 
-/** หาแถวของรายการในไฟล์ทะเบียน (คอลัมน์ K = id, สำรองด้วย extRow) */
-function ledgerExtFindRow_(sh, r, head) {
+/** หาแถวของรายการในไฟล์ทะเบียนจากรหัสอ้างอิง */
+function ledgerExtFindRow_(sh, r, m) {
   const last = sh.getLastRow();
-  if (last > head) {
-    const ids = sh.getRange(head + 1, 11, last - head, 1).getDisplayValues();
-    for (let i = 0; i < ids.length; i++) if (String(ids[i][0]).trim() === r.id) return head + 1 + i;
+  if (last > m.head && sh.getMaxColumns() >= m.id) {
+    const ids = sh.getRange(m.head + 1, m.id, last - m.head, 1).getDisplayValues();
+    for (let i = 0; i < ids.length; i++) if (String(ids[i][0]).trim() === r.id) return m.head + 1 + i;
   }
   return 0;
 }
-function ledgerExtLastDataRow_(sh, head) {
+function ledgerExtLastDataRow_(sh, m) {
   const last = sh.getLastRow();
-  if (last <= head) return head;
-  const v = sh.getRange(head + 1, 1, last - head, 11).getDisplayValues();
+  if (last <= m.head) return m.head;
+  const w = Math.min(m.id, sh.getMaxColumns());
+  const v = sh.getRange(m.head + 1, 1, last - m.head, w).getDisplayValues();
   for (let i = v.length - 1; i >= 0; i--) {
-    if (String(v[i][4]).trim() !== '' || String(v[i][10]).trim() !== '') return head + 1 + i;
+    if (String(v[i][m.item - 1]).trim() !== '' || String(v[i][m.id - 1] || '').trim() !== '') return m.head + 1 + i;
   }
-  return head;
+  return m.head;
+}
+/** ยอดใช้ไปรวมจากช่อง ใช้ไปครั้งที่ 1–5 ของแถว (แบบใหม่) */
+function ledgerExtUsed_(sh, row, m) {
+  const v = sh.getRange(row, 1, 1, m.note).getValues()[0];
+  return round2_(m.uses.reduce((a, p) => a + num_(v[p[0] - 1]), 0));
 }
 
-function ledgerExtWrite_(sh, row, r) {
-  sh.getRange(row, 1, 1, 4).setNumberFormat('@');
-  sh.getRange(row, 1, 1, 7).setValues([[ledgerThDate_(r.date), r.sourceCode, r.activityCode, r.budgetCode, keepCell_(r.item), r.amount, r.paid]]);
-  sh.getRange(row, 8).setFormula('=F' + row + '-G' + row);
-  sh.getRange(row, 9, 1, 2).setValues([[keepCell_(r.owner), keepCell_(ledgerExtNote_(r))]]);
-  sh.getRange(row, 6, 1, 3).setNumberFormat('#,##0.00');
-  sh.getRange(row, 10).setWrap(true);
-  sh.getRange(row, 11).setValue(r.id).setFontColor('#9AA3AF').setFontSize(8);
+/** เขียนแถว — คืนข้อความเตือน (ว่าง = เขียนครบ) */
+function ledgerExtWrite_(sh, row, r, m, isNew) {
+  const put = (c, v) => sh.getRange(row, c).setValue(v);
+  const L = c => String.fromCharCode(64 + c);
+  if (!m.v2) {
+    sh.getRange(row, 1, 1, 4).setNumberFormat('@');
+    sh.getRange(row, 1, 1, 7).setValues([[ledgerThDate_(r.date), r.sourceCode, r.activityCode, r.budgetCode, keepCell_(r.item), r.amount, r.paid]]);
+    sh.getRange(row, 8).setFormula('=F' + row + '-G' + row);
+    sh.getRange(row, 9, 1, 2).setValues([[keepCell_(r.owner), keepCell_(ledgerExtNote_(r))]]);
+    sh.getRange(row, 6, 1, 3).setNumberFormat('#,##0.00');
+    sh.getRange(row, 10).setWrap(true);
+    sh.getRange(row, 11).setValue(r.id).setFontColor('#9AA3AF').setFontSize(8);
+    return '';
+  }
+  /* แบบใหม่: วันที่ในไฟล์เก็บปี พ.ศ. เป็นปีของเซลล์ */
+  const thDate = iso => { const p = String(iso).split('-').map(Number); return new Date(p[0] + 543, p[1] - 1, p[2]); };
+  sh.getRange(row, m.date).setValue(thDate(r.date)).setNumberFormat('d/m/yyyy');
+  [[m.source, r.sourceCode], [m.activity, r.activityCode], [m.budget, r.budgetCode]].forEach(x => sh.getRange(row, x[0]).setNumberFormat('@').setValue(String(x[1])));
+  put(m.item, keepCell_(r.item)); put(m.amount, r.amount); put(m.owner, keepCell_(r.owner)); put(m.note, keepCell_(r.note));
+  sh.getRange(row, m.paid).setFormula('=' + m.uses.map(p => L(p[0]) + row).join('+'));
+  sh.getRange(row, m.remain).setFormula('=' + L(m.amount) + row + '-' + L(m.paid) + row);
+  sh.getRange(row, m.id).setValue(r.id).setFontColor('#9AA3AF').setFontSize(8);
+  /* มีคนแก้ยอดใช้ในไฟล์โดยตรงหลังเขียนครั้งก่อน → ไม่ทับ */
+  if (!isNew) {
+    const now = ledgerExtUsed_(sh, row, m);
+    if (r.extPaid !== null && !same_(now, r.extPaid) && !same_(now, r.paid))
+      return 'ยอดใช้ไปในไฟล์ทะเบียนถูกแก้โดยตรง (ไฟล์ ' + money_(now) + ' ระบบ ' + money_(r.paid) + ') จึงยังไม่เขียนทับ กรุณาตรวจให้ตรงกันก่อน';
+    if (same_(now, r.paid)) { updateObject_('BudgetLedger', r.id, { extPaid: r.paid }); return ''; }
+  }
+  const list = (r.paidBase ? [{ date: '', amount: r.paidBase }] : []).concat(r.uses);
+  const n = m.uses.length;
+  if (list.length > n) {
+    const rest = list.splice(n - 1);
+    list.push({ date: rest[rest.length - 1].date, amount: round2_(rest.reduce((a, u) => a + u.amount, 0)) });   // เกิน 5 ครั้ง รวมไว้ช่องสุดท้าย
+  }
+  m.uses.forEach((p, i) => {
+    const x = list[i];
+    put(p[0], x ? x.amount : '');
+    if (x && x.date) sh.getRange(row, p[1]).setValue(thDate(x.date)).setNumberFormat('d/m/yyyy'); else put(p[1], '');
+  });
+  updateObject_('BudgetLedger', r.id, { extPaid: r.paid });
+  return '';
 }
 
 /** เขียนรายการเดียวลงไฟล์ทะเบียน — คืนข้อความเตือน (ว่าง = สำเร็จ / ยังไม่ผูกไฟล์) */
@@ -301,16 +363,18 @@ function ledgerSyncOne_(id) {
   if (!extId) return 'ยังไม่ได้ผูกไฟล์ทะเบียนคุมของปีงบ ' + r.fy + ' — บันทึกในระบบอย่างเดียว';
   try {
     const sh = ledgerExtSheet_(SpreadsheetApp.openById(extId));
-    const head = ledgerExtHeadRow_(sh);
-    let row = ledgerExtFindRow_(sh, r, head);
-    if (!row) {
-      const last = ledgerExtLastDataRow_(sh, head);
-      if (last < sh.getMaxRows() && sh.getRange(last + 1, 1, 1, 11).getDisplayValues()[0].join('') === '') row = last + 1;
+    const m = ledgerExtMap_(sh);
+    ledgerExtIdCol_(sh, m);
+    let row = ledgerExtFindRow_(sh, r, m);
+    const isNew = !row;
+    if (isNew) {
+      const last = ledgerExtLastDataRow_(sh, m);
+      if (last < sh.getMaxRows() && sh.getRange(last + 1, 1, 1, m.id).getDisplayValues()[0].filter((x, i) => i + 1 !== m.paid && i + 1 !== m.remain).join('').trim() === '') row = last + 1;
       else { sh.insertRowAfter(last); row = last + 1; }
     }
-    ledgerExtWrite_(sh, row, r);
+    const warn = ledgerExtWrite_(sh, row, r, m, isNew);
     if (row !== r.extRow) updateObject_('BudgetLedger', r.id, { extRow: row });
-    return '';
+    return warn || '';
   } catch (e) {
     return 'บันทึกในระบบแล้ว แต่เขียนไฟล์ทะเบียนไม่สำเร็จ: ' + e.message;
   }
@@ -320,7 +384,7 @@ function ledgerExtDelete_(r) {
   const extId = ledgerExtId_(r.fy);
   if (!extId) return;
   const sh = ledgerExtSheet_(SpreadsheetApp.openById(extId));
-  const row = ledgerExtFindRow_(sh, r, ledgerExtHeadRow_(sh));
+  const row = ledgerExtFindRow_(sh, r, ledgerExtMap_(sh));
   if (row) sh.deleteRow(row);
 }
 
@@ -334,35 +398,41 @@ function syncLedgerAll(fy) {
   return { warn: errs.join('\n'), data: getLedgerData(fy) };
 }
 
-/** นำเข้ารายการที่มีอยู่แล้วในไฟล์ทะเบียน (แถวที่ยังไม่มีรหัสในคอลัมน์ K) */
+/** นำเข้ารายการที่มีอยู่แล้วในไฟล์ทะเบียน (แถวที่ยังไม่มีรหัสอ้างอิง) */
 function importLedgerFromExt(fy) {
   const u = ledgerWrite_();
   fy = Number(fy);
   const extId = ledgerExtId_(fy);
   if (!extId) throw new Error('ยังไม่ได้ผูกไฟล์ทะเบียนคุมของปีงบ ' + fy);
   const sh = ledgerExtSheet_(SpreadsheetApp.openById(extId));
-  const head = ledgerExtHeadRow_(sh);
-  const last = ledgerExtLastDataRow_(sh, head);
-  if (last <= head) return { count: 0, data: getLedgerData(fy) };
-  const n = last - head;
-  const disp = sh.getRange(head + 1, 1, n, 11).getDisplayValues();
-  const raw = sh.getRange(head + 1, 1, n, 11).getValues();
+  const m = ledgerExtMap_(sh);
+  const last = ledgerExtLastDataRow_(sh, m);
+  if (last <= m.head) return { count: 0, data: getLedgerData(fy) };
+  const n = last - m.head;
+  ledgerExtIdCol_(sh, m);
+  const disp = sh.getRange(m.head + 1, 1, n, m.id).getDisplayValues();
+  const raw = sh.getRange(m.head + 1, 1, n, m.id).getValues();
   const tz = Session.getScriptTimeZone();
   let count = 0;
   withLock_(() => {
     disp.forEach((d, i) => {
-      if (String(d[10]).trim() || !String(d[4]).trim()) return;
-      const amount = num_(raw[i][5]);
+      const D = c => String(d[c - 1]).trim();
+      if (D(m.id) || !D(m.item)) return;
+      const amount = num_(raw[i][m.amount - 1]);
       if (!(amount > 0)) return;
-      const iso = ledgerParseDate_(raw[i][0], d[0], tz) || fyRange_(fy).from;
+      const iso = ledgerParseDate_(raw[i][m.date - 1], D(m.date), tz) || fyRange_(fy).from;
       const id = newId_('BL');
-      const row = head + 1 + i;
+      const row = m.head + 1 + i;
+      const uses = m.v2 ? m.uses.map(p => ({ amount: round2_(num_(raw[i][p[0] - 1])), date: ledgerParseDate_(raw[i][p[1] - 1], D(p[1]), tz) || iso })).filter(x => x.amount > 0) : [];
+      const paid = m.v2 ? round2_(uses.reduce((a, x) => a + x.amount, 0)) : round2_(num_(raw[i][m.paid - 1]));
       appendObject_('BudgetLedger', ledgerCell_({
-        id: id, fy: fy, date: iso, sourceCode: String(d[1]).trim(), activityCode: String(d[2]).trim(), budgetCode: String(d[3]).trim(),
-        item: String(d[4]).trim(), amount: round2_(amount), paidBase: round2_(num_(raw[i][6])), owner: String(d[8]).trim(),
-        note: String(raw[i][9] || '').trim(), extRow: row, createdBy: u.email, createdAt: new Date(), updatedAt: new Date()
+        id: id, fy: fy, date: iso, sourceCode: D(m.source), activityCode: D(m.activity), budgetCode: D(m.budget),
+        item: String(raw[i][m.item - 1]).trim(), amount: round2_(amount), paidBase: m.v2 ? 0 : paid, owner: D(m.owner),
+        note: String(raw[i][m.note - 1] || '').trim(), extRow: row, createdBy: u.email, createdAt: new Date(), updatedAt: new Date(),
+        docIn: m.v2 ? D(m.docIn) : '', extPaid: m.v2 ? paid : ''
       }));
-      sh.getRange(row, 11).setValue(id).setFontColor('#9AA3AF').setFontSize(8);
+      appendObjects_('BudgetLedger_Use', uses.map(x => ({ id: newId_('BU'), ledgerId: id, date: x.date, amount: x.amount, detail: 'นำเข้าจากไฟล์ทะเบียน', createdBy: u.email, createdAt: new Date() })));
+      sh.getRange(row, m.id).setValue(id).setFontColor('#9AA3AF').setFontSize(8);
       count++;
     });
   });

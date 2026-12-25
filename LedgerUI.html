@@ -128,7 +128,7 @@ document.body.insertAdjacentHTML('beforeend', `
         <label class="flabel" for="lgExtUrl">ลิงก์ Google ชีตของไฟล์ทะเบียนคุม</label>
         <input class="inp" id="lgExtUrl" placeholder="วางลิงก์ docs.google.com/spreadsheets/d/...">
         <div class="small-x muted mt-2">ไฟล์ .xlsx ใช้ไม่ได้ ให้เปิดไฟล์แล้วเลือก <b>ไฟล์ &gt; บันทึกเป็น Google ชีต</b> แล้วนำลิงก์ของไฟล์ใหม่มาวาง ·
-          ระบบเขียนคอลัมน์ A–J ตามแบบเดิม และใส่รหัสอ้างอิงในคอลัมน์ K (ตัวเล็กสีเทา) ห้ามลบคอลัมน์ K</div>
+          ระบบเขียนตามหัวตารางของไฟล์ (แบบเดิม หรือแบบใช้ไปครั้งที่ 1–5) และใส่รหัสอ้างอิงในคอลัมน์ถัดจากหมายเหตุ (ตัวเล็กสีเทา) ห้ามลบคอลัมน์นั้น</div>
       </div>
       <div class="modal-footer border-0 pt-0 justify-content-between">
         <button class="btnx sec" id="btnLgExtUnlink" style="color:var(--bad);border-color:var(--bad)">เลิกผูกไฟล์</button>
@@ -426,7 +426,7 @@ async function importLgExt() {
   loading(false);
 }
 async function syncLgAll() {
-  if (!confirm('เขียนทุกรายการของปีงบนี้ลงไฟล์ทะเบียนใหม่ทั้งหมด? (แถวที่มีรหัสในคอลัมน์ K จะถูกเขียนทับด้วยข้อมูลในระบบ)')) return;
+  if (!confirm('เขียนทุกรายการของปีงบนี้ลงไฟล์ทะเบียนใหม่ทั้งหมด? (แถวที่มีรหัสอ้างอิงจะถูกเขียนทับด้วยข้อมูลในระบบ)')) return;
   loading(true);
   try { const res = await api('syncLedgerAll', LG.fy); lgApply(res, 'เขียนลงไฟล์ครบแล้ว'); } catch (e) { fail(e); }
   loading(false);

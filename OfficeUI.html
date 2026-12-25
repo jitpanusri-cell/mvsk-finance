@@ -26,7 +26,7 @@ const OF = { fy: null, post: null, bank: null, cash: null, regs: null, close: nu
   const at = MENU.findIndex(g => g.group === 'ระบบ');
   MENU.splice(at < 0 ? MENU.length : at, 0, { group: 'งานหน่วยเบิก', items: Object.keys(OF_PAGES).map(k => ({ id: k, label: OF_PAGES[k] })) });
   Object.keys(OF_PAGES).forEach(k => IMPLEMENTED.push(k));
-  Object.assign(SWR_PAGE, { getPostData: 'post', getBankData: 'bank', getCashDaily: 'bank', getRegsData: 'regs', getCloseData: 'close' });
+  Object.assign(SWR_PAGE, { getPostData: 'post', getBankData: 'bank', getCashDaily: 'bank', getBankBook: 'bank', getRegsData: 'regs', getCloseData: 'close' });
   Object.assign(SWR_LOADER, { post: 'loadPost', bank: 'loadBank', regs: 'loadRegs', close: 'loadClose' });
 })();
 const _ofShell = renderShell;
@@ -140,9 +140,10 @@ function renderPost() {
  * ========================================================= */
 async function loadBank() {
   if (OF.tab.bank === 'cash') return ofLoad('cash', 'getCashDaily', [OF.date || S.boot.today], renderCash);
+  if (OF.tab.bank === 'book') return ofLoad('bb', 'getBankBook', [OF.ym || ''], renderBankBook);
   return ofLoad('bank', 'getBankData', [OF.acct, OF.asOf || S.boot.today], renderBank);
 }
-const OF_BT = [['rec', 'งบเทียบยอดธนาคาร'], ['stmt', 'รายการ Statement'], ['cash', 'เงินคงเหลือประจำวัน']];
+const OF_BT = [['rec', 'งบเทียบยอดธนาคาร'], ['stmt', 'รายการ Statement'], ['cash', 'เงินคงเหลือประจำวัน'], ['book', 'ทะเบียนคุมสมุดเงินฝาก']];
 function renderBank() {
   const D = OF.bank, t = OF.tab.bank, E = D.canEdit, R = D.rec; OF.acct = D.account; OF.asOf = D.asOf;
   $('of-bank-sub').textContent = 'นำเข้า Statement จับคู่กับรายการในระบบ แล้วพิมพ์งบเทียบยอด';
@@ -226,6 +227,99 @@ function ofImportStmt() {
     loading(false);
   };
 }
+/* ---------- ทะเบียนคุมสมุดเงินฝากธนาคาร ---------- */
+const bbMonth = ym => { const p = ym.split('-'); return MTH[+p[1] - 1] + ' ' + (+p[0] + 543); };
+const bbDt = (s, sec) => { const p = s.slice(0, 10).split('-'); return `${+p[2]}/${+p[1]}/${+p[0] + 543} ${s.slice(11, sec ? 19 : 16)}`; };
+function renderBankBook() {
+  const D = OF.bb, E = D.canEdit && !D.closed, I = D.info; OF.ym = D.ym;
+  $('of-bank-sub').textContent = `${I.bank} เลขที่บัญชี ${I.account} รับฝากเงิน ${I.fund}`;
+  const [y, m] = D.ym.split('-').map(Number), step = n => { const d = new Date(Date.UTC(y, m - 1 + n, 1)); return d.toISOString().slice(0, 7); };
+  $('of-bank-ctl').innerHTML = `<button class="btnx sec" id="ofBbPrev" aria-label="เดือนก่อน">‹</button><select class="sel" id="ofBbM" aria-label="เดือน">${MTH.map((t, i) => `<option value="${i + 1}"${i + 1 === m ? ' selected' : ''}>${t}</option>`).join('')}</select><select class="sel" id="ofBbY" aria-label="ปี พ.ศ.">${[2, 1, 0, -1, -2].map(k => new Date().getFullYear() + k).filter((v, i, a) => a.indexOf(v) === i).concat(y).filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => b - a).map(v => `<option value="${v}"${v === y ? ' selected' : ''}>${v + 543}</option>`).join('')}</select><button class="btnx sec" id="ofBbNext" aria-label="เดือนถัดไป">›</button>`
+    + (D.canEdit ? '<button class="btnx sec" id="ofBbImp">นำเข้าจากไฟล์ Excel</button>' : '') + (E ? '<button class="btnx sec" id="ofBbAdd">เพิ่มรายการ</button>' : '') + `<button class="btnx pri" id="ofBbPrint"${D.rows.length ? '' : ' disabled'}>พิมพ์เดือนนี้</button>`;
+  $('of-bank').innerHTML = ofTabs('bank', OF_BT) + (D.closed ? '<div class="of-warn">เดือนนี้ปิดงวดแล้ว ดูและพิมพ์ได้อย่างเดียว</div>' : '') + (D.bring === null ? `<div class="of-warn">${D.open ? 'เดือนนี้อยู่ก่อนเดือนที่ตั้งยอดยกมาไว้ (' + bbMonth(D.open.ym) + ')' : 'ยังไม่ได้ตั้งยอดยกมา นำเข้าจากไฟล์ Excel หรือกดตั้งยอดยกมา'}</div>` : '')
+    + `<div class="cardx"><div class="card-h"><h3>${bbMonth(D.ym)}</h3>${E ? '<button class="btnx sec sm" id="ofBbOpen">ตั้งยอดยกมา</button>' : ''}</div><div class="table-responsive"><table class="tbl of-tbl"><thead><tr><th>วันเวลา</th><th>เอกสารจาก GFMIS</th><th>รายการ</th><th class="num">รับ</th><th class="num">จ่าย</th><th class="num">คงเหลือ</th><th>ผู้ปฏิบัติงาน</th><th>หมายเหตุ</th></tr></thead><tbody>
+      <tr><td></td><td></td><td>ยอดยกมา</td><td></td><td></td><td class="num">${D.bring === null ? '-' : money(D.bring)}</td><td></td><td></td></tr>
+      ${D.rows.map(r => `<tr${E ? ` data-bb="${esc(r.id)}" style="cursor:pointer" tabindex="0"` : ''}><td class="text-nowrap">${bbDt(r.dt)}</td><td>${esc(r.docNo)}</td><td>${esc(r.item) || '<span class="of-bad">ยังไม่ระบุ</span>'}</td><td class="num of-ok">${r['in'] ? money(r['in']) : ''}</td><td class="num">${r.out ? money(r.out) : ''}</td><td class="num">${money(r.balance)}</td><td>${esc(r.owner)}</td><td>${esc(r.note)}</td></tr>`).join('') || '<tr><td colspan="8" class="of-empty">ยังไม่มีรายการในเดือนนี้</td></tr>'}
+      </tbody><tfoot><tr style="font-weight:700"><td></td><td></td><td>รวม</td><td class="num">${money(D.sumIn)}</td><td class="num">${money(D.sumOut)}</td><td class="num">${money(D.close)}</td><td></td><td></td></tr></tfoot></table></div></div>`;
+  ofBindTabs('bank', loadBank);
+  const to = v => { OF.ym = v; loadBank(); }, pick = () => to($('ofBbY').value + '-' + String($('ofBbM').value).padStart(2, '0'));
+  $('ofBbPrev').onclick = () => to(step(-1)); $('ofBbNext').onclick = () => to(step(1)); $('ofBbM').onchange = pick; $('ofBbY').onchange = pick;
+  $('ofBbPrint').onclick = printBankBook;
+  if ($('ofBbImp')) $('ofBbImp').onclick = bbImport;
+  if ($('ofBbAdd')) $('ofBbAdd').onclick = () => bbForm();
+  if ($('ofBbOpen')) $('ofBbOpen').onclick = () => ofForm('ตั้งยอดยกมา ต้นเดือน' + bbMonth(D.ym), [{ k: 'a', l: 'ยอดยกมา (บาท)', t: 'num', v: D.bring ?? '', w: 12, h: 'ใช้เป็นจุดเริ่มต้นของทะเบียน เดือนก่อนหน้านี้จะไม่คำนวณยอดคงเหลือ' }], async v => { await api('setBankBookOpen', D.ym, v.a === '' ? '' : ofNum(v.a)); await loadBank(); return 'บันทึกแล้ว'; });
+  $('of-bank').querySelectorAll('[data-bb]').forEach(t => { t.onclick = () => bbForm(D.rows.find(r => r.id === t.dataset.bb)); t.onkeydown = e => { if (e.key === 'Enter') t.click(); }; });
+}
+function bbForm(r) {
+  const D = OF.bb, n = new Date(), day = D.ym === S.boot.today.slice(0, 7) ? S.boot.today : D.ym + '-01';
+  ofForm(r ? 'แก้ไขรายการ' : 'เพิ่มรายการ', [
+    { k: 'd', l: 'วันที่', t: 'date', v: r ? r.dt.slice(0, 10) : day }, { k: 't', l: 'เวลา (ชั่วโมง:นาที)', v: r ? r.dt.slice(11, 16) : String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0') },
+    { k: 'item', l: 'รายการ', v: r ? r.item : '', w: 12 }, { k: 'side', l: 'ประเภท', t: 'sel', o: [['in', 'รับ'], ['out', 'จ่าย']], v: r && r.out ? 'out' : 'in' }, { k: 'amt', l: 'จำนวนเงิน (บาท)', t: 'num', v: r ? r['in'] || r.out : '' },
+    { k: 'docNo', l: 'เลขที่เอกสารจาก GFMIS', v: r ? r.docNo : '' }, { k: 'owner', l: 'ผู้ปฏิบัติงานการเงิน', v: r ? r.owner : D.me }, { k: 'note', l: 'หมายเหตุ', v: r ? r.note : '', w: 12 }
+  ], async v => {
+    if (!/^([01]?\d|2[0-3]):[0-5]\d$/.test(v.t)) throw new Error('กรอกเวลาเป็น ชั่วโมง:นาที เช่น 09:30');
+    const same = r && v.d === r.dt.slice(0, 10) && v.t.padStart(5, '0') === r.dt.slice(11, 16);
+    await api('saveBankBookRow', { id: r ? r.id : '', dt: same ? r.dt : v.d + ' ' + v.t.padStart(5, '0') + ':00', docNo: v.docNo, item: v.item, 'in': v.side === 'in' ? ofNum(v.amt) : 0, out: v.side === 'out' ? ofNum(v.amt) : 0, owner: v.owner, note: v.note });
+    OF.ym = v.d.slice(0, 7); await loadBank(); return 'บันทึกแล้ว';
+  }, r ? '<div class="mb-2 text-end"><button type="button" class="btnx sec sm" id="ofBbDel" style="color:var(--bad)">ลบรายการนี้</button></div>' : '');
+  if (r) $('ofBbDel').onclick = () => { if (confirm('ลบรายการนี้?')) { modal('ofModal').hide(); ofDo('deleteBankBookRow', [r.id], 'ลบแล้ว', loadBank); } };
+}
+/* อ่านไฟล์ทะเบียนคุม: ทุกชีตที่มีหัวตาราง วัน เดือน ปี / รายการ / รับ / จ่าย / คงเหลือ */
+function bbParse(wb) {
+  const out = { rows: [], bring: {} }, tx = v => String(v ?? '').trim();
+  wb.SheetNames.forEach(n => {
+    const A = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' });
+    const h = A.findIndex(r => { const x = r.map(tx); return ['รายการ', 'รับ', 'จ่าย', 'คงเหลือ'].every(k => x.includes(k)); });
+    if (h < 0) return;
+    const H = A[h].map(tx), c = k => H.findIndex(x => x.replace(/\s/g, '').startsWith(k)), C = { d: Math.max(0, c('วันเดือนปี')), doc: c('เอกสารจาก'), item: H.indexOf('รายการ'), 'in': H.indexOf('รับ'), out: H.indexOf('จ่าย'), bal: H.indexOf('คงเหลือ'), owner: c('ผู้ป'), note: c('หมายเหตุ') };
+    if (C.owner < 0 && !H[C.bal + 1]) C.owner = C.bal + 1;
+    let bring = null, ym = '';
+    A.slice(h + 1).forEach(r => {
+      const i = ofAmt(r[C['in']]), o = ofAmt(r[C.out]), g = k => C[k] < 0 ? '' : tx(r[C[k]]);
+      if (bring === null && /ยอดยกมา/.test(g('item')) && r[C.bal] !== '') { bring = ofAmt(r[C.bal]); return; }
+      const v = r[C.d]; let dt = '';
+      if (typeof v === 'number' && v > 30000) { const x = new Date(Math.round(v * 86400 - 25569 * 86400) * 1000).toISOString(); dt = x.slice(0, 10) + ' ' + x.slice(11, 19); if (+dt.slice(0, 4) > 2400) dt = (+dt.slice(0, 4) - 543) + dt.slice(4); }
+      else { const d = ofParseDate(v), t = tx(v).match(/(\d{1,2}):(\d\d)(?::(\d\d))?/); if (d) dt = d + ' ' + (t ? t[1].padStart(2, '0') + ':' + t[2] + ':' + (t[3] || '00') : '00:00:00'); }
+      if (!dt || (i > 0) === (o > 0)) return;
+      if (!ym) ym = dt.slice(0, 7);
+      out.rows.push({ dt: dt, docNo: g('doc'), item: g('item'), 'in': i, out: o, owner: g('owner'), note: g('note') });
+    });
+    if (ym && bring !== null) out.bring[ym] = bring;
+  });
+  out.rows = out.rows.map((r, i) => [r, i]).sort((a, b) => a[0].dt.localeCompare(b[0].dt) || a[1] - b[1]).map(x => x[0]);
+  return out;
+}
+function bbImport() {
+  let out = null;
+  ofForm('นำเข้าทะเบียนคุมสมุดเงินฝากจากไฟล์ Excel', [], async () => {
+    if (!out || !out.rows.length) throw new Error('ยังไม่ได้เลือกไฟล์');
+    const r = await api('importBankBook', out); OF.ym = r.last; await loadBank();
+    return `เพิ่ม ${r.added} รายการ เติมข้อมูล ${r.updated} รายการ` + (r.diff.length ? ' ควรตรวจยอดยกมาเดือน ' + r.diff.map(bbMonth).join(', ') + ' ไม่ตรงกับไฟล์' : '');
+  }, '<p class="muted">เลือกไฟล์ .xlsx ของทะเบียนคุม อ่านทุกเดือนในไฟล์ นำเข้าซ้ำได้ รายการเดิมไม่ซ้ำ และเติมชื่อรายการที่เคยว่างให้</p><input type="file" id="ofBbFile" accept=".xlsx,.xls" aria-label="เลือกไฟล์"><div id="ofBbPrev2" class="mt-3"></div>', 'นำเข้า');
+  $('ofMOk').disabled = true;
+  $('ofBbFile').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return; loading(true);
+    try {
+      await loadSheetJs(); out = bbParse(XLSX.read(await f.arrayBuffer(), { type: 'array' }));
+      const m = {}; out.rows.forEach(r => { const k = r.dt.slice(0, 7); m[k] = m[k] || [0, 0, 0]; m[k][0]++; m[k][1] += r['in']; m[k][2] += r.out; });
+      $('ofBbPrev2').innerHTML = out.rows.length ? `<table class="tbl of-tbl"><thead><tr><th>เดือน</th><th class="num">รายการ</th><th class="num">ยอดยกมา</th><th class="num">รับ</th><th class="num">จ่าย</th></tr></thead><tbody>${Object.keys(m).sort().map(k => `<tr><td>${bbMonth(k)}</td><td class="num">${m[k][0]}</td><td class="num">${out.bring[k] === undefined ? '-' : money(out.bring[k])}</td><td class="num">${money(m[k][1])}</td><td class="num">${money(m[k][2])}</td></tr>`).join('')}</tbody></table>` : '<p class="of-bad">ไม่พบตารางทะเบียนคุมในไฟล์นี้</p>';
+      $('ofMOk').disabled = !out.rows.length;
+    } catch (x) { out = null; fail(x); }
+    loading(false);
+  };
+}
+function printBankBook() {
+  const D = OF.bb, I = D.info, B = 'border:.75pt solid #000;padding:.8mm 1.5mm;vertical-align:top', m2 = v => v ? money(v) : '', td = (v, a) => `<td style="${B};text-align:${a || 'left'}">${v}</td>`, th = (t, w, x) => `<th style="${B};width:${w};text-align:center;vertical-align:middle"${x || ''}>${t}</th>`;
+  printDoc(`<div style="font-family:THSarabunWeb,'TH Sarabun New',Sarabun,sans-serif;font-size:13pt;line-height:1.15;color:#000">
+    <div style="text-align:center;font-weight:700;font-size:17pt">สมุดเงินฝากธนาคาร</div>
+    <div style="text-align:center;font-weight:700">ประจำเดือน ${bbMonth(D.ym)}</div>
+    <div style="display:flex;justify-content:space-between;font-weight:700"><span>${esc(I.bank)}</span><span>เลขที่บัญชีธนาคาร ${esc(I.account)}</span></div><div style="font-weight:700;margin-bottom:2mm">รับฝากเงิน ${esc(I.fund)}</div>
+    <table style="width:100%;border-collapse:collapse;table-layout:fixed"><thead><tr>${th('วัน เดือน ปี', '13%')}${th('เอกสารจาก<br>GFMIS', '10%')}${th('รายการ', '27%')}${th('รับ', '11%')}${th('จ่าย', '11%')}${th('คงเหลือ', '11%')}${th('ผู้ปฏิบัติงาน<br>การเงิน', '9%')}${th('หมายเหตุ', '8%')}</tr></thead><tbody>
+    <tr>${td('')}${td('')}${td('ยอดยกมา')}${td('')}${td('')}${td(D.bring === null ? '' : money(D.bring), 'right')}${td('')}${td('')}</tr>
+    ${D.rows.map(r => `<tr style="break-inside:avoid">${td(bbDt(r.dt))}${td(esc(r.docNo), 'center')}${td(esc(r.item))}${td(m2(r['in']), 'right')}${td(m2(r.out), 'right')}${td(money(r.balance), 'right')}${td(esc(r.owner))}${td(esc(r.note))}</tr>`).join('')}
+    <tr style="font-weight:700;break-inside:avoid">${td('')}${td('')}${td('รวม', 'center')}${td(money(D.sumIn), 'right')}${td(money(D.sumOut), 'right')}${td(money(D.close), 'right')}${td('')}${td('')}</tr></tbody></table></div>`, 'land');
+}
+PR_DOCS.push({ group: 'ธนาคาร', items: [{ label: 'ทะเบียนคุมสมุดเงินฝากธนาคาร เงินงบประมาณ (รายเดือน)', page: 'bank', btn: 'ofBbPrint', open: () => { OF.tab.bank = 'book'; S._lastLoad.bank = Date.now(); go('bank'); loadBank(); } }] });
 function printBankRec() {
   const D = OF.bank, R = D.rec, a = D.accounts.find(x => x.no === D.account), lst = (t, L, f) => L.length ? `<div style="font-weight:700;margin-top:4mm">${t}</div>` + ofTable(['วันที่', 'รายการ', 'จำนวนเงิน'], L.map(r => [thDate(r.date, true), f(r), ofM(r.amount ?? (r['in'] || r.out))])) : '';
   printDoc(ofDoc(ofHd('งบเทียบยอดเงินฝากธนาคาร', D.school, `บัญชี ${a.name} เลขที่ ${a.no}`, `ณ วันที่ ${thDate(D.asOf)}`) + ofTable([], [['ยอดคงเหลือตามใบแจ้งยอดธนาคาร', ofM(R.bank)], ['บวก เงินฝากระหว่างทาง', ofM(R.transit)], ['หัก รายการจ่ายที่ธนาคารยังไม่ตัดบัญชี', ofM(R.outstanding)], ['หัก ธนาคารรับแล้ว ยังไม่บันทึกบัญชี', ofM(R.bankIn)], ['บวก ธนาคารจ่ายแล้ว ยังไม่บันทึกบัญชี', ofM(R.bankOut)], [{ v: 'ยอดคงเหลือที่ถูกต้องตามบัญชี', b: 1 }, ofM(R.adjusted, 1)], ['ยอดคงเหลือตามบัญชี', ofM(R.book)], [{ v: 'ผลต่าง', b: 1 }, ofM(R.diff, 1)]])

@@ -1988,6 +1988,14 @@ function initAllocationPage() {
   $('btnAlMemo').innerHTML = ic('print', 'sm') + '<span>บันทึกข้อความ</span>';
   $('btnAlReport').innerHTML = ic('print', 'sm') + '<span>รายงานการจัดสรร</span>';
   $('btnAlAdd').onclick = () => openAlForm();
+  $('btnAlPull').innerHTML = ic('upload', 'sm') + '<span>ดึงยอดจากไฟล์จัดสรร</span>';
+  $('btnAlPull').onclick = async () => {
+    const n = 'ปีงบ' + String(AL.data.fy).slice(-2);
+    if (!confirm('ดึงยอดจากแผ่น ' + n + ' ในไฟล์ข้อมูลเงินอุดหนุน? ข้อมูลที่เคยดึงจากแผ่นนี้จะถูกแทนที่ งวดที่แก้ในระบบเองไม่ถูกทับ')) return;
+    loading(true);
+    try { const r = await api('importLegacySheets', [n]), bad = !r.allocations; toast(r.messages.join(' '), bad); S._lastLoad.dashboard = 0; await loadAllocation(); if (S.boot.user.pages.includes('dashboard')) loadDashboard(); } catch (e) { fail(e); }
+    loading(false);
+  };
   $('btnAlMemo').onclick = printAlMemo;
   $('btnAlReport').onclick = printAlReport;
   $('btnAlSave').onclick = saveAlForm;
@@ -2007,6 +2015,7 @@ async function loadAllocation() {
 function renderAllocation() {
   const D = AL.data, F = D.funds;
   $('btnAlAdd').style.display = D.canEdit ? '' : 'none';
+  $('btnAlPull').style.display = D.canEdit ? '' : 'none';
   $('alTerms').innerHTML = D.terms.map(t => {
     const rows = t.rounds.map(r => `<tr>
         <td class="ct"><b>${r.round}</b>${r.tranche ? `<div class="act-sub">${esc(r.tranche)}%</div>` : ''}</td>
@@ -7393,6 +7402,7 @@ function renderPrintCenter() {
 }
 async function prRun(btnId) {
   const it = PR_DOCS.flatMap(g => g.items).find(x => x.btn === btnId); if (!it) return;
+  if (it.open) { it.open(); return; }
   const isReady = () => { try { return !!it.ready(); } catch (e) { return false; } };
   const LOAD = { allocation: 'loadAllocation', balance: 'loadBalance', refund: 'loadRefund', students: 'loadStudents', docs: 'loadDocs', ktb: 'loadKtb' };
   if (!isReady() && typeof window[LOAD[it.page]] === 'function') { S._lastLoad[it.page] = Date.now(); window[LOAD[it.page]](); }

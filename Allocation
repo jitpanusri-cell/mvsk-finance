@@ -146,6 +146,8 @@ function getAllocationReport(fy) {
  *   แถว "โอน...ไปแล้ว" → บันทึกเป็นรายจ่าย (โอนให้นักเรียน/จ่ายค่าหนังสือ)
  * การนำเข้าซ้ำจะลบข้อมูลที่เคยนำเข้าจากชีตเดียวกันก่อน (ไม่กระทบข้อมูลที่บันทึกเอง)
  * ================================================================ */
+/** ไฟล์ "ข้อมูลเงินอุดหนุน เหลือจ่าย ของปีงบประมาณ" (ชีต ปีงบ68, ปีงบ69, ปีงบ70 ...) ใช้เมื่อไม่ได้ตั้ง legacySpreadsheetId */
+const ALLOC_FILE_DEFAULT = '16S5lI8S1XAW15YRNbUjc9A3Ztb78d2QrqhhKDRrH7pk';
 function importLegacySheets(names) {
   requireWrite_('allocation');
   const msgs = [];
@@ -170,8 +172,9 @@ function importLegacySheets(names) {
 function importLegacySheet(sheetName, opts) {
   const u = requireWrite_('allocation');
   opts = Object.assign({ createReceipts: true, createExpenses: true }, opts || {});
-  const srcId = String(getSetting_('legacySpreadsheetId') || '').trim();
-  const src = srcId ? SpreadsheetApp.openById(srcId) : ss_();
+  const raw = String(getSetting_('legacySpreadsheetId') || '').trim(), srcId = (raw.match(/\/d\/([\w-]{20,})/) || [])[1] || raw || ALLOC_FILE_DEFAULT;
+  let src;
+  try { src = SpreadsheetApp.openById(srcId); } catch (e) { throw new Error('เปิดไฟล์หนังสือจัดสรรไม่ได้ เจ้าของไฟล์ต้องแชร์ให้บัญชีที่ Deploy ระบบนี้'); }
   const sh = src.getSheetByName(sheetName);
   if (!sh) throw new Error('ไม่พบชีต "' + sheetName + '"');
   const V = sh.getDataRange().getDisplayValues();   // ใช้ค่าที่แสดง เพื่อรองรับ "-" และเซลล์ผสาน
