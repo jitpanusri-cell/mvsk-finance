@@ -20,7 +20,7 @@
 
     <div class="site-header">
       <div class="header-content">
-        <img src="https://www.mvsk.ac.th/images/logo.png" alt="MVSK LOGO" class="logo-main" onerror="this.src='https://lh3.googleusercontent.com/d/1PVf5EA7ntHrhJBLbwOuobqWfd9mvscY8'">
+        <img src="https://www.mvsk.ac.th/images/logo.png" alt="MVSK LOGO" class="logo-main" onerror="this.onerror=null;this.src='https://lh3.googleusercontent.com/d/1PVf5EA7ntHrhJBLbwOuobqWfd9mvscY8'">
         <h1 class="finance-title">งานการเงินและบัญชี</h1>
         <span class="school-subtitle-th">โรงเรียนมหาวชิราวุธ จังหวัดสงขลา</span>
         <span class="school-subtitle-en">MAHAVAJIRAVUDH CHANGWATSONGKHLA SCHOOL</span>
@@ -107,7 +107,7 @@
       <div class="wrap">
         <div class="sh rv"><h2>บริการข้อมูล</h2></div>
         <div class="svcs">
-          <a class="sv rv" href="https://drive.google.com/drive/folders/1MAVZSuX1EqYbylITkW2Agn09qH5XHEIA?usp=sharing" target="_blank" rel="noopener"><svg class="ic lg"><use href="#i-file"/></svg><h3>แบบฟอร์มต่างๆ สำหรับครูและบุคลากร</h3></a>
+          <a class="sv rv" href="<?= getScriptUrl() ?>?page=docs"><svg class="ic lg"><use href="#i-file"/></svg><h3>แบบฟอร์มต่างๆ สำหรับครูและบุคลากร</h3></a>
           <a class="sv rv" href="https://drive.google.com/drive/folders/15tkyyaOcauqCc4JJLilAJgmJBd_7ROIN?usp=sharing" target="_blank" rel="noopener"><svg class="ic lg"><use href="#i-receipt"/></svg><h3>ตัวอย่างการกรอกแบบฟอร์ม</h3></a>
           <a class="sv rv" href="https://schoolbillingdev31.com/SBMVSK/Pages/PrintReportPayInForStudent.aspx" target="_blank" rel="noopener"><svg class="ic lg"><use href="#i-card"/></svg><h3>การชำระเงินบำรุงการศึกษา</h3></a>
           <a class="sv rv" href="https://script.google.com/a/macros/mvsk.ac.th/s/AKfycbxYvQpKdRqI3dPfDj_GhFnIceZ6VBC44qI3IzZSN94rjI4ETdT9dym1nOK44cgriRjoxA/exec" target="_blank" rel="noopener"><svg class="ic lg"><use href="#i-sitemap"/></svg><h3>โครงสร้างฝ่ายการเงินและบัญชี</h3></a>

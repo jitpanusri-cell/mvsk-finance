@@ -69,6 +69,7 @@
           </div>
           <a href="<?= url ?>?page=student" target="_top"<?= page === 'student' ? ' class="on"' : '' ?>>นักเรียน</a>
           <a href="<?= url ?>?page=teacher" target="_top"<?= page === 'teacher' ? ' class="on"' : '' ?>>ครู</a>
+          <a href="<?= url ?>?page=docs" target="_top"<?= page === 'docs' ? ' class="on"' : '' ?>>ไฟล์เอกสาร</a>
         </nav>
         <div class="island-staff-area"><a class="island-staff-btn" id="staffLink" href="<?= staffUrl || '#' ?>" target="_top">เจ้าหน้าที่</a></div>
       </div>

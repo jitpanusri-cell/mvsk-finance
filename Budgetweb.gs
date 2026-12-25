@@ -26,9 +26,28 @@ const GROUPS = {
   teacher: { title: 'ครูและบุคลากร', en: 'TEACHERS AND STAFF', sheet: 'งานครู', type: 'teacher-alert', types: ['teacher-alert', 'finance-alert', 'supplies-alert', 'plan-alert', 'document'], label: 'ครู', linksTitle: 'บริการสำหรับครูและบุคลากร',
     links: [{ name: 'สัญญายืมเงิน', en: 'ขั้นที่ 1', page: 'Loan&t=loan' }, { name: 'ส่งคืนเงินยืม', en: 'ขั้นที่ 2', page: 'Loan&t=return' },
       { name: 'ขอเบิกเงิน', en: 'สำรองจ่าย', page: 'Loan&t=adv' }, { name: 'ระบบ e-money', en: 'e-Money', url: 'https://mvsk.ksom2.net/money/index_desktop.php' },
-      { name: 'ระบบแผนปฏิบัติงาน', en: 'Planning', url: 'https://planning.mvsk.ac.th/' }, { name: 'แบบฟอร์มต่างๆ สำหรับครูและบุคลากร', en: 'แบบฟอร์ม', url: 'https://drive.google.com/drive/folders/1MAVZSuX1EqYbylITkW2Agn09qH5XHEIA?usp=sharing' },
+      { name: 'ระบบแผนปฏิบัติงาน', en: 'Planning', url: 'https://planning.mvsk.ac.th/' }, { name: 'แบบฟอร์มต่างๆ สำหรับครูและบุคลากร', en: 'แบบฟอร์ม', page: 'docs' },
       { name: 'ตัวอย่างการกรอกแบบฟอร์ม', en: 'ตัวอย่าง', url: 'https://drive.google.com/drive/folders/15tkyyaOcauqCc4JJLilAJgmJBd_7ROIN?usp=sharing' }] }
 };
+
+/* หน้าไฟล์เอกสาร (?page=docs, ไฟล์ Docs) — เพิ่มเอกสาร = เพิ่ม 1 บรรทัด: name ชื่อ, cat หมวด, pdf รหัสไฟล์ PDF ใน Drive (หน้าปกดึงจากไฟล์นี้), edit รหัสไฟล์แก้ไขได้, kind ชนิดไฟล์แก้ไข, loan กรอกออนไลน์
+ * ไฟล์ต้องแชร์แบบ ทุกคนที่มีลิงก์ = ดูได้ */
+const DOC_FILES = [
+  { name: 'สัญญายืมเงิน', cat: 'ยืมเงิน / เบิกเงิน', pdf: '1l6IY6wu9DQ4mHDWunUPGk2ZIyssjLsfR', edit: '1uz4JJ_oRsGN1ILuzXau1j0xRyz74CGi_', loan: 'loan' },
+  { name: 'ขออนุมัติส่งใช้เงินยืม', cat: 'ยืมเงิน / เบิกเงิน', pdf: '1qIKRgzx3VfM-tLrMskYMUn0G5DAvyl-a', edit: '13aF4TPYOcVm4xt7acu-HqfyOpQsm5Oib', loan: 'return' },
+  { name: 'ขออนุมัติเบิกเงิน', cat: 'ยืมเงิน / เบิกเงิน', pdf: '14iq8QsQOxMIRCU3JvLxLBjDXt51nm61h', edit: '1MngP3eES60RQ3VH2NQZ-NR-9KtuBJEIL', loan: 'adv' },
+  { name: 'ประมาณการค่าใช้จ่ายในการเดินทางไปราชการ', cat: 'เดินทางไปราชการ', pdf: '10Fiosf3WEiMpuz7INwLiC8DZNrrgbON2', edit: '10WCJxzSQ98ap2-AGTZKv0qJX1fHl7LWY' },
+  { name: 'ใบเบิกค่าใช้จ่ายในการเดินทางไปราชการ', cat: 'เดินทางไปราชการ', pdf: '1fFD3bhUQA8gd26anJI0fzYZW_y1kQauu', edit: '1Zp9n-Pgx9laKWqoJZavc3l-wSDCRPKU-' },
+  { name: 'ใบขวางครู', cat: 'เดินทางไปราชการ', pdf: '1l7Ut8xI-UWqogA-68lPboDETvENkJsou', edit: '1qum0tYR9rqOurUxRDSfrXRCsrTZXF2Tj', kind: 'Excel' },
+  { name: 'ใบสำคัญรับเงิน', cat: 'ใบสำคัญ / ใบรับรอง', pdf: '1MkpTTH8EIs-cgsyovL3Xpyh7x1XsgZJV', edit: '19y9xicHu2drDC_Xy_5ME14YAC20BWept' },
+  { name: 'ใบสำคัญรับเงินสำหรับวิทยากร', cat: 'ใบสำคัญ / ใบรับรอง', pdf: '1SYaDoa0b1q7lYgu7tlbI_Xzlsa2xvf52', edit: '1XRF5p7-dnCUMDQ0teohPzFTljqm35haT' },
+  { name: 'ใบรับรองแทนใบเสร็จ', cat: 'ใบสำคัญ / ใบรับรอง', pdf: '1XUaCv-K6Ik29Rw3KdckwFPElIIvz69wM', edit: '10OA95r510X4vhxU-3ajBI8zaPyOJmY-p' },
+  { name: 'ใบขวางนักเรียน', cat: 'ลงเวลา / นักเรียน', pdf: '1khe3CiMh_r6VVuwAoA8YZI7R5GwVK_kQ', edit: '1Urx1waNF76mwqWL6-B8xgAwNfXhcDOAh', kind: 'Excel' },
+  { name: 'ใบลงเวลาครู', cat: 'ลงเวลา / นักเรียน', pdf: '1K2ay4retzFrjdk6vPIgoodrCVUwrcps6', edit: '1v6SLZ4ga-MXRpmmGB1c6FfhQYvtNtMID' },
+  { name: 'ใบลงเวลานักเรียน', cat: 'ลงเวลา / นักเรียน', pdf: '1jXnTD5ATpuNaSLXuinrkEwApaJwpwuqf', edit: '1BgbJk2CWMB5EhGeJs8aZFhM3NW0XevcH' },
+  { name: 'ตัวอย่างใบสำคัญรับเงิน', cat: 'ตัวอย่างการกรอก', pdf: '1wTkVzxhNb_YAw0JyWCs-hM5LAywFbXWj' },
+  { name: 'ตัวอย่างใบสำคัญรับเงินสำหรับวิทยากร', cat: 'ตัวอย่างการกรอก', pdf: '1eQE716yBoCpQzxzL6UKHpHhfIaMgpN3c' }
+];
 
 function doGet(e) {
   const faviconUrl = 'https://drive.google.com/uc?id=' + FAVICON_ID + '&export=download&format=png';
@@ -46,6 +65,7 @@ function doGet(e) {
     office: ['Group', GROUPS.office.title + ' - โรงเรียนมหาวชิราวุธ'],
     student: ['Group', GROUPS.student.title + ' - กลุ่มบริหารงบประมาณ'],
     teacher: ['Group', GROUPS.teacher.title + ' - กลุ่มบริหารงบประมาณ'],
+    docs: ['Docs', 'ไฟล์เอกสาร - กลุ่มบริหารงบประมาณ'],
     PrintSign: ['PrintSign', 'ระบบพิมพ์ใบลงชื่อค่าอุปกรณ์การเรียนและเครื่องแบบนักเรียน']
   };
   const p = pages[page] || pages.Budget;

@@ -20,7 +20,7 @@
 
     <div class="site-header">
       <div class="header-content">
-        <img src="https://www.mvsk.ac.th/images/logo.png" alt="MVSK LOGO" class="logo-main" onerror="this.src='https://lh3.googleusercontent.com/d/1PVf5EA7ntHrhJBLbwOuobqWfd9mvscY8'">
+        <img src="https://www.mvsk.ac.th/images/logo.png" alt="MVSK LOGO" class="logo-main" onerror="this.onerror=null;this.src='https://lh3.googleusercontent.com/d/1PVf5EA7ntHrhJBLbwOuobqWfd9mvscY8'">
         <h1 class="finance-title">งานพัสดุและสินทรัพย์</h1>
         <span class="school-subtitle-th">โรงเรียนมหาวชิราวุธ จังหวัดสงขลา</span>
         <span class="school-subtitle-en">MAHAVAJIRAVUDH CHANGWATSONGKHLA SCHOOL</span>

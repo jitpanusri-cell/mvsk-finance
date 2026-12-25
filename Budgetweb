@@ -358,7 +358,7 @@
           <a class="q rv" href="<?= getScriptUrl(); ?>?page=Loan&t=loan"><svg class="ic"><use href="#i-receipt"/></svg>ทำสัญญายืมเงิน</a>
           <a class="q rv" href="<?= getScriptUrl(); ?>?page=Loan&t=return"><svg class="ic"><use href="#i-refresh"/></svg>ส่งคืนเงินยืม</a>
           <a class="q rv" href="<?= getScriptUrl(); ?>?page=Loan&t=adv"><svg class="ic"><use href="#i-coins"/></svg>ขอเบิกเงิน</a>
-          <a class="q rv" href="https://drive.google.com/drive/folders/1MAVZSuX1EqYbylITkW2Agn09qH5XHEIA?usp=sharing" target="_blank" rel="noopener"><svg class="ic"><use href="#i-file"/></svg>แบบฟอร์มการเงิน</a>
+          <a class="q rv" href="<?= getScriptUrl(); ?>?page=docs"><svg class="ic"><use href="#i-file"/></svg>ไฟล์เอกสารและแบบฟอร์ม</a>
           <a class="q rv" href="https://drive.google.com/drive/folders/15tkyyaOcauqCc4JJLilAJgmJBd_7ROIN?usp=sharing" target="_blank" rel="noopener"><svg class="ic"><use href="#i-edit"/></svg>ตัวอย่างการกรอกแบบฟอร์ม</a>
           <a class="q rv" href="<?= getScriptUrl(); ?>?page=student"><svg class="ic"><use href="#i-cap"/></svg>ข่าวและขั้นตอนสำหรับนักเรียน</a>
         </div>

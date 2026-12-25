@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ไฟล์เอกสาร - โรงเรียนมหาวชิราวุธ จังหวัดสงขลา</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <base target="_top">
+  <?!= include('SiteCSS'); ?>
+  <style>
+    .fbar { display: flex; gap: 14px 24px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 28px; }
+    .fchips { display: flex; gap: 8px; flex-wrap: wrap; }
+    .fchips button { font: 500 15px 'IBM Plex Sans Thai'; color: var(--navy); background: #fff; border: 1px solid #c9d1dd; border-radius: 30px; padding: 9px 18px; min-height: 42px; cursor: pointer; }
+    .fchips button:hover { border-color: var(--navy); }
+    .fchips button.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+    .fsearch { position: relative; flex: 0 1 320px; }
+    .fsearch .ic { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--ink-2); pointer-events: none; }
+    .fsearch input { width: 100%; font: 400 16px 'Sarabun'; color: var(--ink); padding: 10px 14px 10px 44px; min-height: 44px; border: 1px solid #c9d1dd; border-radius: 30px; background: #fff; }
+    .fchips button:focus-visible, .fsearch input:focus-visible, .fc a:focus-visible, .fc button:focus-visible { outline: 3px solid rgba(199, 154, 46, .55); outline-offset: 2px; }
+    .fgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 24px; }
+    .fc { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; transition: box-shadow .3s, border-color .3s; }
+    .fc:hover { box-shadow: 0 16px 34px rgba(19, 41, 75, .13); border-color: #c9d1dd; }
+    .fc[hidden] { display: none; }
+    .cov { display: grid; place-items: center; width: 100%; height: 300px; padding: 20px; border: 0; background: #e9edf3; cursor: pointer; position: relative; color: #8c99ad; }
+    .cov img { position: relative; max-width: 100%; max-height: 260px; width: auto; height: auto; background: #fff; box-shadow: 0 6px 18px rgba(19, 41, 75, .2); transition: transform .35s var(--ease); }
+    .cov:hover img { transform: translateY(-4px); }
+    .cov .ic { position: absolute; width: 46px; height: 46px; }
+    .fb2 { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+    .fb2 h3 { font-size: 17px; font-weight: 600; color: var(--navy); }
+    .acts { margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px; }
+    .acts a { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 1 1 0; min-height: 42px; padding: 6px 12px; border-radius: 12px; border: 1px solid #c9d1dd; font: 500 15px 'IBM Plex Sans Thai'; color: var(--navy); white-space: nowrap; }
+    .acts a:hover { border-color: var(--navy); background: var(--soft); }
+    .acts a .ic { width: 17px; height: 17px; }
+    .acts a.fill { flex-basis: 100%; background: var(--navy); border-color: var(--navy); color: #fff; }
+    .acts a.fill:hover { background: #1d3c6b; }
+    .fnone { padding: 40px 0; color: var(--ink-2); text-align: center; }
+    .pv { width: 100%; height: min(72vh, 860px); border: 0; display: block; background: #e9edf3; }
+    .sheet .acts { margin-top: 16px; } .sheet .acts a { text-decoration: none; }
+    @media (max-width: 1180px) { .fgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 860px) { .fgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } .fsearch { flex-basis: 100%; } }
+    @media (max-width: 640px) { .cov { height: 190px; padding: 12px; } .cov img { max-height: 166px; } .fb2 { padding: 12px; } .fb2 h3 { font-size: 15.5px; } .acts a { font-size: 14px; padding: 6px 8px; } .acts a .ic { display: none; }
+      .fchips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -18px; padding: 3px 18px; } .fchips button { flex: none; } }
+  </style>
+</head>
+<body>
+  <div id="prog"></div>
+  <?!= include('Icons'); ?>
+  <div class="main-container">
+    <?!= island('docs'); ?>
+    <div class="site-header">
+      <div class="header-content">
+        <img src="https://www.mvsk.ac.th/images/logo.png" alt="MVSK LOGO" class="logo-main" onerror="this.onerror=null;this.src='https://lh3.googleusercontent.com/d/1PVf5EA7ntHrhJBLbwOuobqWfd9mvscY8'">
+        <h1 class="finance-title">ไฟล์เอกสาร</h1>
+        <span class="school-subtitle-th">โรงเรียนมหาวชิราวุธ จังหวัดสงขลา</span>
+        <span class="school-subtitle-en">MAHAVAJIRAVUDH CHANGWATSONGKHLA SCHOOL</span>
+      </div>
+    </div>
+  </div>
+
+  <main class="pg">
+    <section id="files">
+      <div class="wrap">
+        <div class="sh rv in"><h2>แบบฟอร์มสำหรับครูและบุคลากร</h2></div>
+        <div class="fbar">
+          <div class="fchips" id="chips" role="group" aria-label="หมวดเอกสาร">
+            <button type="button" class="on" data-cat="" aria-pressed="true">ทั้งหมด</button>
+            <? var cats = []; DOC_FILES.forEach(function (f) { if (cats.indexOf(f.cat) < 0) cats.push(f.cat); });
+               for (var c = 0; c < cats.length; c++) { ?><button type="button" data-cat="<?= cats[c] ?>" aria-pressed="false"><?= cats[c] ?></button><? } ?>
+          </div>
+          <label class="fsearch"><svg class="ic"><use href="#i-search"/></svg><input id="q" type="search" placeholder="ค้นหาชื่อเอกสาร" aria-label="ค้นหาชื่อเอกสาร"></label>
+        </div>
+        <div class="fgrid" id="grid">
+          <? for (var i = 0; i < DOC_FILES.length; i++) { var F = DOC_FILES[i]; ?>
+          <article class="fc" data-cat="<?= F.cat ?>" data-name="<?= F.name ?>" data-pdf="<?= F.pdf ?>">
+            <button type="button" class="cov" data-view aria-label="ดูตัวอย่าง <?= F.name ?>"><svg class="ic"><use href="#i-file"/></svg><img src="https://drive.google.com/thumbnail?id=<?= F.pdf ?>&sz=w600" alt="หน้าปก <?= F.name ?>" loading="<?= i < 4 ? 'eager' : 'lazy' ?>" onerror="this.style.display='none'"></button>
+            <div class="fb2">
+              <h3><?= F.name ?></h3>
+              <div class="acts">
+                <? if (F.loan) { ?><a class="fill" href="<?= getScriptUrl() ?>?page=Loan&t=<?= F.loan ?>"><svg class="ic"><use href="#i-edit"/></svg>กรอกออนไลน์</a><? } ?>
+                <a href="https://drive.google.com/uc?export=download&id=<?= F.pdf ?>" target="_blank" rel="noopener" aria-label="ดาวน์โหลด PDF <?= F.name ?>"><svg class="ic"><use href="#i-download"/></svg>PDF</a>
+                <? if (F.edit) { ?><a href="https://drive.google.com/uc?export=download&id=<?= F.edit ?>" target="_blank" rel="noopener" aria-label="ดาวน์โหลด <?= F.kind || 'Word' ?> <?= F.name ?>"><svg class="ic"><use href="#i-download"/></svg><?= F.kind || 'Word' ?></a><? } ?>
+              </div>
+            </div>
+          </article>
+          <? } ?>
+        </div>
+        <p class="fnone" id="none" hidden>ไม่พบเอกสารที่ค้นหา ลองพิมพ์คำสั้นลง หรือเลือกหมวด "ทั้งหมด"</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="ft" id="contact">
+    <div class="wrap cols">
+      <div>
+        <div class="fb"><img src="https://drive.google.com/thumbnail?id=1PVf5EA7ntHrhJBLbwOuobqWfd9mvscY8&sz=w200" alt=""><span><b>กลุ่มบริหารงบประมาณ</b>โรงเรียนมหาวชิราวุธ จังหวัดสงขลา</span></div>
+        <p>เลขที่ 19 ถนนราชดำเนิน ตำบลบ่อยาง<br>อำเภอเมืองสงขลา จังหวัดสงขลา 90000</p>
+      </div>
+      <div><h4>โทรศัพท์</h4><ul><li>โรงเรียน 074-311006</li><li>งานการเงิน 074-311006 ต่อ 102</li></ul></div>
+      <div><h4>ส่งเอกสารราชการ</h4><ul><li><a href="mailto:mvskschool@gmail.com">mvskschool@gmail.com</a></li></ul></div>
+    </div>
+    <div class="bt"><div class="wrap"><span>© 2569 กลุ่มบริหารงบประมาณ โรงเรียนมหาวชิราวุธ จังหวัดสงขลา</span></div></div>
+  </footer>
+
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="ตัวอย่างเอกสาร">
+    <button class="mx" data-close aria-label="ปิด"><svg class="ic"><use href="#i-x"/></svg></button>
+    <article class="sheet"><iframe class="pv" id="pv" title="ตัวอย่างเอกสาร"></iframe><div class="bd"><h2 id="pvT"></h2><div class="acts" id="pvA"></div></div></article>
+  </div>
+  <script>
+    (function () {
+      function $(id) { return document.getElementById(id); }
+      var cat = '', cards = [].slice.call(document.querySelectorAll('.fc')), last = null, m = $('modal');
+      function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ''); }
+      function apply() {
+        var q = norm($('q').value), n = 0;
+        cards.forEach(function (c) { var ok = (!cat || c.dataset.cat === cat) && norm(c.dataset.name).indexOf(q) >= 0; c.hidden = !ok; if (ok) n++; });
+        $('none').hidden = n > 0;
+      }
+      $('q').addEventListener('input', apply);
+      $('chips').addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b) return;
+        cat = b.dataset.cat;
+        [].forEach.call($('chips').children, function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+        apply();
+      });
+      function close() { if (!m.classList.contains('on')) return; m.classList.remove('show'); setTimeout(function () { m.classList.remove('on'); $('pv').removeAttribute('src'); }, 250); document.body.style.overflow = ''; if (last) last.focus(); }
+      document.addEventListener('click', function (e) {
+        var v = e.target.closest('[data-view]');
+        if (v) {
+          var c = v.closest('.fc'); last = v;
+          $('pv').src = 'https:' + '/' + '/drive.google.com/file/d/' + c.dataset.pdf + '/preview';
+          $('pvT').textContent = c.dataset.name; $('pvA').innerHTML = c.querySelector('.acts').innerHTML;
+          m.classList.add('on'); document.body.style.overflow = 'hidden';
+          requestAnimationFrame(function () { m.classList.add('show'); m.scrollTop = 0; m.querySelector('.mx').focus(); }); return;
+        }
+        if (e.target.closest('[data-close]') || e.target === m) close();
+      });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+      window.addEventListener('scroll', function () { var H = document.documentElement.scrollHeight - innerHeight; $('prog').style.transform = 'scaleX(' + (H > 0 ? scrollY / H : 0) + ')'; }, { passive: true });
+    })();
+  </script>
+</body>
+</html>
