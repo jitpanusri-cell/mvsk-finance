@@ -28,7 +28,7 @@
     .fb2 { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
     .fb2 h3 { font-size: 17px; font-weight: 600; color: var(--navy); }
     .acts { margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px; }
-    .acts a { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 1 1 0; min-height: 42px; padding: 6px 12px; border-radius: 12px; border: 1px solid #c9d1dd; font: 500 15px 'IBM Plex Sans Thai'; color: var(--navy); white-space: nowrap; }
+    .acts a { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 1 1 0; min-height: 42px; padding: 6px 8px; border-radius: 12px; border: 1px solid #c9d1dd; font: 500 15px 'IBM Plex Sans Thai'; color: var(--navy); white-space: nowrap; }
     .acts a:hover { border-color: var(--navy); background: var(--soft); }
     .acts a .ic { width: 17px; height: 17px; }
     .acts a.fill { flex-basis: 100%; background: var(--navy); border-color: var(--navy); color: #fff; }
@@ -78,7 +78,7 @@
               <div class="acts">
                 <? if (F.loan) { ?><a class="fill" href="<?= getScriptUrl() ?>?page=Loan&t=<?= F.loan ?>"><svg class="ic"><use href="#i-edit"/></svg>กรอกออนไลน์</a><? } ?>
                 <a href="https://drive.google.com/uc?export=download&id=<?= F.pdf ?>" target="_blank" rel="noopener" aria-label="ดาวน์โหลด PDF <?= F.name ?>"><svg class="ic"><use href="#i-download"/></svg>PDF</a>
-                <? if (F.edit) { ?><a href="https://drive.google.com/uc?export=download&id=<?= F.edit ?>" target="_blank" rel="noopener" aria-label="ดาวน์โหลด <?= F.kind || 'Word' ?> <?= F.name ?>"><svg class="ic"><use href="#i-download"/></svg><?= F.kind || 'Word' ?></a><? } ?>
+                <? [['Word', F.word], ['Excel', F.excel]].forEach(function (k) { if (!k[1]) return; ?><a href="https://drive.google.com/uc?export=download&id=<?= k[1] ?>" target="_blank" rel="noopener" aria-label="ดาวน์โหลด <?= k[0] ?> <?= F.name ?>"><svg class="ic"><use href="#i-download"/></svg><?= k[0] ?></a><? }); ?>
               </div>
             </div>
           </article>

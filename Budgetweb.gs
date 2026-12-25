@@ -30,23 +30,23 @@ const GROUPS = {
       { name: 'ตัวอย่างการกรอกแบบฟอร์ม', en: 'ตัวอย่าง', url: 'https://drive.google.com/drive/folders/15tkyyaOcauqCc4JJLilAJgmJBd_7ROIN?usp=sharing' }] }
 };
 
-/* หน้าไฟล์เอกสาร (?page=docs, ไฟล์ Docs) — เพิ่มเอกสาร = เพิ่ม 1 บรรทัด: name ชื่อ, cat หมวด, pdf รหัสไฟล์ PDF ใน Drive (หน้าปกดึงจากไฟล์นี้), edit รหัสไฟล์แก้ไขได้, kind ชนิดไฟล์แก้ไข, loan กรอกออนไลน์
- * ไฟล์ต้องแชร์แบบ ทุกคนที่มีลิงก์ = ดูได้ */
+/* หน้าไฟล์เอกสาร (?page=docs, ไฟล์ Docs) — เพิ่มเอกสาร = เพิ่ม 1 บรรทัด: name ชื่อ, cat หมวด, pdf รหัสไฟล์ PDF ใน Drive (หน้าปกดึงจากไฟล์นี้), word / excel รหัสไฟล์แก้ไขได้, loan กรอกออนไลน์
+ * ไฟล์อยู่ในโฟลเดอร์ Drive "ไฟล์เอกสารหน้าเว็บ กลุ่มบริหารงบประมาณ (ห้ามลบ)" ของ jitpanu.kengg@gmail.com (แชร์ ทุกคนที่มีลิงก์ = ดูได้) */
 const DOC_FILES = [
-  { name: 'สัญญายืมเงิน', cat: 'ยืมเงิน / เบิกเงิน', pdf: '1l6IY6wu9DQ4mHDWunUPGk2ZIyssjLsfR', edit: '1uz4JJ_oRsGN1ILuzXau1j0xRyz74CGi_', loan: 'loan' },
-  { name: 'ขออนุมัติส่งใช้เงินยืม', cat: 'ยืมเงิน / เบิกเงิน', pdf: '1qIKRgzx3VfM-tLrMskYMUn0G5DAvyl-a', edit: '13aF4TPYOcVm4xt7acu-HqfyOpQsm5Oib', loan: 'return' },
-  { name: 'ขออนุมัติเบิกเงิน', cat: 'ยืมเงิน / เบิกเงิน', pdf: '14iq8QsQOxMIRCU3JvLxLBjDXt51nm61h', edit: '1MngP3eES60RQ3VH2NQZ-NR-9KtuBJEIL', loan: 'adv' },
-  { name: 'ประมาณการค่าใช้จ่ายในการเดินทางไปราชการ', cat: 'เดินทางไปราชการ', pdf: '10Fiosf3WEiMpuz7INwLiC8DZNrrgbON2', edit: '10WCJxzSQ98ap2-AGTZKv0qJX1fHl7LWY' },
-  { name: 'ใบเบิกค่าใช้จ่ายในการเดินทางไปราชการ', cat: 'เดินทางไปราชการ', pdf: '1fFD3bhUQA8gd26anJI0fzYZW_y1kQauu', edit: '1Zp9n-Pgx9laKWqoJZavc3l-wSDCRPKU-' },
-  { name: 'ใบขวางครู', cat: 'เดินทางไปราชการ', pdf: '1l7Ut8xI-UWqogA-68lPboDETvENkJsou', edit: '1qum0tYR9rqOurUxRDSfrXRCsrTZXF2Tj', kind: 'Excel' },
-  { name: 'ใบสำคัญรับเงิน', cat: 'ใบสำคัญ / ใบรับรอง', pdf: '1MkpTTH8EIs-cgsyovL3Xpyh7x1XsgZJV', edit: '19y9xicHu2drDC_Xy_5ME14YAC20BWept' },
-  { name: 'ใบสำคัญรับเงินสำหรับวิทยากร', cat: 'ใบสำคัญ / ใบรับรอง', pdf: '1SYaDoa0b1q7lYgu7tlbI_Xzlsa2xvf52', edit: '1XRF5p7-dnCUMDQ0teohPzFTljqm35haT' },
-  { name: 'ใบรับรองแทนใบเสร็จ', cat: 'ใบสำคัญ / ใบรับรอง', pdf: '1XUaCv-K6Ik29Rw3KdckwFPElIIvz69wM', edit: '10OA95r510X4vhxU-3ajBI8zaPyOJmY-p' },
-  { name: 'ใบขวางนักเรียน', cat: 'ลงเวลา / นักเรียน', pdf: '1khe3CiMh_r6VVuwAoA8YZI7R5GwVK_kQ', edit: '1Urx1waNF76mwqWL6-B8xgAwNfXhcDOAh', kind: 'Excel' },
-  { name: 'ใบลงเวลาครู', cat: 'ลงเวลา / นักเรียน', pdf: '1K2ay4retzFrjdk6vPIgoodrCVUwrcps6', edit: '1v6SLZ4ga-MXRpmmGB1c6FfhQYvtNtMID' },
-  { name: 'ใบลงเวลานักเรียน', cat: 'ลงเวลา / นักเรียน', pdf: '1jXnTD5ATpuNaSLXuinrkEwApaJwpwuqf', edit: '1BgbJk2CWMB5EhGeJs8aZFhM3NW0XevcH' },
-  { name: 'ตัวอย่างใบสำคัญรับเงิน', cat: 'ตัวอย่างการกรอก', pdf: '1wTkVzxhNb_YAw0JyWCs-hM5LAywFbXWj' },
-  { name: 'ตัวอย่างใบสำคัญรับเงินสำหรับวิทยากร', cat: 'ตัวอย่างการกรอก', pdf: '1eQE716yBoCpQzxzL6UKHpHhfIaMgpN3c' }
+  { name: 'สัญญายืมเงิน', cat: 'ยืมเงิน / เบิกเงิน', pdf: '1UvQ5HYDRL3onrTOHGT5lcG8_hJWq8y-5', word: '13D5NhG1XEMWsS-KuH3skeFfBAR6wiXts', loan: 'loan' },
+  { name: 'ขออนุมัติส่งใช้เงินยืม', cat: 'ยืมเงิน / เบิกเงิน', pdf: '1efLa0NfqucbXbkJ__QlaOJWDPrOw7y6h', word: '1UW21Unnt-B5I1vV8asWs5sLalxpHcmz5', loan: 'return' },
+  { name: 'ขออนุมัติเบิกเงิน', cat: 'ยืมเงิน / เบิกเงิน', pdf: '1cTLxMByUay8WjzD9mgBnSV_nxo7J5CFX', word: '1Z3x0HfHWnrzFDQ5Slj1pc1DostDpOkf9', loan: 'adv' },
+  { name: 'ประมาณการค่าใช้จ่ายในการเดินทางไปราชการ', cat: 'เดินทางไปราชการ', pdf: '1xqcIuI_dRw9K_2FtdliGynD72ZGTCnI1', word: '1MYowT0NZdX3PpW5XDeRkcKyPoBEMoHsc' },
+  { name: 'ใบเบิกค่าใช้จ่ายในการเดินทางไปราชการ', cat: 'เดินทางไปราชการ', pdf: '1cgWRc81gro5uHvy1FqVEQMJjbYXyeiMI', word: '1kCiymnPzPcgfz09NxV1HLI4XyOAmKWc1' },
+  { name: 'ใบขวางครู', cat: 'เดินทางไปราชการ', pdf: '1IlB9KIviE705VJ0YashVy1NQw_Jh4z9q', word: '1lbOSDjQDRgA-LYoyjzYE6AU9pR_RPL29', excel: '13wk6Dlz-sbVAbyjixtpZ41lateyEuTHy' },
+  { name: 'ใบสำคัญรับเงิน', cat: 'ใบสำคัญ / ใบรับรอง', pdf: '100RRCuOZGtkGSXDa7kH8ahOgipR9HrPP', word: '11DPJw_VY-IXbHty3L2TZaluFPxlxqJPP' },
+  { name: 'ใบสำคัญรับเงินสำหรับวิทยากร', cat: 'ใบสำคัญ / ใบรับรอง', pdf: '1MgY5b9d--RHEYh73aiGtwCqKaPlrvsbf', word: '1RigRN1TQ8TLOldvp8GJ3AC3etmvpzsPo' },
+  { name: 'ใบรับรองแทนใบเสร็จ', cat: 'ใบสำคัญ / ใบรับรอง', pdf: '152z3HVLZn_gqm24euotXk0sE_rz1bZdh', word: '1JCEPAQP1kBFTyyCiTuWVC2l564CrHuFt' },
+  { name: 'ใบขวางนักเรียน', cat: 'ลงเวลา / นักเรียน', pdf: '1uW2AjiI4tZvNqWA3msuYKzJ6BnxO-Huq', word: '10HDF47NL7wYF5drjtgbK6c09UVhij_nb', excel: '1rOCeefGdUWqB6QLiAF7oMF-QymYY0H9U' },
+  { name: 'ใบลงเวลาครู', cat: 'ลงเวลา / นักเรียน', pdf: '1jgu2KJ5BQ06faNCepHsnRTnm-SfZ9ylD', word: '1mUkd5sSriBjuxzTp5_5V-N2RQIw9UN1g' },
+  { name: 'ใบลงเวลานักเรียน', cat: 'ลงเวลา / นักเรียน', pdf: '12W_my-LJqjAe4zlv_F5zcrnckGHysib3', word: '1WDA3gDPNjvU24O1rv1z5uRSvctYOSLkM' },
+  { name: 'ตัวอย่างใบสำคัญรับเงิน', cat: 'ตัวอย่างการกรอก', pdf: '1FvpLKkOawr_2-sLlfd-GpCCw_-ZuJMZk' },
+  { name: 'ตัวอย่างใบสำคัญรับเงินสำหรับวิทยากร', cat: 'ตัวอย่างการกรอก', pdf: '16rx2axH0I-vPenH7-KrDViGq8UUldjqy' }
 ];
 
 function doGet(e) {
