@@ -70,6 +70,11 @@ window.__PUBLIC_API = function (fn, args) {
   .pub-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; font-size: 14px; }
   .pub-bar a { color: inherit; text-decoration: none; display: inline-flex; gap: 6px; align-items: center; }
   .pub-note { background: #FFF7E0; border: 1px solid #F0D58A; color: #7A5A00; border-radius: 10px; padding: 6px 12px; }
+  @media screen { body { background: #F5F6F8; } }
+  .dc2-card, .dc2-card.t-return, .dc2-card.t-adv { border-top: 1px solid #D5D9E0; border-radius: 10px; }
+  .dc2-card .dc2-ic { background: none !important; width: 30px; height: 30px; place-items: center start; }
+  .dc2-card .dc2-n { border-top: 0; padding-top: 0; }
+  .dc2-contract { border-left: 1px solid #D5D9E0; }
   @media print { .pub-bar { display: none !important; } }
   .pub-direct #page-docs { display: none !important; }
   .pub-direct .main { min-height: 0; padding: 0; }
