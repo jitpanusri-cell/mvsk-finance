@@ -12,7 +12,7 @@
  *******************************************************************/
 
 const APP_VERSION = '3.2.0';
-const SCHEMA_VERSION = '16';
+const SCHEMA_VERSION = '17';
 
 /* ---------- รายการเงิน 5 รายการ (ค่าเริ่มต้น — แก้ไขได้ในชีต FundTypes) ---------- */
 const DEFAULT_FUNDS = [
@@ -33,7 +33,7 @@ const SCHEMA = {
                      'TEACH', 'ACT', 'EQUIP', 'UNIFORM', 'BOOK', 'total', 'pdfUrl', 'status', 'note', 'source', 'createdBy', 'createdAt', 'tranche'],
   Receipts_Finance: ['id', 'date', 'fy', 'term', 'allocId', 'fund', 'amount', 'refNo', 'note', 'source', 'createdBy', 'createdAt'],
   Expenses_Finance: ['id', 'date', 'fy', 'term', 'fund', 'voucherNo', 'chequeNo', 'project', 'payee', 'description', 'amount',
-                     'note', 'source', 'createdBy', 'createdAt', 'activityId'],
+                     'note', 'source', 'createdBy', 'createdAt', 'activityId', 'ktbItemId', 'kbNo', 'evidenceUrl', 'ledgerUseId'],
   Activities:       ['id', 'fy', 'code', 'name', 'dept', 'owner', 'TEACH', 'ACT', 'EQUIP', 'UNIFORM', 'BOOK', 'budget',
                      'status', 'note', 'createdBy', 'createdAt', 'updatedAt'],
   Receipts_Account: ['id', 'date', 'fy', 'fund', 'amount', 'refNo', 'note', 'createdBy', 'createdAt'],
@@ -52,13 +52,20 @@ const SCHEMA = {
   Balance25_Manual: ['id', 'fy', 'itemId', 'value', 'updatedAt', 'updatedBy'],
   KTB_Batches:      ['id', 'fy', 'date', 'bankAccount', 'fundSource', 'createdBy', 'createdAt'],
   KTB_Items:        ['id', 'batchId', 'no', 'expenseCat', 'activityId', 'itemId', 'name', 'isGroup', 'groupCount',
-                     'groupNames', 'amount', 'loanFlag', 'loanDueDate', 'loanStatus', 'note', 'createdBy', 'createdAt', 'customName'],
+                     'groupNames', 'amount', 'loanFlag', 'loanDueDate', 'loanStatus', 'note', 'createdBy', 'createdAt', 'customName', 'budgetType', 'postSkip'],
   Doc_Requests:     ['id', 'fy', 'kind', 'teacherName', 'teacherPos', 'teacherDept', 'activityId', 'activityName',
                      'purpose', 'province', 'dateFrom', 'dateTo', 'people', 'perdiemRate', 'perdiemDays', 'lodgeRate', 'lodgeDays',
                      'transportRoutes', 'transportAmount', 'otherDesc', 'otherAmount', 'total', 'loanContractNo', 'loanDate',
                      'loanDueDate', 'fund', 'amount', 'status', 'transferredAt', 'ktbItemId', 'note', 'createdBy', 'createdAt',
-                     'teacherLevel', 'orderRef', 'departPlace', 'departAt', 'returnPlace', 'returnAt', 'address', 'itemsText', 'attachCount', 'docDate', 'payDate', 'returnNote'],
+                     'teacherLevel', 'orderRef', 'departPlace', 'departAt', 'returnPlace', 'returnAt', 'address', 'itemsText', 'attachCount', 'docDate', 'payDate', 'returnNote', 'postSkip'],
   Doc_LoanReturns:  ['id', 'requestId', 'seq', 'date', 'kind', 'amount', 'remain', 'receiptNo', 'note', 'createdBy', 'createdAt', 'status', 'checkedBy', 'checkedAt'],
+  /* งานหน่วยเบิก (Office.gs) */
+  Periods:          ['id', 'status', 'by', 'at', 'note'],
+  BankStmt:         ['id', 'seq', 'acctNo', 'date', 'time', 'descr', 'out', 'in', 'balance', 'matchIds', 'importedBy', 'importedAt'],
+  CashDaily:        ['id', 'cash', 'cheque', 'treasury', 'banks', 'total', 'note', 'signers', 'updatedBy', 'updatedAt'],
+  WHT:              ['id', 'date', 'payee', 'taxId', 'address', 'payeeType', 'incomeType', 'base', 'rate', 'tax', 'certNo', 'remitDate', 'remitRef', 'note', 'createdBy', 'createdAt'],
+  ReceiptBooks:     ['id', 'bookNo', 'noFrom', 'noTo', 'receivedDate', 'holder', 'lastUsed', 'cancelled', 'status', 'note', 'createdBy', 'createdAt'],
+  Guarantees:       ['id', 'contractNo', 'vendor', 'kind', 'amount', 'receivedDate', 'receiptNo', 'dueDate', 'returnedDate', 'returnRef', 'note', 'createdBy', 'createdAt'],
   PrintLog:         ['id', 'title', 'page', 'fileUrl', 'createdBy', 'createdAt']
 };
 
@@ -540,7 +547,8 @@ function sh_(name) {
  * คอลัมน์ที่ต้องเก็บเป็นข้อความเสมอ — ไม่อย่างนั้น Google Sheets จะแปลงเอง
  * เช่น ภาคเรียน "1/2569" กลายเป็นวันที่ ม.ค. 2569, ห้อง "1/2" กลายเป็นวันที่
  */
-const TEXT_COLS = ['id', 'code', 'term', 'tranche', 'countDate', 'docNo', 'refNo', 'voucherNo', 'chequeNo', 'studentId', 'grade', 'room', 'citizenId', 'bankAccount', 'bankAccount', 'loanContractNo', 'departAt', 'returnAt', 'orderRef'];
+const TEXT_COLS = ['id', 'code', 'term', 'tranche', 'countDate', 'docNo', 'refNo', 'voucherNo', 'chequeNo', 'studentId', 'grade', 'room', 'citizenId', 'bankAccount', 'bankAccount', 'loanContractNo', 'departAt', 'returnAt', 'orderRef',
+  'kbNo', 'taxId', 'certNo', 'bookNo', 'acctNo', 'time', 'cancelled', 'contractNo', 'receiptNo', 'remitRef', 'returnRef', 'matchIds'];
 
 const _rowCache_ = {};
 
@@ -660,6 +668,7 @@ function readObjects_(name) {
 
 /** เพิ่มแถวจาก object ตามลำดับหัวคอลัมน์ */
 function appendObject_(name, obj) {
+  periodGuard_(name, [[null, obj]]);
   const sh = sh_(name);
   const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
   sh.appendRow(head.map(h => toCell_(h, obj[h])));
@@ -670,6 +679,7 @@ function appendObject_(name, obj) {
 /** เพิ่มหลายแถวในครั้งเดียว (เร็วกว่า appendRow ทีละแถว) */
 function appendObjects_(name, list) {
   if (!list.length) return;
+  periodGuard_(name, list.map(o => [null, o]));
   const sh = sh_(name);
   const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
   const last = sh.getLastRow(), short = last + list.length - sh.getMaxRows();
@@ -688,6 +698,7 @@ function updateObject_(name, id, obj) {
     if (String(ids[i][0]) === String(id)) {
       const rng = sh.getRange(i + 2, 1, 1, head.length);
       const cur = rng.getValues()[0];
+      if (PERIOD_SHEETS[name]) periodGuard_(name, [[rowToObj_(head, cur, tzOffsetMs_(Session.getScriptTimeZone())), obj]]);
       rng.setValues([head.map((h, k) => Object.prototype.hasOwnProperty.call(obj, h) ? toCell_(h, obj[h]) : keepCell_(cur[k]))]);
       _clearRowCache_(name);
       return true;
@@ -707,6 +718,7 @@ function deleteWhere_(name, pred) {
   const hit = [];
   data.forEach((r, i) => { if (r.some(v => v !== '' && v !== null) && pred(rowToObj_(head, r, offMs), i + 2)) hit.push(i + 2); });
   if (!hit.length) return 0;
+  if (PERIOD_SHEETS[name]) periodGuard_(name, hit.map(n => [rowToObj_(head, data[n - 2], offMs), null]));
   // ลบเฉพาะแถวที่ตรงเงื่อนไข (จากล่างขึ้นบน) — ไม่ล้างทั้งชีตแล้วเขียนใหม่ เพราะถ้าหลุดกลางคันข้อมูลหายทั้งชีต
   // และการเขียนกลับทำให้ 0 นำหน้าเลขบัญชี/ภาคเรียน "1/2569" ถูก Sheets แปลงค่า
   if (hit.length >= sh.getMaxRows() - 1) sh.insertRowAfter(sh.getMaxRows());   // ชีตต้องเหลือแถวที่ไม่ตรึงอย่างน้อย 1 แถว

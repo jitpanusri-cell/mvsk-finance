@@ -1,0 +1,684 @@
+/*******************************************************************
+ * Office.gs — งานหน่วยเบิก (4 เมนู)
+ * ----------------------------------------------------------------
+ * 1) ลงบัญชีต่อเนื่อง : ใบขอเบิก/สัญญายืม → แจ้งโอน KTB → รายจ่าย → ทะเบียนคุมเงินงบประมาณ (ไม่ต้องกรอกซ้ำ)
+ * 2) ธนาคาร/เงินคงเหลือ : นำเข้า Statement จับคู่ ทำงบเทียบยอดเงินฝากธนาคาร + รายงานเงินคงเหลือประจำวัน
+ * 3) ภาษีและทะเบียนคุม : ภาษีหัก ณ ที่จ่าย / ใบเสร็จรับเงิน / เงินประกันสัญญา
+ * 4) ปิดงวดและสำรองข้อมูล : ล็อกเดือนที่ปิดแล้ว ยกยอดข้ามปี สำรองข้อมูลทุกคืน
+ * การล็อกงวดบังคับที่ชั้นข้อมูล (Code.gs เรียก periodGuard_) จึงครอบคลุมทุกเมนู
+ *******************************************************************/
+
+const OFF_VIEW_ROLES = ['admin', 'finance', 'exec', 'account'];
+function offView_() {
+  const u = currentUser_();
+  if (OFF_VIEW_ROLES.indexOf(u.role) < 0) throw new Error('ไม่มีสิทธิ์เข้าถึงเมนูนี้');
+  return u;
+}
+function offWrite_() { return requireWrite_('finance'); }
+function offCanEdit_(u) { return WRITE_ROLES.finance.indexOf(u.role) >= 0; }
+function offStr_(v) { return String(v == null ? '' : v).replace(/^'/, '').trim(); }
+function offSum_(a, k) { return round2_(a.reduce((x, r) => x + num_(k ? r[k] : r), 0)); }
+function offSetSetting_(key, label, value) {
+  if (!updateObject_('Settings', key, { value: value })) appendObject_('Settings', { key: key, label: label, value: value });
+}
+/** รับเฉพาะลิงก์ https (กันลิงก์ฝังสคริปต์) */
+function offUrl_(v) {
+  v = offStr_(v);
+  if (v && !/^https:\/\/[^\s"'<>]+$/i.test(v)) throw new Error('ลิงก์หลักฐานต้องขึ้นต้นด้วย https');
+  return v;
+}
+
+/* ================================================================
+ * ล็อกงวด — เรียกจาก appendObject_/appendObjects_/updateObject_/deleteWhere_
+ * ================================================================ */
+/* ชีตที่มีผลต่อยอดเงิน → คอลัมน์วันที่ และคอลัมน์ที่ถือว่าเปลี่ยนยอด */
+const PERIOD_SHEETS = {
+  Receipts_Finance: { date: 'date', keys: ['date', 'fy', 'term', 'fund', 'amount'] },
+  Expenses_Finance: { date: 'date', keys: ['date', 'fy', 'term', 'fund', 'amount'] },
+  StudentPayments:  { date: 'paidDate', keys: ['paidDate', 'term', 'fund', 'amount', 'studentId'] },
+  Refunds:          { date: 'refundDate', keys: ['refundDate', 'fy', 'fund', 'amount', 'status'] },
+  Balance25_Tx:     { date: 'date', keys: ['date', 'fy', 'itemId', 'direction', 'amount'] },
+  WHT:              { date: 'date', keys: ['date', 'base', 'tax'] }
+};
+function closedMonths_() {
+  const m = {};
+  if (_findSheet_('Periods')) readObjects_('Periods').forEach(p => { if (String(p.status) === 'closed') m[offStr_(p.id)] = p; });
+  return m;
+}
+function periodAssertDate_(iso, closed) {
+  const ym = String(iso || '').slice(0, 7);
+  if (ym && (closed || closedMonths_())[ym]) throw new Error('ปิดงวดเดือน ' + thMonthLabel_(ym) + ' แล้ว แก้ไขไม่ได้ (ผู้ดูแลระบบเปิดงวดได้ที่เมนู ปิดงวดและสำรองข้อมูล)');
+}
+function thMonthLabel_(ym) { const p = String(ym).split('-').map(Number); return TH_MONTHS[p[1] - 1] + ' ' + (p[0] + 543); }
+/** pairs: [[แถวเดิม หรือ null, แถวใหม่ หรือ null]] — ถ้าแตะเดือนที่ปิดแล้วจะ throw ก่อนเขียน */
+function periodGuard_(name, pairs) {
+  const P = PERIOD_SHEETS[name];
+  if (!P) return;
+  const closed = closedMonths_();
+  if (!Object.keys(closed).length) return;
+  const norm = (k, v) => ['amount', 'base', 'tax', 'fy'].indexOf(k) >= 0 ? round2_(num_(v)) : offStr_(v);
+  pairs.forEach(x => {
+    const a = x[0], b = x[1];
+    if (a && b && P.keys.every(k => b[k] === undefined || norm(k, a[k]) === norm(k, b[k]))) return;   // ไม่ได้เปลี่ยนยอด เช่น แนบหลักฐาน
+    if (a) periodAssertDate_(offStr_(a[P.date]), closed);
+    if (b) periodAssertDate_(offStr_(b[P.date] !== undefined ? b[P.date] : (a || {})[P.date]), closed);
+  });
+}
+
+/* ================================================================
+ * 1) ลงบัญชีต่อเนื่อง
+ * ================================================================ */
+/** รหัสประเภทเงิน 25 รายการ → รหัสรายการเงินหลัก (เฉพาะที่ตัดยอดผ่านเมนูรายจ่าย) */
+function offFundOf_(itemId) { const d = bal25Def_(itemId); return d && d.mode === 'link' ? d.fund : ''; }
+
+function offPostSource_() {
+  const exp = readObjects_('Expenses_Finance'), byKtb = {}, byLoan = {};
+  exp.forEach(e => { if (e.ktbItemId) byKtb[String(e.ktbItemId)] = e; if (String(e.source).indexOf('loan:') === 0) byLoan[String(e.source).slice(5)] = e; });
+  const batch = {}; readObjects_('KTB_Batches').forEach(b => batch[b.id] = b);
+  return { exp: exp, byKtb: byKtb, byLoan: byLoan, batch: batch, items: readObjects_('KTB_Items'), docs: readObjects_('Doc_Requests'), returns: readObjects_('Doc_LoanReturns') };
+}
+/** รายการที่จ่ายแล้วแต่ยังไม่ลงรายจ่าย */
+function offPending_(X) {
+  const out = [];
+  X.items.forEach(it => {
+    const b = X.batch[it.batchId], fund = offFundOf_(it.itemId);
+    if (!b || !fund || isTrue_(it.loanFlag) || it.postSkip || X.byKtb[String(it.id)]) return;
+    out.push({ kind: 'ktb', id: String(it.id), date: b.date, fy: Number(b.fy), fund: fund, amount: round2_(num_(it.amount)),
+      payee: isTrue_(it.isGroup) ? (offStr_(it.name) || 'กลุ่ม ' + num_(it.groupCount) + ' คน') : offStr_(it.name),
+      description: [offStr_(it.expenseCat), offStr_(it.customName) || offStr_(it.note)].filter(Boolean).join(' - ') || 'โอนผ่าน KTB', activityId: offStr_(it.activityId) });
+  });
+  X.docs.forEach(r => {
+    if (!isLoanKind_(r.kind) || r.status !== 'closed' || r.postSkip || X.byLoan[String(r.id)]) return;
+    const R = X.returns.filter(t => t.requestId === r.id && !docRetPending_(t) && t.kind === 'receipt');
+    const amount = offSum_(R, 'amount');
+    if (!(amount > 0)) return;
+    const it = r.ktbItemId ? X.items.find(k => String(k.id) === String(r.ktbItemId)) : null;
+    if (it && !offFundOf_(it.itemId)) return;                       // ยืมจากเงินประเภทอื่น ตัดยอดที่ตาราง 25 รายการแล้ว
+    const date = R.map(t => String(t.date)).sort().pop();
+    out.push({ kind: 'loan', id: String(r.id), date: date, fy: fyOf_(date), fund: it ? offFundOf_(it.itemId) : (FUND_CODES.indexOf(String(r.fund)) >= 0 ? String(r.fund) : ''),
+      amount: amount, payee: offStr_(r.teacherName), description: 'ส่งใช้เงินยืม ' + offStr_(r.purpose), activityId: offStr_(r.activityId) });
+  });
+  // เตือนรายการที่อาจลงรายจ่ายด้วยมือไปแล้ว
+  const free = X.exp.filter(e => !e.ktbItemId && e.source !== 'studentpay' && String(e.source).indexOf('loan:') !== 0);
+  out.forEach(p => {
+    p.maybe = free.filter(e => same_(num_(e.amount), p.amount) && (!p.fund || e.fund === p.fund) && Math.abs(isoToDate_(e.date) - isoToDate_(p.date)) <= 31 * 864e5)
+      .slice(0, 5).map(e => ({ id: String(e.id), date: e.date, text: [offStr_(e.voucherNo), offStr_(e.payee), offStr_(e.description)].filter(Boolean).join(' · ') }));
+  });
+  return out.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+}
+
+function getPostData(fy) {
+  const u = offView_();
+  fy = Number(fy) || fyOf_(todayIso_());
+  const X = offPostSource_(), acts = readObjects_('Activities');
+  const inKtb = {}; X.docs.forEach(d => { if (d.ktbItemId) inKtb[d.ktbItemId] = 1; });
+  const requests = X.docs.filter(d => !d.ktbItemId && ['draft', '', 'undefined'].indexOf(String(d.status || 'draft')) >= 0 && num_(d.total) > 0)
+    .map(d => ({ id: d.id, kind: d.kind, kindName: DOC_KINDS[d.kind] || d.kind, loan: isLoanKind_(d.kind), name: offStr_(d.teacherName), purpose: offStr_(d.purpose),
+      amount: round2_(num_(d.total)), fy: Number(d.fy), debt: isLoanKind_(d.kind) ? docOtherLoans_(d).length : 0, activityName: offStr_(d.activityName) }));
+  const posted = X.exp.filter(e => Number(e.fy) === fy && e.source !== 'studentpay')
+    .sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 300)
+    .map(e => ({ id: String(e.id), date: e.date, fund: e.fund, payee: offStr_(e.payee), description: offStr_(e.description), amount: round2_(num_(e.amount)),
+      voucherNo: offStr_(e.voucherNo), kbNo: offStr_(e.kbNo), evidenceUrl: offStr_(e.evidenceUrl), linked: !!e.ktbItemId || String(e.source).indexOf('loan:') === 0 }));
+  let ledger = [];
+  if (_findSheet_('BudgetLedger') && _findSheet_('BudgetLedger_Use'))
+    ledger = ledgerRows_(fy).filter(r => r.remain > 0.004).map(r => ({ id: r.id, item: r.item, budgetCode: r.budgetCode, remain: r.remain }));
+  return {
+    fy: fy, today: todayIso_(), canEdit: offCanEdit_(u), funds: getFunds_(), requests: requests,
+    pending: offPending_(X).filter(p => p.fy <= fy).map(p => Object.assign(p, { activityName: (acts.find(a => a.id === p.activityId) || {}).name || '' })),
+    posted: posted, noEvidence: posted.filter(e => !e.evidenceUrl).length, ledger: ledger, banks: KTB_BANKS,
+    sources: BAL25_DEFS.map(d => ({ id: d.id, name: d.name })), cats: KTB_CATS
+  };
+}
+
+/** ส่งใบขอเบิก/สัญญายืมเข้าตารางแจ้งโอน KTB o:{id, date, bankAccount, fundSource, expenseCat} */
+function sendDocToKtb(o) {
+  const u = offWrite_();
+  o = o || {};
+  checkDate_(o.date, 'วันที่โอน');
+  return withLock_(() => {
+    const d = readObjects_('Doc_Requests').find(r => r.id === o.id);
+    if (!d) throw new Error('ไม่พบรายการ');
+    if (d.ktbItemId) throw new Error('รายการนี้ส่งเข้าแจ้งโอน KTB แล้ว');
+    if (docIsSelf_(u, d)) throw new Error('ส่งรายการของตัวเองไม่ได้ ให้เจ้าหน้าที่คนอื่นทำ');
+    const loan = isLoanKind_(d.kind);
+    if (loan && docOtherLoans_(d).length) throw new Error('ผู้ยืมยังมีสัญญาค้าง ให้ยืมใหม่ไม่ได้จนกว่าจะล้างหนี้เดิม (ระเบียบฯ 2562 ข้อ 59)');
+    const act = readObjects_('Activities').find(a => a.id === d.activityId);
+    const itemId = saveKtbItem({ fy: fyOf_(o.date), date: o.date, bankAccount: o.bankAccount, fundSource: o.fundSource,
+      expenseCat: loan ? KTB_LOAN_CAT : offStr_(o.expenseCat), activityId: act ? act.id : '', customName: offStr_(d.purpose), name: offStr_(d.teacherName),
+      amount: num_(d.total), note: loan ? 'สัญญายืม ' + offStr_(d.loanContractNo) : '' });
+    updateObject_('Doc_Requests', d.id, { ktbItemId: itemId });
+    audit_('toKtb', 'Doc_Requests', d.id, { ktbItemId: itemId, date: o.date });
+    return itemId;
+  });
+}
+
+/**
+ * ลงรายจ่ายจากรายการที่จ่ายแล้ว (ยอดเงิน/ผู้รับมาจากต้นทาง แก้จากหน้านี้ไม่ได้) — กดซ้ำไม่เกิดรายการซ้ำ
+ * rows: [{kind, id, fund, voucherNo, kbNo, evidenceUrl, ledgerId}]
+ */
+function postExpenses(rows) {
+  const u = offWrite_();
+  rows = [].concat(rows || []).filter(Boolean);
+  if (!rows.length) throw new Error('ยังไม่ได้เลือกรายการ');
+  const uses = [];
+  const out = withLock_(() => {
+    const X = offPostSource_(), P = {}; offPending_(X).forEach(p => P[p.kind + p.id] = p);
+    const acts = readObjects_('Activities'), used = {}, seen = {}, leftOf = {}, list = [], warns = [];
+    X.exp.forEach(e => { if (e.activityId) { const k = e.activityId + '|' + e.fund; used[k] = (used[k] || 0) + num_(e.amount); } });
+    const LR = rows.some(r => r.ledgerId) ? ledgerRows_() : [];
+    rows.forEach(r => {
+      const key = r.kind + r.id, p = P[key];
+      if (!p || seen[key]) throw new Error('มีรายการที่ลงบัญชีไปแล้วหรือถูกลบ กรุณาโหลดหน้าใหม่');
+      seen[key] = 1;
+      const at = p.payee + ' ' + money_(p.amount) + ': ', fund = p.fund || String(r.fund || '');
+      if (FUND_CODES.indexOf(fund) < 0) throw new Error(at + 'กรุณาเลือกรายการเงิน');
+      const act = p.activityId ? acts.find(a => a.id === p.activityId) : null;
+      if (act && num_(act[fund])) {
+        const k = act.id + '|' + fund;
+        used[k] = round2_((used[k] || 0) + p.amount);
+        if (used[k] > num_(act[fund]) + 0.004) warns.push(act.name + ' ใช้เกินงบ ' + money_(used[k] - num_(act[fund])) + ' บาท');
+      }
+      const id = 'EK-' + p.id;
+      if (X.exp.some(e => String(e.id) === id)) throw new Error(at + 'ลงบัญชีไปแล้ว');
+      const kb = offStr_(r.kbNo), vn = offStr_(r.voucherNo);
+      if (vn && X.exp.some(e => Number(e.fy) === fyOf_(p.date) && offStr_(e.voucherNo) === vn)) warns.push('เลขที่ใบสำคัญ ' + vn + ' มีอยู่แล้ว');
+      let useId = '';
+      if (r.ledgerId) {
+        const L = LR.find(x => x.id === r.ledgerId);
+        if (!L) throw new Error(at + 'ไม่พบรายการในทะเบียนคุม');
+        leftOf[L.id] = round2_((leftOf[L.id] === undefined ? L.remain : leftOf[L.id]) - p.amount);
+        if (leftOf[L.id] < -0.004) throw new Error(at + 'เกินยอดคงเหลือในทะเบียนคุม ' + L.item);
+        useId = 'BU-' + p.id;
+        uses.push({ id: useId, ledgerId: L.id, date: p.date, amount: p.amount, detail: [p.description, p.payee, kb].filter(Boolean).join(' '), createdBy: u.email, createdAt: new Date() });
+      }
+      list.push({ id: id, date: p.date, fy: fyOf_(p.date), term: termOfDate_(p.date), fund: fund, voucherNo: vn, chequeNo: '',
+        project: act ? (act.code ? act.code + ' ' : '') + act.name : '', payee: p.payee, description: p.description, amount: p.amount,
+        note: '', source: p.kind === 'loan' ? 'loan:' + p.id : (act ? 'activity' : 'ktb'), createdBy: u.email, createdAt: new Date(), activityId: act ? act.id : '',
+        ktbItemId: p.kind === 'ktb' ? p.id : '', kbNo: kb, evidenceUrl: offUrl_(r.evidenceUrl), ledgerUseId: useId });
+    });
+    appendObjects_('Expenses_Finance', list);
+    if (uses.length) appendObjects_('BudgetLedger_Use', uses);
+    audit_('post', 'Expenses_Finance', '', { ids: list.map(e => e.id), total: offSum_(list, 'amount') });
+    return { count: list.length, total: offSum_(list, 'amount'), warning: warns.join(' · ') };
+  });
+  uses.map(x => x.ledgerId).filter((x, i, a) => a.indexOf(x) === i).forEach(id => { const w = ledgerSyncOne_(id); if (w) out.warning = [out.warning, w].filter(Boolean).join(' · '); });
+  return out;
+}
+
+/** รายการนี้ลงรายจ่ายด้วยมือไปแล้ว: ผูกกับรายจ่ายเดิม หรือข้ามโดยระบุเหตุผล o:{kind,id,expenseId?,reason?} */
+function settlePending(o) {
+  offWrite_();
+  o = o || {};
+  return withLock_(() => {
+    const p = offPending_(offPostSource_()).find(x => x.kind === o.kind && x.id === String(o.id));
+    if (!p) throw new Error('ไม่พบรายการ หรือลงบัญชีไปแล้ว');
+    if (o.expenseId && p.kind === 'ktb') {
+      const e = readObjects_('Expenses_Finance').find(x => String(x.id) === String(o.expenseId));
+      if (!e || e.ktbItemId || !same_(num_(e.amount), p.amount)) throw new Error('ผูกไม่ได้ ยอดเงินไม่ตรงหรือผูกกับรายการอื่นแล้ว');
+      updateObject_('Expenses_Finance', e.id, { ktbItemId: p.id });
+    } else {
+      const reason = offStr_(o.reason) || (o.expenseId ? 'ลงรายจ่ายแล้ว ' + o.expenseId : '');
+      if (!reason) throw new Error('กรุณาระบุเหตุผล');
+      updateObject_(p.kind === 'ktb' ? 'KTB_Items' : 'Doc_Requests', p.id, { postSkip: reason });
+    }
+    audit_('settle', 'Expenses_Finance', p.id, o);
+    return true;
+  });
+}
+
+/** เติมเลข ขบ. / เลขใบสำคัญ / หลักฐาน ให้รายจ่ายที่ลงแล้ว (ทำได้แม้ปิดงวด เพราะไม่เปลี่ยนยอด) */
+function saveExpenseRef(id, kbNo, voucherNo, evidenceUrl) {
+  offWrite_();
+  const rec = { kbNo: offStr_(kbNo), voucherNo: offStr_(voucherNo), evidenceUrl: offUrl_(evidenceUrl) };
+  return withLock_(() => {
+    const old = readObjects_('Expenses_Finance').find(e => String(e.id) === String(id));
+    if (!old) throw new Error('ไม่พบรายการ');
+    updateObject_('Expenses_Finance', id, rec);
+    audit_('ref', 'Expenses_Finance', id, { before: { kbNo: old.kbNo, voucherNo: old.voucherNo, evidenceUrl: old.evidenceUrl }, after: rec });
+    return true;
+  });
+}
+
+/** ก่อนแก้/ลบรายการ KTB: ถ้าลงรายจ่ายแล้วต้องลบรายจ่ายก่อน (เรียกจาก Ktb) */
+function offKtbAssertFree_(id) {
+  if (readObjects_('Expenses_Finance').some(e => String(e.ktbItemId || '') === String(id))) throw new Error('รายการนี้ลงรายจ่ายแล้ว ต้องลบรายจ่ายก่อนจึงแก้หรือลบได้');
+  if (readObjects_('Doc_Requests').some(d => String(d.ktbItemId || '') === String(id) && String(d.status || 'draft') !== 'draft')) throw new Error('สัญญา/ใบขอเบิกของรายการนี้บันทึกโอนเงินแล้ว ต้องยกเลิกการโอนก่อน');
+}
+/** หลังลบรายจ่าย: คืนยอดในทะเบียนคุมด้วย (เรียกจาก Finance / Activity) */
+function offExpenseRemoved_(cur) {
+  if (!cur || !cur.ledgerUseId) return;
+  const x = readObjects_('BudgetLedger_Use').find(r => r.id === cur.ledgerUseId);
+  if (!x) return;
+  deleteWhere_('BudgetLedger_Use', r => r.id === cur.ledgerUseId);
+  audit_('delete', 'BudgetLedger_Use', x.id, x);
+  ledgerSyncOne_(x.ledgerId);
+}
+
+/** อัปโหลดหลักฐาน (PDF/รูป ไม่เกิน 10 MB) → ลิงก์ Drive (สิทธิ์ตามโฟลเดอร์ ไม่เปิดสาธารณะ) */
+function uploadEvidence(name, mime, base64) {
+  const u = offWrite_();
+  if (['application/pdf', 'image/jpeg', 'image/png'].indexOf(String(mime)) < 0) throw new Error('รับเฉพาะ PDF, JPG, PNG');
+  if (String(base64 || '').length > 14e6) throw new Error('ไฟล์ใหญ่เกิน 10 MB');
+  const safe = offStr_(name).replace(/[\\\/:*?"<>|]/g, '-').slice(0, 120) || 'หลักฐาน';
+  const blob = Utilities.newBlob(Utilities.base64Decode(base64), mime, Utilities.formatDate(new Date(), 'GMT+7', 'yyyyMMdd-HHmmss') + ' ' + safe);
+  const f = offFolder_('หลักฐานการเงิน').createFile(blob);
+  f.setDescription('แนบโดย ' + u.email);
+  return f.getUrl();
+}
+function offFolder_(name) {
+  const id = offStr_(getSetting_('driveFolderId'));
+  const root = id ? DriveApp.getFolderById(id) : DriveApp.getRootFolder();
+  const it = root.getFoldersByName(name);
+  return it.hasNext() ? it.next() : root.createFolder(name);
+}
+
+/* ================================================================
+ * 2) ธนาคาร: Statement / งบเทียบยอด / เงินคงเหลือประจำวัน
+ * ================================================================ */
+/** บัญชีธนาคาร [{no, name, funds:[รหัสรายการเงิน]}] — funds ใช้หายอดตามบัญชีของระบบ */
+function bankAccounts_() { try { return JSON.parse(getSetting_('bankAccounts') || '[]'); } catch (e) { return []; } }
+function saveBankAccounts(list) {
+  offWrite_();
+  const seen = {}, used = {};
+  list = [].concat(list || []).map(a => ({ no: offStr_(a.no), name: offStr_(a.name), funds: [].concat(a.funds || []).filter(f => FUND_CODES.indexOf(f) >= 0) })).filter(a => a.no);
+  list.forEach(a => {
+    if (seen[a.no]) throw new Error('เลขที่บัญชีซ้ำ ' + a.no); seen[a.no] = 1;
+    a.funds.forEach(f => { if (used[f]) throw new Error(fundName_(f) + ' ผูกได้บัญชีเดียว'); used[f] = 1; });
+  });
+  withLock_(() => { offSetSetting_('bankAccounts', 'บัญชีเงินฝากธนาคาร (JSON)', JSON.stringify(list)); audit_('update', 'Settings', 'bankAccounts', list); });
+  return list;
+}
+
+/** นำเข้า Statement rows:[{date, time, desc, out, in, balance}] เรียงเก่า→ใหม่ — นำเข้าซ้ำช่วงเดิมได้ ไม่เกิดรายการซ้ำ */
+function importStatement(account, rows) {
+  const u = offWrite_();
+  account = offStr_(account);
+  if (!bankAccounts_().some(a => a.no === account)) throw new Error('ไม่พบบัญชีธนาคารนี้');
+  const count = {}, list = [];
+  [].concat(rows || []).forEach((r, i) => {
+    const out = round2_(num_(r.out)), inn = round2_(num_(r['in'])), bal = round2_(num_(r.balance));
+    checkDate_(r.date, 'วันที่ แถว ' + (i + 1));
+    if ((out > 0) === (inn > 0)) throw new Error('แถว ' + (i + 1) + ': ต้องมียอดถอนหรือยอดฝากอย่างใดอย่างหนึ่ง');
+    const k = [account, r.date, offStr_(r.time), out, inn, bal].join('|');
+    count[k] = (count[k] || 0) + 1;
+    list.push({ id: k + '|' + count[k], acctNo: account, date: r.date, time: offStr_(r.time), descr: offStr_(r.desc).slice(0, 300), out: out, 'in': inn, balance: bal, matchIds: '', importedBy: u.email, importedAt: new Date() });
+  });
+  if (!list.length) throw new Error('ไม่พบรายการในไฟล์');
+  for (let i = 1; i < list.length; i++) {
+    if (list[i].date < list[i - 1].date) throw new Error('วันที่ต้องเรียงจากเก่าไปใหม่');
+    if (!same_(list[i - 1].balance + list[i]['in'] - list[i].out, list[i].balance)) throw new Error('แถว ' + (i + 1) + ' (' + list[i].date + '): ยอดคงเหลือไม่ต่อเนื่องจากแถวก่อน ตรวจว่าไฟล์ครบและจับคู่คอลัมน์ถูก');
+  }
+  return withLock_(() => {
+    const cur = readObjects_('BankStmt'), have = {}; let seq = 0;
+    cur.forEach(r => { have[r.id] = 1; seq = Math.max(seq, num_(r.seq)); });
+    const add = list.filter(r => !have[r.id]);
+    add.forEach(r => { r.seq = ++seq; });
+    const old = cur.filter(r => offStr_(r.acctNo) === account);
+    if (add.length && old.some(r => r.date > add[0].date)) {
+      // แทรกช่วงก่อนหน้าได้ แต่ต้องไม่คร่อมช่วงที่มีอยู่ (ลำดับในวันเดียวกันจะเชื่อถือไม่ได้)
+      const first = old.map(r => r.date).sort()[0];
+      if (add[add.length - 1].date >= first) throw new Error('ช่วงวันที่คาบเกี่ยวกับรายการที่นำเข้าแล้วแต่ข้อมูลไม่ตรงกัน กรุณาตรวจไฟล์');
+    }
+    appendObjects_('BankStmt', add);
+    audit_('import', 'BankStmt', account, { added: add.length, skipped: list.length - add.length });
+    const m = offAutoMatch_(account);
+    return { added: add.length, skipped: list.length - add.length, matched: m };
+  });
+}
+function offStmt_(account) {
+  return readObjects_('BankStmt').filter(r => offStr_(r.acctNo) === account)
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)) || num_(a.seq) - num_(b.seq));
+}
+/** รายการในระบบของรายการเงินที่ผูกกับบัญชี: side in = รับ, out = จ่าย; g = กลุ่มที่ธนาคารอาจตัดยอดรวมครั้งเดียว */
+function offBookTx_(funds) {
+  const has = f => funds.indexOf(String(f)) >= 0, out = [], batchOf = {};
+  readObjects_('KTB_Items').forEach(it => { batchOf[String(it.id)] = it.batchId; });
+  readObjects_('Receipts_Finance').filter(r => has(r.fund)).forEach(r => out.push({ id: 'R:' + r.id, side: 'in', date: r.date, amount: round2_(num_(r.amount)), text: 'รับ ' + fundName_(r.fund) + ' ' + offStr_(r.refNo), g: r.allocId ? ['A' + r.allocId] : [] }));
+  readExpenses_().filter(e => has(e.fund)).forEach(e => {
+    const g = [], b = batchOf[String(e.ktbItemId || '')];
+    if (b) g.push('B' + b);
+    if (e.ktbItemId) g.push('D' + e.date);
+    if (e.source === 'studentpay') g.push('S' + e.term + e.date);
+    out.push({ id: 'E:' + e.id, side: 'out', date: e.date, amount: round2_(num_(e.amount)), text: [offStr_(e.voucherNo), offStr_(e.payee), offStr_(e.description)].filter(Boolean).join(' · '), g: g });
+  });
+  readObjects_('Refunds').filter(r => String(r.status) === 'ส่งคืนแล้ว' && has(r.fund)).forEach(r => out.push({ id: 'F:' + r.id, side: 'out', date: r.refundDate, amount: round2_(num_(r.amount)), text: 'ส่งคืน ' + fundName_(r.fund) + ' ' + offStr_(r.docNo), g: [] }));
+  return out;
+}
+function offMatchedIds_(rows) { const m = {}; rows.forEach(r => String(r.matchIds || '').split(',').filter(Boolean).forEach(x => m[x] = r.id)); return m; }
+/** จับคู่อัตโนมัติเฉพาะที่ยอดตรงกัน ห่างไม่เกิน 3 วัน และมีคู่เดียวเท่านั้น */
+function offAutoMatch_(account) {
+  const acc = bankAccounts_().find(a => a.no === account);
+  if (!acc || !acc.funds.length) return 0;
+  const st = offStmt_(account), taken = offMatchedIds_(st), free = offBookTx_(acc.funds).filter(t => !taken[t.id]);
+  const cand = free.map(t => ({ side: t.side, date: t.date, amount: t.amount, ids: [t.id] })), G = {};
+  free.forEach(t => t.g.forEach(k => { (G[t.side + k] = G[t.side + k] || []).push(t); }));
+  const sig = {};
+  Object.keys(G).filter(k => G[k].length > 1).forEach(k => {
+    const ids = G[k].map(t => t.id).sort(), s = ids.join(','); if (sig[s]) return; sig[s] = 1;
+    cand.push({ side: G[k][0].side, date: G[k][0].date, amount: offSum_(G[k], 'amount'), ids: ids });
+  });
+  const near = (r, c) => c.side === (num_(r['in']) > 0 ? 'in' : 'out') && same_(c.amount, num_(r['in']) || num_(r.out)) && Math.abs(isoToDate_(r.date) - isoToDate_(c.date)) <= 3 * 864e5;
+  const todo = st.filter(r => !r.matchIds), pick = todo.map(r => [r, cand.filter(c => near(r, c))]).filter(x => x[1].length === 1)
+    .filter(x => todo.filter(r => near(r, x[1][0])).length === 1);
+  const done = {}, set = {}; let n = 0;
+  pick.forEach(x => {
+    const ids = x[1][0].ids;
+    if (ids.some(i => done[i])) return;
+    ids.forEach(i => done[i] = 1);
+    set[x[0].id] = ids.join(','); n++;
+  });
+  if (n) offSetCol_('BankStmt', 'matchIds', set);
+  return n;
+}
+/** เขียนคอลัมน์เดียวหลายแถวในครั้งเดียว (ค่าเป็นข้อความ) map: {id: ค่า} */
+function offSetCol_(name, col, map) {
+  const sh = sh_(name), n = sh.getLastRow() - 1, head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), c = head.indexOf(col) + 1;
+  const ids = sh.getRange(2, 1, n, 1).getValues(), rng = sh.getRange(2, c, n, 1), v = rng.getValues();
+  rng.setValues(v.map((r, i) => { const x = map[String(ids[i][0])]; return [toCell_(col, x === undefined ? r[0] : x)]; }));
+  _clearRowCache_(name);
+}
+function autoMatchStatement(account) { offWrite_(); return withLock_(() => { const n = offAutoMatch_(offStr_(account)); audit_('match', 'BankStmt', account, { auto: n }); return n; }); }
+/** จับคู่เอง: ยอดรวมต้องเท่ากัน; ids ว่าง = ยกเลิกการจับคู่ */
+function matchStatement(stmtId, ids) {
+  offWrite_();
+  ids = [].concat(ids || []).map(String).filter(Boolean);
+  return withLock_(() => {
+    const r = readObjects_('BankStmt').find(x => x.id === stmtId);
+    if (!r) throw new Error('ไม่พบรายการธนาคาร');
+    if (ids.length) {
+      const acc = bankAccounts_().find(a => a.no === offStr_(r.acctNo)) || { funds: [] };
+      const taken = offMatchedIds_(offStmt_(offStr_(r.acctNo)).filter(x => x.id !== stmtId)), T = offBookTx_(acc.funds), side = num_(r['in']) > 0 ? 'in' : 'out';
+      const L = ids.map(i => T.find(t => t.id === i));
+      if (L.some(t => !t || t.side !== side || taken[t.id])) throw new Error('มีรายการที่จับคู่ไม่ได้หรือถูกจับคู่แล้ว');
+      if (!same_(offSum_(L, 'amount'), num_(r['in']) || num_(r.out))) throw new Error('ยอดรวม ' + money_(offSum_(L, 'amount')) + ' ไม่เท่ากับรายการธนาคาร');
+    }
+    updateObject_('BankStmt', stmtId, { matchIds: ids.join(',') });
+    audit_('match', 'BankStmt', stmtId, { ids: ids });
+    return true;
+  });
+}
+
+/** งบเทียบยอดเงินฝากธนาคาร ณ วันที่ + รายการจับคู่ */
+function getBankData(account, asOf) {
+  const u = offView_(), accs = bankAccounts_(), s = getSettingsMap_();
+  asOf = docIsoOk_(asOf) ? asOf : todayIso_();
+  const acc = accs.find(a => a.no === offStr_(account)) || accs[0] || null;
+  const base = { today: todayIso_(), asOf: asOf, canEdit: offCanEdit_(u), accounts: accs, account: acc ? acc.no : '', funds: getFunds_(), school: s.schoolName || '',
+    signers: { finOfficer: s.finOfficer || '', accOfficer: s.accOfficer || '', deputy: s.deputy || '', director: s.director || '' }, rec: null, rows: [], book: [] };
+  if (!acc) return base;
+  const all = offStmt_(acc.no), upto = all.filter(r => r.date <= asOf);
+  const T = offBookTx_(acc.funds), taken = offMatchedIds_(upto), start = all.length ? all[0].date : '';
+  const free = T.filter(t => start && t.date >= start && t.date <= asOf && !taken[t.id]);
+  const name = {}; T.forEach(t => name[t.id] = t.text);
+  // รายการในระบบที่ผูกไว้แต่ถูกลบ/แก้ยอดภายหลัง → นับเป็นยังไม่จับคู่
+  const byId = {}; T.forEach(t => byId[t.id] = t);
+  const okMatch = r => { const L = String(r.matchIds || '').split(',').filter(Boolean).map(i => byId[i]); return L.length > 0 && L.every(t => t && t.date <= asOf) && same_(offSum_(L, 'amount'), num_(r['in']) || num_(r.out)); };
+  upto.forEach(r => { if (r.matchIds && !okMatch(r)) String(r.matchIds).split(',').forEach(i => { const t = byId[i]; if (t && t.date >= start && t.date <= asOf && free.indexOf(t) < 0) free.push(t); }); });
+  const bankFree = upto.filter(r => !okMatch(r));
+  let bookBal = null;
+  if (acc.funds.length) { const R = getBalanceReport(fyOf_(asOf), asOf); bookBal = offSum_(R.rows.filter(r => acc.funds.indexOf(r.code) >= 0), 'balance'); }
+  const S = (L, f) => round2_(L.filter(f).reduce((x, r) => x + (r.amount !== undefined ? r.amount : num_(r['in']) + num_(r.out)), 0));
+  const rec = { start: start, lastDate: upto.length ? upto[upto.length - 1].date : '', bank: upto.length ? round2_(num_(upto[upto.length - 1].balance)) : null, book: bookBal,
+    transit: S(free, t => t.side === 'in'), outstanding: S(free, t => t.side === 'out'), bankIn: S(bankFree, r => num_(r['in']) > 0), bankOut: S(bankFree, r => num_(r.out) > 0) };
+  rec.adjusted = rec.bank === null ? null : round2_(rec.bank + rec.transit - rec.outstanding - rec.bankIn + rec.bankOut);
+  rec.diff = rec.adjusted === null || bookBal === null ? null : round2_(rec.adjusted - bookBal);
+  base.rec = rec; base.book = free.map(t => ({ id: t.id, side: t.side, date: t.date, amount: t.amount, text: t.text }));
+  base.rows = upto.slice(-600).map(r => ({ id: r.id, date: r.date, descr: offStr_(r.descr), out: round2_(num_(r.out)), 'in': round2_(num_(r['in'])), balance: round2_(num_(r.balance)),
+    ok: okMatch(r), match: String(r.matchIds || '').split(',').filter(Boolean).map(i => name[i] || 'รายการถูกลบแล้ว') }));
+  base.bankFree = bankFree.map(r => ({ id: r.id, date: r.date, descr: offStr_(r.descr), out: round2_(num_(r.out)), 'in': round2_(num_(r['in'])) }));
+  return base;
+}
+
+/** รายงานเงินคงเหลือประจำวัน */
+function getCashDaily(date) {
+  const u = offView_(), s = getSettingsMap_();
+  date = docIsoOk_(date) ? date : todayIso_();
+  const all = readObjects_('CashDaily'), row = all.find(r => offStr_(r.id) === date);
+  const prev = all.filter(r => offStr_(r.id) < date).sort((a, b) => offStr_(b.id).localeCompare(offStr_(a.id)))[0];
+  const parse = r => { let b = []; try { b = JSON.parse(r.banks || '[]'); } catch (e) { b = []; }
+    return { cash: round2_(num_(r.cash)), cheque: round2_(num_(r.cheque)), treasury: round2_(num_(r.treasury)), banks: b, note: offStr_(r.note), signers: offStr_(r.signers), total: round2_(num_(r.total)), date: offStr_(r.id), by: offStr_(r.updatedBy) }; };
+  const accs = bankAccounts_().map(a => { const L = offStmt_(a.no).filter(r => r.date <= date), last = L[L.length - 1]; return { no: a.no, name: a.name, stmt: last ? round2_(num_(last.balance)) : null, stmtDate: last ? last.date : '' }; });
+  return { date: date, today: todayIso_(), canEdit: offCanEdit_(u), row: row ? parse(row) : null, prev: prev ? parse(prev) : null, accounts: accs, school: s.schoolName || '', director: s.director || '', finOfficer: s.finOfficer || '',
+    history: all.sort((a, b) => offStr_(b.id).localeCompare(offStr_(a.id))).slice(0, 31).map(parse) };
+}
+function saveCashDaily(o) {
+  const u = offWrite_();
+  o = o || {};
+  checkDate_(o.date, 'วันที่');
+  if (o.date > todayIso_()) throw new Error('บันทึกล่วงหน้าไม่ได้');
+  const banks = [].concat(o.banks || []).map(b => ({ no: offStr_(b.no), name: offStr_(b.name), amount: round2_(num_(b.amount)) }));
+  const v = { cash: round2_(num_(o.cash)), cheque: round2_(num_(o.cheque)), treasury: round2_(num_(o.treasury)) };
+  if ([v.cash, v.cheque, v.treasury].concat(banks.map(b => b.amount)).some(x => x < 0)) throw new Error('ยอดเงินติดลบไม่ได้');
+  const rec = Object.assign({ id: o.date, banks: JSON.stringify(banks), total: round2_(v.cash + v.cheque + v.treasury + offSum_(banks, 'amount')), note: offStr_(o.note), signers: offStr_(o.signers), updatedBy: u.email, updatedAt: new Date() }, v);
+  return withLock_(() => {
+    periodAssertDate_(o.date);
+    const old = readObjects_('CashDaily').find(r => offStr_(r.id) === o.date);
+    if (old) updateObject_('CashDaily', o.date, rec); else appendObject_('CashDaily', rec);
+    audit_(old ? 'update' : 'create', 'CashDaily', o.date, { before: old || null, after: rec });
+    return rec.total;
+  });
+}
+
+/* ================================================================
+ * 3) ภาษีหัก ณ ที่จ่าย / ใบเสร็จรับเงิน / เงินประกันสัญญา
+ * ================================================================ */
+/** ส่วนราชการหักร้อยละ 1: นิติบุคคล (ม.69 ทวิ) จ่ายตั้งแต่ 500 บาท, บุคคลธรรมดา (ม.50(4)) ตั้งแต่ 10,000 บาท — ยอดก่อน VAT */
+const WHT_MIN = { juristic: 500, person: 10000 };
+function whtCalc_(type, base, rate) { return base + 0.004 < (WHT_MIN[type] || 0) ? 0 : round2_(base * rate / 100); }
+/** นำส่งภายใน 7 วันนับแต่วันสิ้นเดือนที่จ่าย */
+function whtDue_(iso) { const p = String(iso).split('-').map(Number); return (p[1] === 12 ? p[0] + 1 : p[0]) + '-' + pad2_(p[1] === 12 ? 1 : p[1] + 1) + '-07'; }
+
+function getRegsData(fy) {
+  const u = offView_(), s = getSettingsMap_(), today = todayIso_();
+  fy = Number(fy) || fyOf_(today);
+  const clean = r => { const o = {}; Object.keys(r).forEach(k => { o[k] = r[k] instanceof Date ? '' : (typeof r[k] === 'string' ? offStr_(r[k]) : r[k]); }); return o; };
+  const wht = readObjects_('WHT').filter(r => fyOf_(r.date) === fy).map(r => Object.assign(clean(r), { due: whtDue_(r.date), late: !r.remitDate && whtDue_(r.date) < today }))
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const books = readObjects_('ReceiptBooks').map(clean).map(r => Object.assign(r, { left: r.status === 'closed' ? 0 : Math.max(0, num_(r.noTo) - Math.max(num_(r.lastUsed), num_(r.noFrom) - 1)) }));
+  const guar = readObjects_('Guarantees').map(clean).map(r => Object.assign(r, { overdue: !r.returnedDate && !!r.dueDate && r.dueDate < today }));
+  return { fy: fy, today: today, canEdit: offCanEdit_(u), wht: wht, books: books, guarantees: guar,
+    payer: { name: s.schoolName || '', taxId: offStr_(s.schoolTaxId), address: offStr_(s.schoolAddress) },
+    signers: { finOfficer: s.finOfficer || '', director: s.director || '' } };
+}
+function savePayer(taxId, address) {
+  offWrite_();
+  taxId = offStr_(taxId).replace(/\D/g, '');
+  if (!/^\d{13}$/.test(taxId)) throw new Error('เลขประจำตัวผู้เสียภาษีต้องมี 13 หลัก');
+  return withLock_(() => { offSetSetting_('schoolTaxId', 'เลขประจำตัวผู้เสียภาษีของโรงเรียน', "'" + taxId); offSetSetting_('schoolAddress', 'ที่อยู่โรงเรียน (หนังสือรับรองภาษี)', offStr_(address)); audit_('update', 'Settings', 'schoolTaxId', {}); return true; });
+}
+function saveWht(o) {
+  const u = offWrite_();
+  o = o || {};
+  checkDate_(o.date, 'วันที่จ่าย');
+  if (!offStr_(o.payee)) throw new Error('กรุณาระบุผู้ถูกหักภาษี');
+  const tid = offStr_(o.taxId).replace(/\D/g, '');
+  if (!/^\d{13}$/.test(tid)) throw new Error('เลขประจำตัวผู้เสียภาษีต้องมี 13 หลัก');
+  const type = o.payeeType === 'person' ? 'person' : 'juristic', base = round2_(num_(o.base));
+  if (!(base > 0)) throw new Error('ยอดเงินก่อน VAT ต้องมากกว่า 0');
+  const manual = offStr_(o.taxManual) !== '', rate = num_(o.rate) || 1, tax = manual ? round2_(num_(o.taxManual)) : whtCalc_(type, base, rate);
+  if (tax < 0 || tax > base) throw new Error('ภาษีไม่ถูกต้อง');
+  if (!tax) throw new Error('ยอดไม่ถึงเกณฑ์หักภาษี (' + (type === 'person' ? 'บุคคลธรรมดา 10,000' : 'นิติบุคคล 500') + ' บาท) ไม่ต้องบันทึก');
+  const rec = { date: o.date, payee: offStr_(o.payee), taxId: tid, address: offStr_(o.address), payeeType: type, incomeType: offStr_(o.incomeType) || 'ค่าซื้อสินค้า/จ้างทำของ', base: base, rate: manual ? '' : rate, tax: tax, note: offStr_(o.note) };
+  return withLock_(() => {
+    if (o.id) {
+      const old = readObjects_('WHT').find(r => r.id === o.id);
+      if (!old) throw new Error('ไม่พบรายการ');
+      if (old.remitDate) throw new Error('นำส่งแล้ว แก้ไขไม่ได้');
+      updateObject_('WHT', o.id, rec); audit_('update', 'WHT', o.id, { before: old, after: rec });
+      return o.id;
+    }
+    const y = Number(o.date.slice(0, 4)) + 543;
+    const n = readObjects_('WHT').reduce((m, r) => { const p = offStr_(r.certNo).split('/'); return Number(p[1]) === y ? Math.max(m, num_(p[0])) : m; }, 0) + 1;
+    rec.id = newId_('WT'); rec.certNo = n + '/' + y; rec.remitDate = ''; rec.remitRef = ''; rec.createdBy = u.email; rec.createdAt = new Date();
+    appendObject_('WHT', rec); audit_('create', 'WHT', rec.id, rec);
+    return rec.id;
+  });
+}
+/** บันทึกนำส่งทั้งเดือน (ym) ของแบบ ภ.ง.ด.3 (person) / ภ.ง.ด.53 (juristic) */
+function remitWht(ym, payeeType, remitDate, remitRef) {
+  offWrite_();
+  checkDate_(remitDate, 'วันที่นำส่ง');
+  if (!offStr_(remitRef)) throw new Error('กรุณาระบุเลขที่ใบเสร็จนำส่ง');
+  return withLock_(() => {
+    const L = readObjects_('WHT').filter(r => String(r.date).slice(0, 7) === ym && r.payeeType === payeeType && !r.remitDate);
+    if (!L.length) throw new Error('ไม่มีรายการรอนำส่ง');
+    L.forEach(r => updateObject_('WHT', r.id, { remitDate: remitDate, remitRef: offStr_(remitRef) }));
+    audit_('remit', 'WHT', ym + payeeType, { ids: L.map(r => r.id), total: offSum_(L, 'tax'), remitDate: remitDate, ref: remitRef });
+    return { count: L.length, total: offSum_(L, 'tax') };
+  });
+}
+function saveReceiptBook(o) {
+  const u = offWrite_();
+  o = o || {};
+  const a = Math.floor(num_(o.noFrom)), b = Math.floor(num_(o.noTo)), last = Math.floor(num_(o.lastUsed));
+  if (!offStr_(o.bookNo)) throw new Error('กรุณาระบุเล่มที่');
+  if (!(a > 0 && b >= a)) throw new Error('เลขที่เริ่มต้น-สิ้นสุดไม่ถูกต้อง');
+  if (last && (last < a || last > b)) throw new Error('เลขที่ใช้ล่าสุดอยู่นอกช่วงของเล่ม');
+  checkDate_(o.receivedDate, 'วันที่รับ');
+  const rec = { bookNo: offStr_(o.bookNo), noFrom: a, noTo: b, receivedDate: o.receivedDate, holder: offStr_(o.holder), lastUsed: last || '', cancelled: offStr_(o.cancelled), status: o.status === 'closed' ? 'closed' : 'open', note: offStr_(o.note) };
+  return offSaveReg_('ReceiptBooks', 'RB', o.id, rec, u, L => { if (L.some(r => r.id !== o.id && offStr_(r.bookNo) === rec.bookNo)) throw new Error('มีเล่มที่ ' + rec.bookNo + ' อยู่แล้ว'); });
+}
+function saveGuarantee(o) {
+  const u = offWrite_();
+  o = o || {};
+  if (!offStr_(o.contractNo) || !offStr_(o.vendor)) throw new Error('กรุณาระบุเลขที่สัญญาและคู่สัญญา');
+  checkDate_(o.receivedDate, 'วันที่รับ');
+  if (o.dueDate) checkDate_(o.dueDate, 'วันครบกำหนดคืน');
+  if (o.returnedDate) checkDate_(o.returnedDate, 'วันที่คืน');
+  const amount = round2_(num_(o.amount));
+  if (!(amount > 0)) throw new Error('จำนวนเงินต้องมากกว่า 0');
+  return offSaveReg_('Guarantees', 'GR', o.id, { contractNo: offStr_(o.contractNo), vendor: offStr_(o.vendor), kind: o.kind === 'bank' ? 'bank' : 'cash', amount: amount, receivedDate: o.receivedDate,
+    receiptNo: offStr_(o.receiptNo), dueDate: o.dueDate || '', returnedDate: o.returnedDate || '', returnRef: offStr_(o.returnRef), note: offStr_(o.note) }, u);
+}
+function offSaveReg_(sheet, prefix, id, rec, u, check) {
+  return withLock_(() => {
+    const L = readObjects_(sheet);
+    if (check) check(L);
+    if (id) {
+      const old = L.find(r => r.id === id);
+      if (!old) throw new Error('ไม่พบรายการ');
+      updateObject_(sheet, id, rec); audit_('update', sheet, id, { before: old, after: rec });
+      return id;
+    }
+    rec.id = newId_(prefix); rec.createdBy = u.email; rec.createdAt = new Date();
+    appendObject_(sheet, rec); audit_('create', sheet, rec.id, rec);
+    return rec.id;
+  });
+}
+function deleteReg(sheet, id) {
+  offWrite_();
+  if (['WHT', 'ReceiptBooks', 'Guarantees'].indexOf(sheet) < 0) throw new Error('ลบไม่ได้');
+  return withLock_(() => {
+    const old = readObjects_(sheet).find(r => r.id === id);
+    if (!old) throw new Error('ไม่พบรายการ');
+    if (sheet === 'WHT' && old.remitDate) throw new Error('นำส่งแล้ว ลบไม่ได้');
+    deleteWhere_(sheet, r => r.id === id); audit_('delete', sheet, id, old);
+    return true;
+  });
+}
+
+/* ================================================================
+ * 4) ปิดงวด / ยกยอด / สำรองข้อมูล
+ * ================================================================ */
+function offMonthChecks_(ym, pending) {
+  const inM = d => String(d || '').slice(0, 7) === ym, out = [];
+  const add = (n, t) => { if (n) out.push(t.replace('#', n)); };
+  add((pending || offPending_(offPostSource_())).filter(p => inM(p.date)).length, 'จ่ายแล้วแต่ยังไม่ลงรายจ่าย # รายการ');
+  const E = readExpenses_().filter(e => inM(e.date) && e.source !== 'studentpay');
+  add(E.filter(e => !offStr_(e.voucherNo) && !offStr_(e.kbNo)).length, 'รายจ่ายไม่มีเลขใบสำคัญ/ขบ. # รายการ');
+  add(E.filter(e => !offStr_(e.evidenceUrl)).length, 'รายจ่ายไม่มีไฟล์หลักฐาน # รายการ');
+  add(readObjects_('BankStmt').filter(r => inM(r.date) && !r.matchIds).length, 'รายการธนาคารยังไม่จับคู่ # รายการ');
+  add(readObjects_('WHT').filter(r => inM(r.date) && !r.remitDate).length, 'ภาษีหัก ณ ที่จ่ายยังไม่นำส่ง # รายการ');
+  return out;
+}
+function getCloseData(fy) {
+  const u = offView_(), today = todayIso_();
+  fy = Number(fy) || fyOf_(today);
+  const P = {}; readObjects_('Periods').forEach(p => P[offStr_(p.id)] = p);
+  const s = getSettingsMap_(), R = fyRange_(fy), pend = offPending_(offPostSource_());
+  const months = fyMonths_(fy).map(m => { const p = P[m.ym], closed = !!p && p.status === 'closed', ended = today.slice(0, 7) > m.ym;
+    return { ym: m.ym, label: thMonthLabel_(m.ym), closed: closed, ended: ended, by: p ? offStr_(p.by) : '', at: p ? String(p.at || '').slice(0, 10) : '', note: p ? offStr_(p.note) : '', checks: ended && !closed ? offMonthChecks_(m.ym, pend) : [] }; });
+  const bal = getBalanceReport(fy, R.to);
+  const carry = bal.rows.map(r => ({ code: r.code, name: r.name, received: r.received, spent: r.spent, refunded: r.refunded, balance: r.balance, next: round2_(num_(s['open_' + (fy + 1) + '_' + r.code])) }));
+  return { fy: fy, today: today, canEdit: offCanEdit_(u), isAdmin: u.role === 'admin', months: months, carry: carry, canCarry: months[11].closed, carriedAt: offStr_(s['carried_' + fy]), backup: getBackupStatus_() };
+}
+function closeMonth(ym, note) {
+  const u = offWrite_();
+  if (!/^\d{4}-\d{2}$/.test(String(ym))) throw new Error('เดือนไม่ถูกต้อง');
+  if (todayIso_().slice(0, 7) <= ym) throw new Error('ปิดงวดได้เมื่อสิ้นเดือนแล้วเท่านั้น');
+  return withLock_(() => {
+    const cur = readObjects_('Periods').find(p => offStr_(p.id) === ym), rec = { status: 'closed', by: u.email, at: new Date(), note: offStr_(note) };
+    if (cur && cur.status === 'closed') throw new Error('ปิดงวดเดือนนี้แล้ว');
+    const checks = offMonthChecks_(ym);
+    if (checks.length && !offStr_(note)) throw new Error('ยังมีเรื่องค้าง ต้องระบุหมายเหตุก่อนปิด: ' + checks.join(' · '));
+    if (cur) updateObject_('Periods', ym, rec); else appendObject_('Periods', Object.assign({ id: ym }, rec));
+    audit_('close', 'Periods', ym, { note: note, checks: checks });
+    return true;
+  });
+}
+function reopenMonth(ym, reason) {
+  const u = offWrite_();
+  if (u.role !== 'admin') throw new Error('เปิดงวดได้เฉพาะผู้ดูแลระบบ');
+  if (!offStr_(reason)) throw new Error('กรุณาระบุเหตุผลที่เปิดงวด');
+  return withLock_(() => {
+    if (!updateObject_('Periods', ym, { status: 'open', by: u.email, at: new Date(), note: 'เปิดงวด: ' + offStr_(reason) })) throw new Error('เดือนนี้ยังไม่ได้ปิด');
+    audit_('reopen', 'Periods', ym, { reason: reason });
+    return true;
+  });
+}
+/** ยกยอดคงเหลือ ณ 30 ก.ย. ไปเป็นยอดยกมาปีถัดไป — ต้องปิดงวด ก.ย. ก่อน และส่งยอดที่เห็นบนจอมายืนยัน */
+function carryForward(fy, expectTotal) {
+  offWrite_();
+  fy = Number(fy);
+  return withLock_(() => {
+    if (!closedMonths_()[(fy - 543) + '-09']) throw new Error('ต้องปิดงวดเดือนกันยายน ' + fy + ' ก่อน');
+    const R = getBalanceReport(fy, fyRange_(fy).to), s = getSettingsMap_(), before = {};
+    if (!same_(R.totals.balance, num_(expectTotal))) throw new Error('ยอดเปลี่ยนไปจากที่แสดง กรุณาโหลดหน้าใหม่แล้วตรวจอีกครั้ง');
+    R.rows.forEach(r => { const k = 'open_' + (fy + 1) + '_' + r.code; before[r.code] = num_(s[k]); offSetSetting_(k, 'ยอดยกมาต้นปีงบ ' + (fy + 1) + ' – ' + r.name, r.balance); });
+    offSetSetting_('carried_' + fy, 'วันที่ยกยอดปีงบ ' + fy, "'" + todayIso_());
+    audit_('carry', 'Settings', 'open_' + (fy + 1), { before: before, after: R.rows.map(r => [r.code, r.balance]) });
+    return R.totals.balance;
+  });
+}
+
+/* ---------- สำรองข้อมูล ---------- */
+const BACKUP_FOLDER = 'สำรองข้อมูลระบบการเงิน', BACKUP_KEEP_DAYS = 30;
+function getBackupStatus_() {
+  const P = PropertiesService.getScriptProperties();
+  return { last: P.getProperty('BACKUP_LAST') || '', url: P.getProperty('BACKUP_URL') || '', error: P.getProperty('BACKUP_ERROR') || '', on: P.getProperty('BACKUP_ON') === '1' };
+}
+/** ส่งออกทั้งไฟล์เป็น .xlsx เก็บในโฟลเดอร์ส่วนตัวของเจ้าของระบบ แล้วลบไฟล์สำรองที่เก่าเกินกำหนด (เก็บไฟล์วันที่ 1 ของเดือนไว้) */
+function doBackup_() {
+  const P = PropertiesService.getScriptProperties();
+  try {
+    SpreadsheetApp.flush();
+    const res = UrlFetchApp.fetch('https://docs.google.com/spreadsheets/d/' + ss_().getId() + '/export?format=xlsx', { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+    const blob = res.getBlob();
+    if (res.getResponseCode() !== 200 || blob.getBytes().length < 5000) throw new Error('ส่งออกไฟล์ไม่สำเร็จ (' + res.getResponseCode() + ')');
+    const it = DriveApp.getRootFolder().getFoldersByName(BACKUP_FOLDER), folder = it.hasNext() ? it.next() : DriveApp.getRootFolder().createFolder(BACKUP_FOLDER);
+    const now = new Date(), f = folder.createFile(blob.setName('backup ' + Utilities.formatDate(now, 'GMT+7', 'yyyy-MM-dd HHmm') + '.xlsx'));
+    const old = folder.getFiles(), limit = now.getTime() - BACKUP_KEEP_DAYS * 864e5;
+    while (old.hasNext()) {
+      const x = old.next(), m = x.getName().match(/^backup \d{4}-\d{2}-(\d{2}) \d{4}\.xlsx$/);   // ลบเฉพาะไฟล์ที่ระบบสร้างเอง
+      if (m && m[1] !== '01' && x.getDateCreated().getTime() < limit) x.setTrashed(true);
+    }
+    P.setProperty('BACKUP_LAST', Utilities.formatDate(now, 'GMT+7', "yyyy-MM-dd HH:mm")); P.setProperty('BACKUP_URL', folder.getUrl()); P.setProperty('BACKUP_ERROR', '');
+    return f.getName();
+  } catch (e) { P.setProperty('BACKUP_ERROR', String(e.message || e)); throw e; }
+}
+function backupNow() { requireOwnerOrAdmin_(); const n = doBackup_(); audit_('backup', '', '', n); return n; }
+/** รันจาก editor 1 ครั้ง (หรือกดในเว็บ): ตั้งให้สำรองทุกคืนราวตี 2 */
+function setupBackup() {
+  requireOwnerOrAdmin_();
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'nightlyBackup').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('nightlyBackup').timeBased().everyDays(1).atHour(2).create();
+  PropertiesService.getScriptProperties().setProperty('BACKUP_ON', '1');
+  const n = doBackup_(); audit_('backupSetup', '', '', n);
+  return n;
+}
+/** เรียกจากตัวตั้งเวลาเท่านั้น (คนนอกเรียกผ่านหน้าเว็บไม่ได้) */
+function nightlyBackup(e) {
+  const uid = e && e.triggerUid;
+  if (!uid || !ScriptApp.getProjectTriggers().some(t => t.getUniqueId() === String(uid))) throw new Error('เรียกได้จากตัวตั้งเวลาเท่านั้น');
+  doBackup_();
+}

@@ -180,8 +180,8 @@ function saveDocRequest(obj) {
       if (!cur) throw new Error('ไม่พบรายการ');
       docRequireMine_(u, cur);
       docRequireOpen_(u, cur);
-      if (String(cur.status || 'draft') !== 'draft' && (rec.kind !== cur.kind || !same_(rec.total, num_(cur.total))))
-        throw new Error('รายการนี้โอนเงินแล้ว แก้ประเภทหรือยอดเงินไม่ได้ ต้องยกเลิกการโอนก่อน');
+      if ((String(cur.status || 'draft') !== 'draft' || cur.ktbItemId) && (rec.kind !== cur.kind || !same_(rec.total, num_(cur.total))))
+        throw new Error('รายการนี้โอนเงินหรือส่งเข้าแจ้งโอน KTB แล้ว แก้ประเภทหรือยอดเงินไม่ได้ ต้องยกเลิกการโอน/ลบรายการ KTB ก่อน');
       rec.status = cur.status; rec.fy = Number(cur.fy) || rec.fy;   // แก้สัญญาข้ามปีงบ ให้คงปีงบเดิม
       if (isLoanKind_(rec.kind)) {
         // เลขที่สัญญา / วันครบกำหนด: ผู้ใช้กรอกเอง ว่าง = เว้นเส้นประในเอกสาร (ไม่รันเลขให้)
@@ -218,7 +218,7 @@ function deleteDocRequest(id) {
     if (!cur) throw new Error('ไม่พบรายการ');
     docRequireMine_(u, cur);
     docRequireOpen_(u, cur);
-    if (String(cur.status || 'draft') !== 'draft' || readObjects_('Doc_LoanReturns').some(x => x.requestId === id))
+    if (String(cur.status || 'draft') !== 'draft' || cur.ktbItemId || readObjects_('Doc_LoanReturns').some(x => x.requestId === id))
       throw new Error('รายการนี้โอนเงินหรือส่งใช้แล้ว ลบไม่ได้');
     deleteWhere_('Doc_Requests', o => o.id === id);
     deleteWhere_('Doc_LoanReturns', o => o.requestId === id);
@@ -264,6 +264,7 @@ function markDocTransferred(o) {
       if (other.length) throw new Error('ผู้ยืมยังมีสัญญาค้าง ' + other.length + ' สัญญา ให้ยืมใหม่ไม่ได้จนกว่าจะล้างหนี้เดิม (ระเบียบฯ 2562 ข้อ 59)');
     }
     updateObject_('Doc_Requests', o.id, rec);
+    if (loan && (rec.ktbItemId || cur.ktbItemId)) updateObject_('KTB_Items', rec.ktbItemId || cur.ktbItemId, { loanDueDate: rec.loanDueDate });   // วันครบกำหนดตรงกันทั้งสองเมนู
     audit_('transfer', 'Doc_Requests', o.id, { payDate: o.payDate, dueDate: rec.loanDueDate || '', before: { status: cur.status, payDate: cur.payDate, loanDueDate: cur.loanDueDate } });
     return { payDate: o.payDate, dueDate: rec.loanDueDate || '' };
   });

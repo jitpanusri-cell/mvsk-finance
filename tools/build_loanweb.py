@@ -116,7 +116,7 @@ post = """<script>
 """
 index = sub1(index, "<?!= include('JS'); ?>", pre + js + post, 'js')
 index = re.sub(r'    <section class="page[^"]*" id="page-(?!docs")[\w-]+">.*?\n    </section>\n', '', index, flags=re.S)
-for n in ('LedgerUI', 'ElectricUI', 'IncomingUI', 'PrWebUI'):
+for n in ('LedgerUI', 'ElectricUI', 'IncomingUI', 'PrWebUI', 'OfficeUI'):
     index = sub1(index, "  <?!= include('%s'); ?>\n" % n, '', n)
 index = re.sub(r'<title>.*?</title>', '<title>ยืม ส่งคืน เบิก - งานการเงินและบัญชี</title>', index, count=1)
 

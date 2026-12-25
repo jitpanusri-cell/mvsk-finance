@@ -138,6 +138,8 @@ function saveExpense(obj) {
  
   return withLock_(() => {
     const cur = obj.id ? readObjects_('Expenses_Finance').find(e => String(e.id) === String(obj.id)) : null;
+    if (cur && (cur.ktbItemId || String(cur.source).indexOf('loan:') === 0 || cur.ledgerUseId) && (!same_(num_(cur.amount), amount) || cur.fund !== rec.fund || cur.date !== rec.date))
+      throw new Error('รายการนี้ลงบัญชีต่อเนื่องจาก KTB/สัญญายืม แก้ยอด วันที่ หรือรายการเงินไม่ได้ ให้ลบแล้วแก้ที่ต้นทาง');
     if (obj.id && (!cur || cur.activityId || cur.source === 'studentpay'))
       throw new Error('ไม่พบรายการ หรือรายการนี้ต้องแก้ไขจากเมนูที่เกี่ยวข้อง (งบกิจกรรม/ติดตามรับเงินนักเรียน)');
  
@@ -182,6 +184,7 @@ function deleteExpense(id) {
       throw new Error('รายการนี้ต้องลบจากเมนูที่เกี่ยวข้อง (งบกิจกรรม/ติดตามรับเงินนักเรียน)');
     deleteWhere_('Expenses_Finance', o => String(o.id) === String(id));
     audit_('delete', 'Expenses_Finance', id, cur);
+    offExpenseRemoved_(cur);
     return true;
   });
 }

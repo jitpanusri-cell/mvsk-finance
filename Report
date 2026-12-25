@@ -18,7 +18,9 @@ function getBalanceReport(fy, asOf) {
   const funds = getFunds_(), s = getSettingsMap_();
   const rec = readObjects_('Receipts_Finance').filter(r => Number(r.fy) === fy && String(r.date || '') <= asOf);
   const exp = readExpenses_().filter(e => Number(e.fy) === fy && String(e.date || '') <= asOf);
-  const refunds = refundedRows_(fy).filter(r => String(r.refundDate || '') <= asOf);   // ส่งคืนแล้ว = เงินออกจากบัญชีแล้ว
+  // ส่งคืนแล้ว = เงินออกจากบัญชีในปีที่ส่งคืนจริง (คืนเงินปีก่อนหลัง 30 ก.ย. หักจากยอดยกมาของปีใหม่)
+  const refunds = readObjects_('Refunds').filter(r => String(r.status) === 'ส่งคืนแล้ว' && String(r.refundDate || '') <= asOf &&
+    (String(r.refundDate || '') >= range.from || (Number(r.fy) === fy && !r.refundDate)));
   const sumBy = (rows, code) => round2_(rows.filter(r => r.fund === code).reduce((x, r) => x + num_(r.amount), 0));
 
   const rows = funds.map(f => {

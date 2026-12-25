@@ -269,6 +269,7 @@ function saveKtbItem(obj) {
       cur = readObjects_('KTB_Items').find(x => String(x.id) === String(obj.id));
       if (!cur) throw new Error('ไม่พบรายการ');
       prevAmount = num_(cur.amount); prevFund = String(cur.itemId || '');
+      if (!same_(prevAmount, amount) || prevFund !== String(obj.fundSource) || ktbItemDate_(cur) !== obj.date) offKtbAssertFree_(cur.id);
     }
     const batchId = ktbEnsureBatch_(fy, obj.date, obj.bankAccount, obj.fundSource, u);
     const rec = {
@@ -277,7 +278,7 @@ function saveKtbItem(obj) {
       name: String(obj.name || '').trim(), isGroup: isGroup,
       groupCount: isGroup ? groupNames.length : 0, groupNames: groupNames.join('\n'), amount: amount,
       note: String(obj.note || '').trim(),
-      loanFlag: isLoan, loanDueDate: isLoan ? addDays_(obj.date, 30) : '',
+      loanFlag: isLoan, loanDueDate: isLoan ? ((cur && ktbItemDate_(cur) === obj.date && cur.loanDueDate) || addDays_(obj.date, 30)) : '',
       loanStatus: isLoan ? (cur && cur.loanStatus ? cur.loanStatus : 'รอส่งใช้เงินยืม') : '',
       budgetType: obj.budgetType !== undefined ? (KTB_BT.indexOf(String(obj.budgetType)) >= 0 ? String(obj.budgetType) : '') : (cur ? String(cur.budgetType || '') : '')
     };
@@ -324,9 +325,11 @@ function deleteKtbItem(id) {
   const date = withLock_(() => {
     const cur = readObjects_('KTB_Items').find(x => String(x.id) === String(id));
     if (!cur) throw new Error('ไม่พบรายการ');
+    offKtbAssertFree_(id);
     const batch = readObjects_('KTB_Batches').find(b => b.id === cur.batchId);
     deleteWhere_('KTB_Items', o => String(o.id) === String(id));
     if (batch) ktbAdjustBalance25_(Number(batch.fy), cur.itemId, -num_(cur.amount), u);
+    readObjects_('Doc_Requests').filter(d => String(d.ktbItemId || '') === String(id)).forEach(d => updateObject_('Doc_Requests', d.id, { ktbItemId: '' }));   // ใบขอเบิกกลับไปรอส่งใหม่
     audit_('delete', 'KTB_Items', id, cur);
     return batch ? batch.date : '';
   });

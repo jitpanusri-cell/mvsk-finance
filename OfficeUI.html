@@ -1,0 +1,327 @@
+<!-- =========================================================
+  OfficeUI.html — งานหน่วยเบิก: ลงบัญชีต่อเนื่อง / ธนาคารและเงินคงเหลือ / ภาษีและทะเบียนคุม / ปิดงวดและสำรองข้อมูล
+  ใส่ใน Index.html ต่อจาก include('PrWebUI') · ฝั่งเซิร์ฟเวอร์: Office.gs
+  ห้ามเขียนเครื่องหมายทับสองตัวติดกัน หรือทับ-ดอกจัน ในสตริงของไฟล์นี้
+========================================================= -->
+<style>
+.of-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.of-tabs button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;font:inherit;font-weight:600;color:var(--ink2);cursor:pointer}
+.of-tabs button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.of-empty{padding:26px 12px;text-align:center;color:var(--ink2)}
+.of-warn{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.of-bad{color:var(--bad);font-weight:600}.of-ok{color:var(--ok);font-weight:600}
+.of-in{min-width:110px}.of-tbl td{vertical-align:top}.of-tbl td.num,.of-tbl th.num{text-align:right;white-space:nowrap}
+.of-sum{max-width:640px}.of-sum td:last-child{text-align:right;font-variant-numeric:tabular-nums}.of-sum tr.t td{font-weight:700;border-top:2px solid var(--line)}
+.controls .inp[type=date]{width:auto}.of-tbl .linkbtn{text-align:left;padding-left:0}.of-2{display:grid;gap:6px}
+.of-act{display:flex;gap:6px;flex-wrap:wrap}
+</style>
+<script>
+const OF_ROLES = ['admin', 'finance', 'exec', 'account'];
+const OF_PAGES = { post: 'ลงบัญชีต่อเนื่อง', bank: 'ธนาคาร / เงินคงเหลือประจำวัน', regs: 'ภาษีและทะเบียนคุม', close: 'ปิดงวด / สำรองข้อมูล' };
+const OF = { fy: null, post: null, bank: null, cash: null, regs: null, close: null, acct: '', asOf: '', date: '', tab: { post: 'req', bank: 'rec', regs: 'wht' }, up: {} };
+(function () {
+  ICON.post = '<path d="M4 7h11M4 12h11M4 17h7"/><path d="m15 17 2 2 4-5"/>';
+  ICON.bank = ICON.reconcile; ICON.regs = ICON.account;
+  ICON.close = '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>';
+  const at = MENU.findIndex(g => g.group === 'ระบบ');
+  MENU.splice(at < 0 ? MENU.length : at, 0, { group: 'งานหน่วยเบิก', items: Object.keys(OF_PAGES).map(k => ({ id: k, label: OF_PAGES[k] })) });
+  Object.keys(OF_PAGES).forEach(k => IMPLEMENTED.push(k));
+  Object.assign(SWR_PAGE, { getPostData: 'post', getBankData: 'bank', getCashDaily: 'bank', getRegsData: 'regs', getCloseData: 'close' });
+  Object.assign(SWR_LOADER, { post: 'loadPost', bank: 'loadBank', regs: 'loadRegs', close: 'loadClose' });
+})();
+const _ofShell = renderShell;
+renderShell = function () {
+  const u = S.boot && S.boot.user;
+  if (u && OF_ROLES.includes(u.role)) Object.keys(OF_PAGES).forEach(k => { if (!u.pages.includes(k)) u.pages.push(k); });
+  _ofShell();
+};
+const _ofGo = go;
+go = function (page) {
+  _ofGo(page);
+  if (OF_PAGES[page]) loadPageIfStale(page, { post: loadPost, bank: loadBank, regs: loadRegs, close: loadClose }[page]);
+};
+document.querySelector('main.main').insertAdjacentHTML('beforeend', Object.keys(OF_PAGES).map(k => `
+<section class="page" id="page-${k}"><div class="page-head"><div><h1>${OF_PAGES[k]}</h1><div class="sub" id="of-${k}-sub"></div></div><div class="controls" id="of-${k}-ctl"></div></div><div id="of-${k}"></div></section>`).join(''));
+document.body.insertAdjacentHTML('beforeend', `<div class="modal fade" id="ofModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg"><div class="modal-content" style="border-radius:16px">
+<div class="modal-header border-0 pb-0"><h3 class="modal-title" style="font-size:18px" id="ofMTitle"></h3><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button></div>
+<div class="modal-body" id="ofMBody"></div><div class="modal-footer border-0 pt-0"><button class="btnx sec" data-bs-dismiss="modal">ยกเลิก</button><button class="btnx pri" id="ofMOk">บันทึก</button></div></div></div></div>`);
+
+/* ---------- ตัวช่วย ---------- */
+const ofFySel = page => `<select class="sel" data-ofy="${page}" aria-label="ปีงบประมาณ">${S.boot.fyList.map(y => `<option value="${y}"${y === OF.fy ? ' selected' : ''}>ปีงบประมาณ ${y}</option>`).join('')}</select>`;
+const ofBindFy = (page, fn) => { const e = document.querySelector(`[data-ofy="${page}"]`); if (e) e.onchange = () => { OF.fy = +e.target?.value || +e.value; fn(); }; };
+const ofNum = v => +String(v ?? '').replace(/[, ]/g, '') || 0;
+const ofLink = u => /^https:/i.test(u || '') ? `<a href="${esc(u)}" target="_blank" rel="noopener">เปิดหลักฐาน</a>` : '';
+const ofTabs = (page, list) => `<div class="of-tabs">${list.map(t => `<button type="button" data-oft="${t[0]}" class="${OF.tab[page] === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</div>`;
+function ofBindTabs(page, fn) { document.querySelectorAll(`#of-${page} [data-oft]`).forEach(b => b.onclick = () => { OF.tab[page] = b.dataset.oft; fn(); }); }
+async function ofLoad(key, fn, args, render) {
+  if (!OF.fy) OF.fy = S.fy || S.boot.currentFy;
+  loading(true);
+  try { OF[key] = await api(fn, ...args); render(); } catch (e) { fail(e); }
+  loading(false);
+}
+/* fields: [{k, l, t: text|date|num|sel|area|file, o: [[v, l]], v, w, h}] */
+function ofForm(title, fields, onOk, head, okText) {
+  $('ofMTitle').textContent = title; OF.up = {};
+  $('ofMBody').innerHTML = (head || '') + '<div class="row g-3">' + fields.map(f => {
+    const id = 'off_' + f.k, a = `id="${id}"`, v = esc(f.v ?? '');
+    const el = f.t === 'sel' ? `<select class="sel w-100" ${a}>${f.o.map(o => `<option value="${esc(o[0])}"${String(o[0]) === String(f.v ?? '') ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`
+      : f.t === 'area' ? `<textarea class="inp w-100" rows="3" ${a}>${v}</textarea>`
+      : f.t === 'file' ? `<input class="inp w-100" ${a} value="${v}" placeholder="วางลิงก์ หรือเลือกไฟล์ด้านล่าง"><input type="file" class="mt-2" data-ofup="${id}" accept=".pdf,.jpg,.jpeg,.png">`
+      : `<input class="inp w-100" ${a} type="${f.t === 'date' ? 'date' : 'text'}"${f.t === 'num' ? ' inputmode="decimal"' : ''} value="${v}">`;
+    return `<div class="col-sm-${f.w || 6}"><label class="flabel" for="${id}">${f.l}</label>${el}${f.h ? `<div class="small-x muted mt-1">${f.h}</div>` : ''}</div>`;
+  }).join('') + '</div>';
+  $('ofMBody').querySelectorAll('[data-ofup]').forEach(x => x.onchange = () => ofUpload(x, $(x.dataset.ofup)));
+  $('ofMOk').textContent = okText || 'บันทึก'; $('ofMOk').disabled = false;
+  $('ofMOk').onclick = async () => {
+    const v = {}; fields.forEach(f => { v[f.k] = $('off_' + f.k).value.trim(); });
+    $('ofMOk').disabled = true; loading(true);
+    try { const m = await onOk(v); modal('ofModal').hide(); if (m) toast(m, /ควรตรวจ/.test(m)); } catch (e) { fail(e); $('ofMOk').disabled = false; }
+    loading(false);
+  };
+  modal('ofModal').show();
+}
+async function ofUpload(input, target) {
+  const f = input.files[0]; if (!f) return;
+  if (f.size > 10 * 1024 * 1024) { input.value = ''; return fail(new Error('ไฟล์ใหญ่เกิน 10 MB')); }
+  loading(true);
+  try {
+    const b64 = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = () => no(new Error('อ่านไฟล์ไม่ได้')); r.readAsDataURL(f); });
+    target.value = await api('uploadEvidence', f.name, f.type, b64); toast('อัปโหลดแล้ว');
+  } catch (e) { input.value = ''; fail(e); }
+  loading(false);
+}
+async function ofDo(fn, args, msg, reload) {
+  loading(true);
+  try { const r = await api(fn, ...args); toast(typeof msg === 'function' ? msg(r) : msg, !!(r && r.warning)); await reload(); } catch (e) { fail(e); }
+  loading(false);
+}
+const OF_P = 'border:.75pt solid #000;padding:1mm 2mm';
+const ofDoc = body => `<div style="font-family:THSarabunWeb,'TH Sarabun New',Sarabun,sans-serif;font-size:15pt;line-height:1.25;color:#000">${body}</div>`;
+const ofHd = (...L) => L.map((t, i) => `<div style="text-align:center;font-weight:700;font-size:${i ? 15 : 17}pt">${esc(t)}</div>`).join('') + '<div style="height:3mm"></div>';
+const ofTable = (head, rows) => `<table style="width:100%;border-collapse:collapse">${head.length ? `<thead><tr>${head.map(h => `<th style="${OF_P};text-align:center">${h}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.map(r => `<tr>${r.map(c => `<td style="${OF_P}${c && c.r ? ';text-align:right;white-space:nowrap' : ''}${c && c.b ? ';font-weight:700' : ''}">${c && typeof c === 'object' ? c.v : esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+const ofM = (n, b) => ({ v: n === null || n === undefined ? '' : money(n), r: 1, b: b });
+const ofSign = L => `<div style="display:flex;justify-content:space-around;margin-top:12mm;break-inside:avoid">${L.map(x => `<div style="text-align:center;white-space:nowrap">ลงชื่อ ..............................<br>(${esc(x[0]) || '..............................'})<br>${esc(x[1])}</div>`).join('')}</div>`;
+
+/* =========================================================
+ * 1) ลงบัญชีต่อเนื่อง
+ * ========================================================= */
+function loadPost() { return ofLoad('post', 'getPostData', [OF.fy || S.fy || S.boot.currentFy], renderPost); }
+function renderPost() {
+  const D = OF.post, t = OF.tab.post, E = D.canEdit;
+  $('of-post-sub').textContent = 'ใบขอเบิก/สัญญายืม → แจ้งโอน KTB → รายจ่าย → ทะเบียนคุม โดยไม่ต้องกรอกซ้ำ';
+  $('of-post-ctl').innerHTML = ofFySel('post'); ofBindFy('post', loadPost);
+  const fopt = v => '<option value="">เลือก</option>' + D.funds.map(f => `<option value="${f.code}"${f.code === v ? ' selected' : ''}>${esc(f.short)}</option>`).join('');
+  let h = ofTabs('post', [['req', `1. รอส่งเข้า KTB (${D.requests.length})`], ['pend', `2. จ่ายแล้ว รอลงบัญชี (${D.pending.length})`], ['done', `3. ลงบัญชีแล้ว · ขาดหลักฐาน ${D.noEvidence}`]]);
+  if (t === 'req') h += `<div class="cardx"><div class="table-responsive"><table class="tbl of-tbl"><thead><tr><th>ประเภท</th><th>ผู้ยืม/ผู้เบิก</th><th>เรื่อง</th><th class="num">จำนวนเงิน</th><th></th></tr></thead><tbody>${D.requests.map(r => `<tr><td>${esc(r.kindName)}</td><td>${esc(r.name)}</td><td>${esc(r.purpose)}</td><td class="num">${money(r.amount)}</td><td>${r.debt ? `<span class="of-bad">มีหนี้ค้าง ${r.debt} สัญญา</span>` : E ? `<button class="btnx pri sm" data-tok="${r.id}">ส่งเข้า KTB</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="of-empty">ไม่มีรายการรอส่ง</td></tr>'}</tbody></table></div></div>`;
+  if (t === 'pend') h += `<div class="cardx"><div class="card-h"><h3>ติ๊กรายการที่จะลงรายจ่าย</h3>${E && D.pending.length ? '<button class="btnx pri" id="ofPostGo">ลงบัญชีรายการที่เลือก</button>' : ''}</div><div class="table-responsive"><table class="tbl of-tbl"><thead><tr><th><input type="checkbox" id="ofPAll" aria-label="เลือกทั้งหมด"></th><th>วันที่</th><th>ผู้รับ / รายการ</th><th class="num">จำนวนเงิน</th><th>รายการเงิน</th><th>เลขใบสำคัญ / ขบ.</th><th>ทะเบียนคุม / หลักฐาน</th></tr></thead><tbody>${D.pending.map((p, i) => `<tr data-pi="${i}"><td><input type="checkbox" class="ofPc" aria-label="เลือก"></td><td class="text-nowrap">${thDate(p.date, true)}</td><td><b>${esc(p.payee) || '-'}</b><div class="act-sub">${esc(p.description)}${p.activityName ? ' · ' + esc(p.activityName) : ''}</div>${p.maybe.length ? '<div class="of-bad small-x">อาจลงรายจ่ายด้วยมือไปแล้ว</div>' : ''}${E ? `<button class="linkbtn small-x" data-settle="${i}">ลงไปแล้ว / ไม่ต้องลง</button>` : ''}</td><td class="num">${money(p.amount)}</td><td>${p.fund ? esc(fundOf(p.fund).short) : `<select class="sel" data-f="fund">${fopt('')}</select>`}</td><td><div class="of-2"><input class="inp of-in" data-f="voucherNo" placeholder="ใบสำคัญ" aria-label="เลขใบสำคัญ"><input class="inp of-in" data-f="kbNo" placeholder="ขบ." aria-label="เลข ขบ."></div></td><td><div class="of-2"><select class="sel" data-f="ledgerId" aria-label="ทะเบียนคุม"><option value="">ไม่ตัดทะเบียน</option>${D.ledger.map(l => `<option value="${l.id}">${esc((l.budgetCode ? l.budgetCode + ' ' : '') + l.item)} (เหลือ ${money(l.remain)})</option>`).join('')}</select><input class="inp of-in" data-f="evidenceUrl" placeholder="ลิงก์หลักฐาน หรือเลือกไฟล์" aria-label="ลิงก์หลักฐาน"><input type="file" class="mt-1 small-x" data-pfile accept=".pdf,.jpg,.jpeg,.png" style="max-width:230px"></div></td></tr>`).join('') || '<tr><td colspan="7" class="of-empty">ลงบัญชีครบแล้ว</td></tr>'}</tbody></table></div></div>`;
+  if (t === 'done') h += `<div class="cardx"><div class="table-responsive"><table class="tbl of-tbl"><thead><tr><th>วันที่</th><th>ผู้รับ / รายการ</th><th>รายการเงิน</th><th class="num">จำนวนเงิน</th><th>ใบสำคัญ / ขบ.</th><th>หลักฐาน</th><th></th></tr></thead><tbody>${D.posted.map((e, i) => `<tr><td class="text-nowrap">${thDate(e.date, true)}</td><td><b>${esc(e.payee) || '-'}</b><div class="act-sub">${esc(e.description)}</div></td><td>${esc(fundOf(e.fund).short)}</td><td class="num">${money(e.amount)}</td><td>${esc([e.voucherNo, e.kbNo].filter(Boolean).join(' / ')) || '-'}</td><td>${ofLink(e.evidenceUrl) || '<span class="of-bad">ยังไม่มี</span>'}</td><td>${E ? `<button class="btnx sec sm" data-ref="${i}">เติมเลข/หลักฐาน</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="of-empty">ยังไม่มีรายจ่าย</td></tr>'}</tbody></table></div></div>`;
+  $('of-post').innerHTML = h; ofBindTabs('post', renderPost);
+  const root = $('of-post');
+  root.querySelectorAll('[data-tok]').forEach(b => b.onclick = () => { const r = D.requests.find(x => x.id === b.dataset.tok);
+    ofForm('ส่งเข้าแจ้งโอน KTB', [{ k: 'date', l: 'วันที่โอน', t: 'date', v: D.today }, { k: 'bankAccount', l: 'บัญชีปลายทาง', t: 'sel', o: D.banks.map(x => [x, x]) }, { k: 'fundSource', l: 'ประเภทเงิน', t: 'sel', w: 12, o: [['', 'เลือกประเภทเงิน']].concat(D.sources.map(x => [x.id, x.id + '. ' + x.name])) }].concat(r.loan ? [] : [{ k: 'expenseCat', l: 'หมวดรายจ่าย', t: 'sel', w: 12, o: D.cats.map(x => [x, x]) }]),
+      async v => { await api('sendDocToKtb', Object.assign({ id: r.id }, v)); await loadPost(); return 'ส่งเข้าแจ้งโอน KTB แล้ว'; }, `<p><b>${esc(r.name)}</b> · ${esc(r.purpose)} · ${money(r.amount)} บาท</p>`, 'ส่งเข้า KTB'); });
+  if ($('ofPAll')) $('ofPAll').onchange = e => root.querySelectorAll('.ofPc').forEach(c => { c.checked = e.target.checked; });
+  root.querySelectorAll('[data-pfile]').forEach(x => x.onchange = () => ofUpload(x, x.closest('tr').querySelector('[data-f="evidenceUrl"]')));
+  if ($('ofPostGo')) $('ofPostGo').onclick = () => {
+    const rows = [...root.querySelectorAll('tr[data-pi]')].filter(tr => tr.querySelector('.ofPc').checked).map(tr => { const p = D.pending[+tr.dataset.pi], o = { kind: p.kind, id: p.id }; tr.querySelectorAll('[data-f]').forEach(x => { o[x.dataset.f] = x.value.trim(); }); return o; });
+    if (!rows.length) return fail(new Error('ยังไม่ได้เลือกรายการ'));
+    ofDo('postExpenses', [rows], r => `ลงบัญชี ${r.count} รายการ รวม ${money(r.total)} บาท` + (r.warning ? ' · ควรตรวจ: ' + r.warning : ''), loadPost);
+  };
+  root.querySelectorAll('[data-settle]').forEach(b => b.onclick = () => { const p = D.pending[+b.dataset.settle];
+    ofForm('ไม่ต้องลงรายจ่ายใหม่', (p.maybe.length && p.kind === 'ktb' ? [{ k: 'expenseId', l: 'ผูกกับรายจ่ายที่ลงไว้แล้ว', t: 'sel', w: 12, o: p.maybe.map(m => [m.id, thDate(m.date, true) + ' ' + m.text]).concat([['', 'ไม่ผูก (ระบุเหตุผลด้านล่าง)']]) }] : []).concat([{ k: 'reason', l: 'เหตุผล (ถ้าไม่ผูก)', w: 12 }]),
+      async v => { await api('settlePending', { kind: p.kind, id: p.id, expenseId: v.expenseId || '', reason: v.reason }); await loadPost(); return 'บันทึกแล้ว'; }, `<p>${esc(p.payee)} · ${money(p.amount)} บาท</p>`); });
+  root.querySelectorAll('[data-ref]').forEach(b => b.onclick = () => { const e = D.posted[+b.dataset.ref];
+    ofForm('เลขที่เอกสารและหลักฐาน', [{ k: 'voucherNo', l: 'เลขที่ใบสำคัญ', v: e.voucherNo }, { k: 'kbNo', l: 'เลข ขบ. / เลขที่เอกสาร New GFMIS', v: e.kbNo }, { k: 'evidenceUrl', l: 'ไฟล์หลักฐาน', t: 'file', w: 12, v: e.evidenceUrl }],
+      async v => { await api('saveExpenseRef', e.id, v.kbNo, v.voucherNo, v.evidenceUrl); await loadPost(); return 'บันทึกแล้ว'; }, `<p>${esc(e.payee)} · ${money(e.amount)} บาท</p>`); });
+}
+
+/* =========================================================
+ * 2) ธนาคาร / เงินคงเหลือประจำวัน
+ * ========================================================= */
+async function loadBank() {
+  if (OF.tab.bank === 'cash') return ofLoad('cash', 'getCashDaily', [OF.date || S.boot.today], renderCash);
+  return ofLoad('bank', 'getBankData', [OF.acct, OF.asOf || S.boot.today], renderBank);
+}
+const OF_BT = [['rec', 'งบเทียบยอดธนาคาร'], ['stmt', 'รายการ Statement'], ['cash', 'เงินคงเหลือประจำวัน']];
+function renderBank() {
+  const D = OF.bank, t = OF.tab.bank, E = D.canEdit, R = D.rec; OF.acct = D.account; OF.asOf = D.asOf;
+  $('of-bank-sub').textContent = 'นำเข้า Statement จับคู่กับรายการในระบบ แล้วพิมพ์งบเทียบยอด';
+  $('of-bank-ctl').innerHTML = (D.accounts.length ? `<select class="sel" id="ofAcc" aria-label="บัญชี">${D.accounts.map(a => `<option value="${esc(a.no)}"${a.no === D.account ? ' selected' : ''}>${esc(a.name + ' ' + a.no)}</option>`).join('')}</select><input type="date" class="inp" id="ofAsOf" value="${D.asOf}" aria-label="ณ วันที่">` : '') + (E ? `<button class="btnx sec" id="ofAccSet">ตั้งค่าบัญชี</button>${D.accounts.length ? '<button class="btnx pri" id="ofImp">นำเข้า Statement</button>' : ''}` : '');
+  let h = ofTabs('bank', OF_BT);
+  if (!D.accounts.length) h += '<div class="cardx of-empty">ยังไม่มีบัญชีธนาคาร กด "ตั้งค่าบัญชี" เพื่อเพิ่มบัญชีแรก</div>';
+  else if (!R.start) h += '<div class="cardx of-empty">ยังไม่มีรายการ Statement ของบัญชีนี้</div>';
+  else if (t === 'rec') {
+    const row = (l, v, c) => `<tr class="${c || ''}"><td>${l}</td><td>${v === null ? '-' : money(v)}</td></tr>`;
+    h += `<div class="cardx mb-grid"><div class="card-h"><h3>งบเทียบยอดเงินฝากธนาคาร ณ ${thDate(D.asOf)}</h3><button class="btnx sec" id="ofRecPrint">พิมพ์</button></div>
+      <table class="tbl of-sum"><tbody>${row('ยอดคงเหลือตาม Statement (' + thDate(R.lastDate, true) + ')', R.bank)}${row('บวก รับในระบบ แต่ธนาคารยังไม่เข้า', R.transit)}${row('หัก จ่ายในระบบ แต่ธนาคารยังไม่ตัด', R.outstanding)}${row('หัก ธนาคารรับแล้ว แต่ยังไม่บันทึกในระบบ', R.bankIn)}${row('บวก ธนาคารจ่ายแล้ว แต่ยังไม่บันทึกในระบบ', R.bankOut)}${row('ยอดที่ควรเป็นตามบัญชี', R.adjusted, 't')}${row('ยอดคงเหลือตามระบบ', R.book)}${row('ผลต่าง', R.diff, 't')}</tbody></table>
+      <p class="mt-2">${R.diff === null ? 'บัญชีนี้ยังไม่ผูกกับรายการเงินในระบบ จึงเทียบยอดตามระบบไม่ได้' : Math.abs(R.diff) < 0.005 ? '<span class="of-ok">ยอดตรงกัน</span>' : '<span class="of-bad">ยอดยังไม่ตรง ตรวจยอดยกมา และรายการก่อนวันแรกของ Statement (' + thDate(R.start, true) + ')</span>'}</p></div>`;
+    const free = (title, L, isBank) => `<div class="cardx mb-grid"><div class="card-h"><h3>${title} (${L.length})</h3>${isBank && E && L.length ? '<button class="btnx sec sm" id="ofAuto">จับคู่อัตโนมัติอีกครั้ง</button>' : ''}</div><div class="table-responsive"><table class="tbl of-tbl"><tbody>${L.map(r => `<tr><td class="text-nowrap">${thDate(r.date, true)}</td><td>${esc(isBank ? r.descr : r.text)}</td><td class="num ${(isBank ? r['in'] > 0 : r.side === 'in') ? 'of-ok' : ''}">${(isBank ? r['in'] > 0 : r.side === 'in') ? '+' : '-'}${money(isBank ? r['in'] || r.out : r.amount)}</td><td>${isBank && E ? `<button class="btnx sec sm" data-mt="${esc(r.id)}">จับคู่</button>` : ''}</td></tr>`).join('') || '<tr><td class="of-empty">ไม่มี</td></tr>'}</tbody></table></div></div>`;
+    h += free('รายการธนาคารที่ยังไม่จับคู่', D.bankFree || [], true) + free('รายการในระบบที่ธนาคารยังไม่แสดง', D.book, false);
+  } else h += `<div class="cardx"><div class="table-responsive"><table class="tbl of-tbl"><thead><tr><th>วันที่</th><th>รายการ</th><th class="num">ถอน</th><th class="num">ฝาก</th><th class="num">คงเหลือ</th><th>จับคู่กับ</th></tr></thead><tbody>${D.rows.slice().reverse().map(r => `<tr><td class="text-nowrap">${thDate(r.date, true)}</td><td>${esc(r.descr)}</td><td class="num">${r.out ? money(r.out) : ''}</td><td class="num">${r['in'] ? money(r['in']) : ''}</td><td class="num">${money(r.balance)}</td><td>${r.match.length ? `<span class="${r.ok ? '' : 'of-bad'}">${r.match.map(esc).join('<br>')}</span>${E ? ` <button class="linkbtn small-x" data-un="${esc(r.id)}">ยกเลิก</button>` : ''}` : '<span class="muted">-</span>'}</td></tr>`).join('')}</tbody></table></div></div>`;
+  $('of-bank').innerHTML = h; ofBindTabs('bank', loadBank);
+  if ($('ofAcc')) { $('ofAcc').onchange = e => { OF.acct = e.target.value; loadBank(); }; $('ofAsOf').onchange = e => { OF.asOf = e.target.value; loadBank(); }; }
+  if ($('ofAccSet')) $('ofAccSet').onclick = ofAccounts;
+  if ($('ofImp')) $('ofImp').onclick = ofImportStmt;
+  if ($('ofAuto')) $('ofAuto').onclick = () => ofDo('autoMatchStatement', [D.account], n => `จับคู่ได้ ${n} รายการ`, loadBank);
+  if ($('ofRecPrint')) $('ofRecPrint').onclick = printBankRec;
+  $('of-bank').querySelectorAll('[data-un]').forEach(b => b.onclick = () => ofDo('matchStatement', [b.dataset.un, []], 'ยกเลิกการจับคู่แล้ว', loadBank));
+  $('of-bank').querySelectorAll('[data-mt]').forEach(b => b.onclick = () => ofManual(D.bankFree.find(x => x.id === b.dataset.mt)));
+}
+function ofManual(r) {
+  const side = r['in'] > 0 ? 'in' : 'out', need = r['in'] || r.out, L = OF.bank.book.filter(t => t.side === side).sort((a, b) => Math.abs(a.amount - need) - Math.abs(b.amount - need));
+  ofForm('จับคู่รายการธนาคาร', [], async () => { const ids = [...document.querySelectorAll('.ofMc:checked')].map(c => c.value); if (!ids.length) throw new Error('ยังไม่ได้เลือกรายการ'); await api('matchStatement', r.id, ids); await loadBank(); return 'จับคู่แล้ว'; },
+    `<p>${thDate(r.date, true)} · ${esc(r.descr)} · <b>${money(need)}</b> บาท</p><div class="table-responsive"><table class="tbl of-tbl"><tbody>${L.map(t => `<tr><td><input type="checkbox" class="ofMc" value="${esc(t.id)}" data-a="${t.amount}" aria-label="เลือก"></td><td class="text-nowrap">${thDate(t.date, true)}</td><td>${esc(t.text)}</td><td class="num">${money(t.amount)}</td></tr>`).join('') || '<tr><td class="of-empty">ไม่มีรายการในระบบให้จับคู่ บันทึกรายรับ/รายจ่ายก่อน</td></tr>'}</tbody></table></div><p class="mt-2">เลือกแล้ว <b id="ofMSum">0.00</b> บาท</p>`, 'จับคู่');
+  const calc = () => { const s = [...document.querySelectorAll('.ofMc:checked')].reduce((x, c) => x + +c.dataset.a, 0); $('ofMSum').textContent = money(s); $('ofMOk').disabled = Math.abs(s - need) > 0.004; };
+  document.querySelectorAll('.ofMc').forEach(c => c.onchange = calc); calc();
+}
+function ofAccounts() {
+  const D = OF.bank, L = D.accounts.concat([{ no: '', name: '', funds: [] }, { no: '', name: '', funds: [] }]);
+  ofForm('บัญชีเงินฝากธนาคาร', [], async () => { await api('saveBankAccounts', [...document.querySelectorAll('[data-acc]')].map(d => ({ no: d.querySelector('.ano').value, name: d.querySelector('.anm').value, funds: [...d.querySelectorAll('input:checked')].map(c => c.value) }))); OF.acct = ''; await loadBank(); return 'บันทึกแล้ว'; },
+    '<p class="muted">ติ๊กรายการเงินที่ฝากอยู่ในบัญชีนั้น ระบบจึงเทียบยอดให้ได้ ลบเลขบัญชีออกเพื่อเอาบัญชีออกจากรายการ</p>' + L.map(a => `<div data-acc class="row g-2 mb-3"><div class="col-sm-5"><input class="inp w-100 ano" placeholder="เลขที่บัญชี" aria-label="เลขที่บัญชี" value="${esc(a.no)}"></div><div class="col-sm-7"><input class="inp w-100 anm" placeholder="ชื่อบัญชี / ธนาคาร" aria-label="ชื่อบัญชี" value="${esc(a.name)}"></div><div class="col-12 of-act">${D.funds.map(f => `<label class="small-x"><input type="checkbox" value="${f.code}"${a.funds.includes(f.code) ? ' checked' : ''}> ${esc(f.short)}</label>`).join('')}</div></div>`).join(''));
+}
+/* วันที่จาก Statement: เลขวันที่ของ Excel, 31/12/2569, 31-12-26, 2026-12-31, 31 ธ.ค. 69 */
+function ofParseDate(v) {
+  if (typeof v === 'number' && v > 30000 && v < 80000) return new Date(Math.round((v - 25569) * 864e5)).toISOString().slice(0, 10);
+  const s = String(v ?? '').trim(), fix = (d, m, y) => { y = +y; if (y < 100) y += y >= 50 ? 2500 : 2000; if (y > 2400) y -= 543; const p = n => String(n).padStart(2, '0'); return +m >= 1 && +m <= 12 && +d >= 1 && +d <= 31 ? `${y}-${p(+m)}-${p(+d)}` : ''; };
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return fix(m[3], m[2], m[1]);
+  m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/); if (m) return fix(m[1], m[2], m[3]);
+  m = s.match(/^(\d{1,2})\s*([ก-๙.]+)\s*(\d{2,4})/); if (m) { let i = MTH_S.indexOf(m[2]); if (i < 0) i = MTH.indexOf(m[2]); if (i >= 0) return fix(m[1], i + 1, m[3]); }
+  return '';
+}
+const ofAmt = v => typeof v === 'number' ? v : (n => isNaN(n) ? 0 : n)(parseFloat(String(v ?? '').replace(/[^\d.-]/g, '')));
+function ofGuessCols(A) {
+  const pat = { date: /วันที่|date/i, desc: /รายการ|รายละเอียด|description|detail|transaction/i, out: /ถอน|เดบิต|withdraw|debit/i, 'in': /ฝาก|เครดิต|deposit|credit/i, balance: /คงเหลือ|balance/i };
+  let best = null;
+  A.slice(0, 40).forEach((r, i) => { const c = {}; r.forEach((x, j) => Object.keys(pat).forEach(k => { if (c[k] === undefined && pat[k].test(String(x))) c[k] = j; })); const n = Object.keys(c).length; if (!best || n > best.n) best = { n: n, row: i, c: c }; });
+  return best && best.n >= 3 ? best : { n: 0, row: -1, c: { date: 0, desc: 1, out: 2, 'in': 3, balance: 4 } };
+}
+function ofStmtRows(A, row, c) {
+  const L = A.slice(row + 1).map(r => ({ date: ofParseDate(r[c.date]), desc: String(r[c.desc] ?? '').trim(), out: Math.abs(ofAmt(r[c.out])), 'in': Math.abs(ofAmt(r[c['in']])), balance: ofAmt(r[c.balance]) })).filter(r => r.date && (r.out > 0) !== (r['in'] > 0));
+  const bad = X => X.reduce((n, r, i) => n + (i && (r.date < X[i - 1].date || Math.abs(X[i - 1].balance + r['in'] - r.out - r.balance) > 0.005) ? 1 : 0), 0), rev = L.slice().reverse();
+  const a = bad(L), b = bad(rev);
+  return b < a ? { rows: rev, bad: b } : { rows: L, bad: a };
+}
+function ofImportStmt() {
+  let A = null, out = null;
+  ofForm('นำเข้า Statement', [], async () => { if (!out || !out.rows.length) throw new Error('ยังไม่ได้เลือกไฟล์'); const r = await api('importStatement', OF.acct, out.rows); await loadBank(); return `นำเข้า ${r.added} รายการ (ซ้ำ ${r.skipped}) จับคู่อัตโนมัติ ${r.matched}`; },
+    `<p class="muted">ไฟล์ Excel หรือ CSV ที่ดาวน์โหลดจากธนาคาร ต้องมีวันที่ ยอดถอน ยอดฝาก และยอดคงเหลือ</p><input type="file" id="ofSf" accept=".xlsx,.xls,.csv"><div id="ofSmap" class="mt-3"></div><div id="ofSpv" class="mt-2"></div>`, 'นำเข้า');
+  $('ofMOk').disabled = true;
+  const show = (row, c) => {
+    out = ofStmtRows(A, row, c); $('ofMOk').disabled = !out.rows.length || out.bad > 0;
+    $('ofSpv').innerHTML = `<p>อ่านได้ <b>${out.rows.length}</b> รายการ${out.bad ? ` · <span class="of-bad">ยอดคงเหลือไม่ต่อเนื่อง ${out.bad} จุด ตรวจการจับคู่คอลัมน์</span>` : ''}</p><table class="tbl of-tbl"><thead><tr><th>วันที่</th><th>รายการ</th><th class="num">ถอน</th><th class="num">ฝาก</th><th class="num">คงเหลือ</th></tr></thead><tbody>${out.rows.slice(0, 6).map(r => `<tr><td>${thDate(r.date, true)}</td><td>${esc(r.desc)}</td><td class="num">${r.out ? money(r.out) : ''}</td><td class="num">${r['in'] ? money(r['in']) : ''}</td><td class="num">${money(r.balance)}</td></tr>`).join('')}</tbody></table>`;
+  };
+  $('ofSf').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return; loading(true);
+    try {
+      await loadSheetJs();
+      let wb;
+      if (/csv$/i.test(f.name)) { const buf = await f.arrayBuffer(); let tx = new TextDecoder('utf-8').decode(buf); if (tx.includes('\uFFFD')) tx = new TextDecoder('windows-874').decode(buf); wb = XLSX.read(tx, { type: 'string', raw: true }); }
+      else wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+      A = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' });
+      const g = ofGuessCols(A), n = Math.max(...A.slice(0, 60).map(r => r.length)), nm = { date: 'วันที่', desc: 'รายการ', out: 'ถอน', 'in': 'ฝาก', balance: 'คงเหลือ' };
+      $('ofSmap').innerHTML = '<div class="row g-2">' + Object.keys(nm).map(k => `<div class="col"><label class="flabel">${nm[k]}</label><select class="sel w-100" data-c="${k}">${Array.from({ length: n }, (_, j) => `<option value="${j}"${g.c[k] === j ? ' selected' : ''}>${j + 1}. ${esc(String((A[Math.max(g.row, 0)] || [])[j] ?? '').slice(0, 24))}</option>`).join('')}</select></div>`).join('') + '</div>';
+      const upd = () => { const c = {}; $('ofSmap').querySelectorAll('[data-c]').forEach(s => { c[s.dataset.c] = +s.value; }); show(g.row, c); };
+      $('ofSmap').querySelectorAll('select').forEach(s => { s.onchange = upd; }); upd();
+    } catch (x) { fail(x); }
+    loading(false);
+  };
+}
+function printBankRec() {
+  const D = OF.bank, R = D.rec, a = D.accounts.find(x => x.no === D.account), lst = (t, L, f) => L.length ? `<div style="font-weight:700;margin-top:4mm">${t}</div>` + ofTable(['วันที่', 'รายการ', 'จำนวนเงิน'], L.map(r => [thDate(r.date, true), f(r), ofM(r.amount ?? (r['in'] || r.out))])) : '';
+  printDoc(ofDoc(ofHd('งบเทียบยอดเงินฝากธนาคาร', D.school, `บัญชี ${a.name} เลขที่ ${a.no}`, `ณ วันที่ ${thDate(D.asOf)}`) + ofTable([], [['ยอดคงเหลือตามใบแจ้งยอดธนาคาร', ofM(R.bank)], ['บวก เงินฝากระหว่างทาง', ofM(R.transit)], ['หัก รายการจ่ายที่ธนาคารยังไม่ตัดบัญชี', ofM(R.outstanding)], ['หัก ธนาคารรับแล้ว ยังไม่บันทึกบัญชี', ofM(R.bankIn)], ['บวก ธนาคารจ่ายแล้ว ยังไม่บันทึกบัญชี', ofM(R.bankOut)], [{ v: 'ยอดคงเหลือที่ถูกต้องตามบัญชี', b: 1 }, ofM(R.adjusted, 1)], ['ยอดคงเหลือตามบัญชี', ofM(R.book)], [{ v: 'ผลต่าง', b: 1 }, ofM(R.diff, 1)]])
+    + lst('เงินฝากระหว่างทาง', D.book.filter(t => t.side === 'in'), r => r.text) + lst('รายการจ่ายที่ธนาคารยังไม่ตัดบัญชี', D.book.filter(t => t.side === 'out'), r => r.text) + lst('รายการธนาคารที่ยังไม่บันทึกบัญชี', D.bankFree, r => (r['in'] ? 'รับ ' : 'จ่าย ') + r.descr)
+    + ofSign([[D.signers.finOfficer, 'ผู้จัดทำ'], [D.signers.deputy, 'ผู้ตรวจสอบ']])), 'memo');
+}
+function renderCash() {
+  const D = OF.cash, E = D.canEdit, r = D.row || {}, p = D.prev; OF.date = D.date;
+  $('of-bank-sub').textContent = 'บันทึกเงินสด เช็ค เงินฝากธนาคาร และเงินฝากคลังสิ้นวัน แล้วพิมพ์ให้กรรมการลงนาม';
+  $('of-bank-ctl').innerHTML = `<input type="date" class="inp" id="ofCd" value="${D.date}" max="${D.today}" aria-label="วันที่">${D.row ? '<button class="btnx sec" id="ofCp">พิมพ์</button>' : ''}`;
+  const bv = a => { const x = (r.banks || []).find(b => b.no === a.no); return x ? x.amount : (a.stmt ?? ''); };
+  const inp = (id, l, v, h) => `<div class="col-sm-6"><label class="flabel" for="${id}">${l}</label><input class="inp w-100 ofCa" id="${id}" inputmode="decimal" value="${v === '' || v === undefined ? '' : v}"${E ? '' : ' disabled'}>${h ? `<div class="small-x muted mt-1">${h}</div>` : ''}</div>`;
+  $('of-bank').innerHTML = ofTabs('bank', OF_BT) + `<div class="cardx mb-grid"><div class="card-h"><h3>วันที่ ${thDate(D.date)}</h3><span class="muted">${p ? 'ครั้งก่อน ' + thDate(p.date, true) + ' รวม ' + money(p.total) : ''}</span></div><div class="row g-3">${inp('ofC1', 'เงินสด', r.cash)}${inp('ofC2', 'เช็ค/ตั๋วแลกเงิน', r.cheque)}${D.accounts.map((a, i) => inp('ofB' + i, esc(a.name + ' ' + a.no), bv(a), a.stmtDate ? 'Statement ล่าสุด ' + thDate(a.stmtDate, true) + ' = ' + money(a.stmt) : 'ยังไม่มี Statement')).join('')}${inp('ofC3', 'เงินฝากคลัง', r.treasury)}
+    <div class="col-sm-6"><label class="flabel" for="ofC4">กรรมการเก็บรักษาเงิน (คั่นด้วยจุลภาค)</label><input class="inp w-100" id="ofC4" value="${esc(r.signers || (p && p.signers) || '')}"></div><div class="col-12"><label class="flabel" for="ofC5">หมายเหตุ</label><input class="inp w-100" id="ofC5" value="${esc(r.note || '')}"></div></div>
+    <p class="mt-3">รวมทั้งสิ้น <b id="ofCt"></b> บาท</p>${E ? '<button class="btnx pri" id="ofCs">บันทึก</button>' : ''}</div>
+    <div class="cardx"><div class="card-h"><h3>ย้อนหลัง</h3></div><div class="table-responsive"><table class="tbl of-tbl"><thead><tr><th>วันที่</th><th class="num">เงินสด</th><th class="num">ธนาคาร</th><th class="num">ฝากคลัง</th><th class="num">รวม</th></tr></thead><tbody>${D.history.map(x => `<tr><td><button class="linkbtn" data-cd="${x.date}">${thDate(x.date, true)}</button></td><td class="num">${money(x.cash + x.cheque)}</td><td class="num">${money(x.banks.reduce((s, b) => s + b.amount, 0))}</td><td class="num">${money(x.treasury)}</td><td class="num"><b>${money(x.total)}</b></td></tr>`).join('') || '<tr><td colspan="5" class="of-empty">ยังไม่มีบันทึก</td></tr>'}</tbody></table></div></div>`;
+  ofBindTabs('bank', loadBank);
+  const sum = () => { $('ofCt').textContent = money([...document.querySelectorAll('.ofCa')].reduce((s, x) => s + ofNum(x.value), 0)); };
+  document.querySelectorAll('.ofCa').forEach(x => { x.oninput = sum; }); sum();
+  $('ofCd').onchange = e => { OF.date = e.target.value; loadBank(); };
+  document.querySelectorAll('[data-cd]').forEach(b => { b.onclick = () => { OF.date = b.dataset.cd; loadBank(); }; });
+  if ($('ofCs')) $('ofCs').onclick = () => ofDo('saveCashDaily', [{ date: D.date, cash: $('ofC1').value, cheque: $('ofC2').value, treasury: $('ofC3').value, banks: D.accounts.map((a, i) => ({ no: a.no, name: a.name, amount: $('ofB' + i).value })), signers: $('ofC4').value, note: $('ofC5').value }], 'บันทึกแล้ว', loadBank);
+  if ($('ofCp')) $('ofCp').onclick = () => printDoc(ofDoc(ofHd('รายงานเงินคงเหลือประจำวัน', D.school, `ประจำวันที่ ${thDate(D.date)}`) + ofTable(['รายการ', 'จำนวนเงิน (บาท)', 'หมายเหตุ'], [['เงินสด', ofM(r.cash), ''], ['เช็ค/ตั๋วแลกเงิน', ofM(r.cheque), '']].concat(r.banks.map(b => [`เงินฝากธนาคาร ${b.name} ${b.no}`, ofM(b.amount), '']), [['เงินฝากคลัง', ofM(r.treasury), ''], [{ v: 'รวมทั้งสิ้น', b: 1 }, ofM(r.total, 1), r.note]])) + '<p style="margin-top:4mm">คณะกรรมการเก็บรักษาเงินได้ตรวจนับเงินคงเหลือถูกต้องตามรายการข้างต้นแล้ว</p>' + ofSign([[D.finOfficer, 'เจ้าหน้าที่การเงิน']]) + ofSign((r.signers || ',,').split(',').map(n => [n.trim(), 'กรรมการ'])) + ofSign([[D.director, 'ผู้อำนวยการโรงเรียน']])), 'memo');
+}
+
+/* =========================================================
+ * 3) ภาษีและทะเบียนคุม
+ * ========================================================= */
+function loadRegs() { return ofLoad('regs', 'getRegsData', [OF.fy || S.fy || S.boot.currentFy], renderRegs); }
+const ofPnd = t => t === 'person' ? 'ภ.ง.ด.3' : 'ภ.ง.ด.53';
+function renderRegs() {
+  const D = OF.regs, t = OF.tab.regs, E = D.canEdit, late = D.wht.filter(r => r.late).length, od = D.guarantees.filter(r => r.overdue).length;
+  $('of-regs-sub').textContent = 'ภาษีหัก ณ ที่จ่าย ใบเสร็จรับเงิน และเงินประกันสัญญา';
+  $('of-regs-ctl').innerHTML = ofFySel('regs') + (E ? '<button class="btnx pri" id="ofRAdd">เพิ่มรายการ</button>' : ''); ofBindFy('regs', loadRegs);
+  let h = ofTabs('regs', [['wht', 'ภาษีหัก ณ ที่จ่าย' + (late ? ` · เกินกำหนด ${late}` : '')], ['book', 'ทะเบียนคุมใบเสร็จรับเงิน'], ['guar', 'เงินประกันสัญญา' + (od ? ` · ครบกำหนดคืน ${od}` : '')]]);
+  const btns = (s, r) => E ? `<div class="of-act"><button class="btnx sec sm" data-ed="${r.id}">แก้ไข</button><button class="btnx sec sm" data-del="${r.id}" data-s="${s}">ลบ</button></div>` : '';
+  if (t === 'wht') {
+    const G = {}; D.wht.filter(r => !r.remitDate).forEach(r => { const k = r.date.slice(0, 7) + '|' + r.payeeType; (G[k] = G[k] || []).push(r); });
+    h += (D.payer.taxId ? '' : `<div class="of-warn">ยังไม่ได้ตั้งเลขผู้เสียภาษีของโรงเรียน หนังสือรับรองจะเว้นว่าง</div>`) + (E ? '<p><button class="linkbtn" id="ofPayer">ตั้งเลขผู้เสียภาษีและที่อยู่โรงเรียน</button></p>' : '');
+    h += Object.keys(G).sort().map(k => { const p = k.split('|'), L = G[k], y = p[0].split('-'); return `<div class="of-warn d-flex justify-content-between align-items-center gap-2 flex-wrap"><span>${ofPnd(p[1])} เดือน${MTH[+y[1] - 1]} ${+y[0] + 543}: ${L.length} ราย ภาษี <b>${money(L.reduce((s, r) => s + r.tax, 0))}</b> บาท ต้องนำส่งภายใน ${thDate(L[0].due)}${L[0].late ? ' <span class="of-bad">เกินกำหนดแล้ว</span>' : ''}</span><span class="of-act"><button class="btnx sec sm" data-wl="${k}">พิมพ์รายการ</button>${E ? `<button class="btnx pri sm" data-rm="${k}">บันทึกนำส่ง</button>` : ''}</span></div>`; }).join('');
+    h += `<div class="cardx"><div class="table-responsive"><table class="tbl of-tbl"><thead><tr><th>เลขที่</th><th>วันที่จ่าย</th><th>ผู้ถูกหักภาษี</th><th>แบบ</th><th class="num">ยอดก่อน VAT</th><th class="num">ภาษี</th><th>นำส่ง</th><th></th></tr></thead><tbody>${D.wht.map(r => `<tr><td>${esc(r.certNo)}</td><td class="text-nowrap">${thDate(r.date, true)}</td><td><b>${esc(r.payee)}</b><div class="act-sub">${esc(r.taxId)} · ${esc(r.incomeType)}</div></td><td>${ofPnd(r.payeeType)}</td><td class="num">${money(r.base)}</td><td class="num">${money(r.tax)}</td><td>${r.remitDate ? thDate(r.remitDate, true) + '<div class="act-sub">' + esc(r.remitRef) + '</div>' : r.late ? '<span class="of-bad">เกินกำหนด</span>' : 'รอนำส่ง'}</td><td><div class="of-act"><button class="btnx sec sm" data-ct="${r.id}">50 ทวิ</button>${r.remitDate ? '' : btns('WHT', r)}</div></td></tr>`).join('') || '<tr><td colspan="8" class="of-empty">ยังไม่มีรายการ</td></tr>'}</tbody></table></div></div>`;
+  }
+  if (t === 'book') h += `<div class="cardx"><div class="card-h"><h3>ใบเสร็จรับเงิน</h3><button class="btnx sec" id="ofRbP">พิมพ์รายงาน</button></div><div class="table-responsive"><table class="tbl of-tbl"><thead><tr><th>เล่มที่</th><th>เลขที่</th><th>รับเมื่อ</th><th>ผู้เบิกใช้</th><th>ใช้ถึง</th><th>ยกเลิก</th><th class="num">เหลือ</th><th>สถานะ</th><th></th></tr></thead><tbody>${D.books.map(r => `<tr><td>${esc(r.bookNo)}</td><td>${r.noFrom} - ${r.noTo}</td><td>${thDate(r.receivedDate, true)}</td><td>${esc(r.holder)}</td><td>${r.lastUsed || '-'}</td><td>${esc(r.cancelled) || '-'}</td><td class="num">${r.left}</td><td>${r.status === 'closed' ? 'ปิดเล่ม' : 'ใช้อยู่'}</td><td>${btns('ReceiptBooks', r)}</td></tr>`).join('') || '<tr><td colspan="9" class="of-empty">ยังไม่มีรายการ</td></tr>'}</tbody></table></div></div>`;
+  if (t === 'guar') h += `<div class="cardx"><div class="table-responsive"><table class="tbl of-tbl"><thead><tr><th>สัญญา</th><th>คู่สัญญา</th><th>ประเภท</th><th class="num">จำนวนเงิน</th><th>รับเมื่อ</th><th>ครบกำหนดคืน</th><th>คืนแล้ว</th><th></th></tr></thead><tbody>${D.guarantees.map(r => `<tr><td>${esc(r.contractNo)}</td><td>${esc(r.vendor)}</td><td>${r.kind === 'bank' ? 'หนังสือค้ำประกัน' : 'เงินสด'}</td><td class="num">${money(r.amount)}</td><td>${thDate(r.receivedDate, true)}</td><td class="${r.overdue ? 'of-bad' : ''}">${thDate(r.dueDate, true) || '-'}</td><td>${thDate(r.returnedDate, true) || '-'}</td><td>${btns('Guarantees', r)}</td></tr>`).join('') || '<tr><td colspan="8" class="of-empty">ยังไม่มีรายการ</td></tr>'}</tbody></table></div><p class="mt-2">เงินสดค้างคืน <b>${money(D.guarantees.filter(r => r.kind !== 'bank' && !r.returnedDate).reduce((s, r) => s + r.amount, 0))}</b> บาท</p></div>`;
+  $('of-regs').innerHTML = h; ofBindTabs('regs', renderRegs);
+  const root = $('of-regs'), form = { wht: ofWhtForm, book: ofBookForm, guar: ofGuarForm }[t], list = { wht: D.wht, book: D.books, guar: D.guarantees }[t];
+  if ($('ofRAdd')) $('ofRAdd').onclick = () => form({});
+  root.querySelectorAll('[data-ed]').forEach(b => { b.onclick = () => form(list.find(r => r.id === b.dataset.ed)); });
+  root.querySelectorAll('[data-del]').forEach(b => { b.onclick = () => { if (confirm('ลบรายการนี้?')) ofDo('deleteReg', [b.dataset.s, b.dataset.del], 'ลบแล้ว', loadRegs); }; });
+  root.querySelectorAll('[data-ct]').forEach(b => { b.onclick = () => printWhtCert(D.wht.find(r => r.id === b.dataset.ct)); });
+  if ($('ofPayer')) $('ofPayer').onclick = () => ofForm('ข้อมูลผู้มีหน้าที่หักภาษี', [{ k: 'taxId', l: 'เลขประจำตัวผู้เสียภาษี 13 หลัก', v: D.payer.taxId }, { k: 'address', l: 'ที่อยู่', t: 'area', w: 12, v: D.payer.address }], async v => { await api('savePayer', v.taxId, v.address); await loadRegs(); return 'บันทึกแล้ว'; });
+  const grp = k => D.wht.filter(r => !r.remitDate && r.date.slice(0, 7) + '|' + r.payeeType === k);
+  root.querySelectorAll('[data-rm]').forEach(b => { b.onclick = () => { const k = b.dataset.rm.split('|'); ofForm('บันทึกนำส่งภาษี ' + ofPnd(k[1]), [{ k: 'd', l: 'วันที่นำส่ง', t: 'date', v: D.today }, { k: 'r', l: 'เลขที่ใบเสร็จ / เลขอ้างอิง' }], async v => { const r = await api('remitWht', k[0], k[1], v.d, v.r); await loadRegs(); return `นำส่ง ${r.count} ราย ${money(r.total)} บาท`; }, `<p>รวม ${money(grp(b.dataset.rm).reduce((s, r) => s + r.tax, 0))} บาท</p>`); }; });
+  root.querySelectorAll('[data-wl]').forEach(b => { b.onclick = () => { const k = b.dataset.wl.split('|'), L = grp(b.dataset.wl), y = k[0].split('-'); printDoc(ofDoc(ofHd('รายการภาษีหัก ณ ที่จ่าย ประกอบการยื่น ' + ofPnd(k[1]), D.payer.name, `เดือน${MTH[+y[1] - 1]} พ.ศ. ${+y[0] + 543}`) + ofTable(['ที่', 'วันที่จ่าย', 'ชื่อผู้มีเงินได้', 'เลขผู้เสียภาษี', 'จำนวนเงิน', 'ภาษี'], L.map((r, i) => [i + 1, thDate(r.date, true), r.payee, r.taxId, ofM(r.base), ofM(r.tax)]).concat([['', '', { v: 'รวม', b: 1 }, '', ofM(L.reduce((s, r) => s + r.base, 0), 1), ofM(L.reduce((s, r) => s + r.tax, 0), 1)]])) + ofSign([[D.signers.finOfficer, 'ผู้จัดทำ']])), 'memo'); }; });
+  if ($('ofRbP')) $('ofRbP').onclick = () => printDoc(ofDoc(ofHd('รายงานการใช้ใบเสร็จรับเงิน', D.payer.name, `ข้อมูล ณ วันที่ ${thDate(D.today)}`) + ofTable(['เล่มที่', 'เลขที่', 'ใช้ถึงเลขที่', 'ยกเลิก', 'คงเหลือ', 'หมายเหตุ'], D.books.map(r => [r.bookNo, `${r.noFrom} - ${r.noTo}`, r.lastUsed || '-', r.cancelled || '-', r.left, r.status === 'closed' ? 'ปิดเล่ม' : ''])) + ofSign([[D.signers.finOfficer, 'เจ้าหน้าที่การเงิน'], [D.signers.director, 'ผู้อำนวยการโรงเรียน']])), 'memo');
+}
+function ofWhtForm(r) {
+  ofForm(r.id ? 'แก้ไขภาษีหัก ณ ที่จ่าย' : 'ภาษีหัก ณ ที่จ่าย', [{ k: 'date', l: 'วันที่จ่ายเงิน', t: 'date', v: r.date || OF.regs.today }, { k: 'payeeType', l: 'ผู้รับเงิน', t: 'sel', v: r.payeeType || 'juristic', o: [['juristic', 'นิติบุคคล (ภ.ง.ด.53)'], ['person', 'บุคคลธรรมดา/ร้านค้า (ภ.ง.ด.3)']] }, { k: 'payee', l: 'ชื่อ', v: r.payee }, { k: 'taxId', l: 'เลขผู้เสียภาษี/เลขบัตร 13 หลัก', v: r.taxId }, { k: 'address', l: 'ที่อยู่', w: 12, v: r.address }, { k: 'incomeType', l: 'ประเภทเงินที่จ่าย', v: r.incomeType || 'ค่าซื้อสินค้า/จ้างทำของ' }, { k: 'base', l: 'ยอดเงินก่อน VAT', t: 'num', v: r.base, h: 'หัก 1% เมื่อนิติบุคคลตั้งแต่ 500 บาท บุคคลธรรมดาตั้งแต่ 10,000 บาท' }, { k: 'taxManual', l: 'ภาษี (กรอกเมื่อไม่ใช่ 1%)', t: 'num', v: r.id && !r.rate ? r.tax : '', h: 'เว้นว่าง = ระบบคิด 1% ให้' }, { k: 'note', l: 'หมายเหตุ', v: r.note }],
+    async v => { await api('saveWht', Object.assign({ id: r.id || '' }, v)); await loadRegs(); return 'บันทึกแล้ว'; }, '<p class="muted">เงินยืมที่ครูนำไปซื้อเอง โรงเรียนไม่ใช่ผู้จ่ายเงินโดยตรง ไม่ต้องบันทึกที่นี่</p>');
+}
+function ofBookForm(r) {
+  ofForm('ใบเสร็จรับเงิน', [{ k: 'bookNo', l: 'เล่มที่', v: r.bookNo }, { k: 'receivedDate', l: 'วันที่รับเล่ม', t: 'date', v: r.receivedDate || OF.regs.today }, { k: 'noFrom', l: 'ตั้งแต่เลขที่', t: 'num', v: r.noFrom }, { k: 'noTo', l: 'ถึงเลขที่', t: 'num', v: r.noTo }, { k: 'holder', l: 'ผู้เบิกใช้', v: r.holder }, { k: 'lastUsed', l: 'ใช้ถึงเลขที่', t: 'num', v: r.lastUsed }, { k: 'cancelled', l: 'เลขที่ยกเลิก', v: r.cancelled }, { k: 'status', l: 'สถานะ', t: 'sel', v: r.status || 'open', o: [['open', 'ใช้อยู่'], ['closed', 'ปิดเล่ม']] }, { k: 'note', l: 'หมายเหตุ', w: 12, v: r.note }],
+    async v => { await api('saveReceiptBook', Object.assign({ id: r.id || '' }, v)); await loadRegs(); return 'บันทึกแล้ว'; });
+}
+function ofGuarForm(r) {
+  ofForm('เงินประกันสัญญา', [{ k: 'contractNo', l: 'เลขที่สัญญา/ใบสั่งจ้าง', v: r.contractNo }, { k: 'vendor', l: 'คู่สัญญา', v: r.vendor }, { k: 'kind', l: 'ประเภท', t: 'sel', v: r.kind || 'cash', o: [['cash', 'เงินสด'], ['bank', 'หนังสือค้ำประกันธนาคาร']] }, { k: 'amount', l: 'จำนวนเงิน', t: 'num', v: r.amount }, { k: 'receivedDate', l: 'วันที่รับ', t: 'date', v: r.receivedDate || OF.regs.today }, { k: 'receiptNo', l: 'เลขที่ใบเสร็จ', v: r.receiptNo }, { k: 'dueDate', l: 'ครบกำหนดคืน', t: 'date', v: r.dueDate }, { k: 'returnedDate', l: 'วันที่คืน', t: 'date', v: r.returnedDate }, { k: 'returnRef', l: 'เลขที่เอกสารคืน', v: r.returnRef }, { k: 'note', l: 'หมายเหตุ', v: r.note }],
+    async v => { await api('saveGuarantee', Object.assign({ id: r.id || '' }, v)); await loadRegs(); return 'บันทึกแล้ว'; });
+}
+function ofBaht(n) {
+  const D = ['', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า'], U = ['', 'สิบ', 'ร้อย', 'พัน', 'หมื่น', 'แสน'];
+  const rd = s => { s = String(+s); if (s.length > 6) return rd(s.slice(0, -6)) + 'ล้าน' + (+s.slice(-6) ? rd(s.slice(-6)) : ''); return [...s].map((c, i) => { const p = s.length - 1 - i, d = +c; if (!d) return ''; if (p === 0 && d === 1 && s.length > 1) return 'เอ็ด'; if (p === 1) return (d === 1 ? '' : d === 2 ? 'ยี่' : D[d]) + 'สิบ'; return D[d] + U[p]; }).join(''); };
+  const p = (Math.round(n * 100) / 100).toFixed(2).split('.');
+  return (+p[0] ? rd(p[0]) + 'บาท' : '') + (+p[1] ? rd(p[1]) + 'สตางค์' : 'ถ้วน');
+}
+function printWhtCert(r) {
+  const D = OF.regs, box = (t, n, id, ad) => `<div style="${OF_P};padding:2mm 3mm;margin-bottom:2mm"><b>${t}</b><br>ชื่อ ${esc(n)} &nbsp; เลขประจำตัวผู้เสียภาษี ${esc(id) || '..............................'}<br>ที่อยู่ ${esc(ad) || '....................................................................................'}</div>`;
+  const one = c => `<div style="${c ? 'break-before:page;' : ''}">` + `<div style="display:flex;justify-content:space-between;font-size:13pt"><span>${c ? 'ฉบับที่ 2 สำหรับผู้ถูกหักภาษี ณ ที่จ่ายเก็บไว้เป็นหลักฐาน' : 'ฉบับที่ 1 สำหรับผู้ถูกหักภาษี ณ ที่จ่ายใช้แนบพร้อมกับแบบแสดงรายการภาษี'}</span><span>เลขที่ ${esc(r.certNo)}</span></div>` + ofHd('หนังสือรับรองการหักภาษี ณ ที่จ่าย', 'ตามมาตรา 50 ทวิ แห่งประมวลรัษฎากร') + box('ผู้มีหน้าที่หักภาษี ณ ที่จ่าย', D.payer.name, D.payer.taxId, D.payer.address) + box('ผู้ถูกหักภาษี ณ ที่จ่าย', r.payee, r.taxId, r.address)
+    + `<p>ยื่นรวมในแบบ ${ofPnd(r.payeeType)}</p>` + ofTable(['ประเภทเงินได้พึงประเมินที่จ่าย', 'วันที่จ่าย', 'จำนวนเงินที่จ่าย', 'ภาษีที่หักและนำส่งไว้'], [[r.incomeType, thDate(r.date), ofM(r.base), ofM(r.tax)], [{ v: 'รวม', b: 1 }, '', ofM(r.base, 1), ofM(r.tax, 1)]]) + `<p>รวมเงินภาษีที่หักนำส่ง (ตัวอักษร) <b>${ofBaht(r.tax)}</b></p><p>ผู้จ่ายเงิน (X) หัก ณ ที่จ่าย &nbsp; ( ) ออกให้ตลอดไป &nbsp; ( ) ออกให้ครั้งเดียว</p><p>ขอรับรองว่าข้อความและตัวเลขดังกล่าวข้างต้นถูกต้องตรงกับความจริงทุกประการ</p>` + ofSign([['', 'ผู้จ่ายเงิน']]) + `<p style="text-align:center">วันที่ ........ เดือน ........................ พ.ศ. ............</p></div>`;
+  printDoc(ofDoc(one(0) + one(1)), 'memo');
+}
+
+/* =========================================================
+ * 4) ปิดงวด / สำรองข้อมูล
+ * ========================================================= */
+function loadClose() { return ofLoad('close', 'getCloseData', [OF.fy || S.fy || S.boot.currentFy], renderClose); }
+function renderClose() {
+  const D = OF.close, E = D.canEdit, B = D.backup, T = k => D.carry.reduce((s, r) => s + r[k], 0);
+  $('of-close-sub').textContent = 'เดือนที่ปิดแล้วแก้ยอดไม่ได้ทุกเมนู';
+  $('of-close-ctl').innerHTML = ofFySel('close'); ofBindFy('close', loadClose);
+  $('of-close').innerHTML = `<div class="cardx mb-grid"><div class="card-h"><h3>สำรองข้อมูลอัตโนมัติ</h3>${D.isAdmin ? `<div class="of-act"><button class="btnx sec" id="ofBk">สำรองเดี๋ยวนี้</button><button class="btnx pri" id="ofBs">${B.on ? 'ตั้งเวลาใหม่' : 'เปิดสำรองทุกคืน'}</button></div>` : ''}</div><p>${B.on ? '<span class="of-ok">เปิดอยู่</span> ทุกคืนราวตี 2 เก็บย้อนหลัง 30 วัน และไฟล์วันที่ 1 ของทุกเดือน' : '<span class="of-bad">ยังไม่ได้เปิด</span>'}${B.last ? ' · ล่าสุด ' + thDate(B.last.slice(0, 10), true) + ' ' + esc(B.last.slice(11)) + ' น.' : ''}${/^https:/.test(B.url) ? ` · <a href="${esc(B.url)}" target="_blank" rel="noopener">เปิดโฟลเดอร์</a>` : ''}</p>${B.error ? `<div class="of-warn">สำรองครั้งล่าสุดไม่สำเร็จ: ${esc(B.error)}</div>` : ''}</div>
+  <div class="cardx mb-grid"><div class="card-h"><h3>ปิดงวดรายเดือน ปีงบ ${D.fy}</h3></div><div class="table-responsive"><table class="tbl of-tbl"><thead><tr><th>เดือน</th><th>สถานะ</th><th>เรื่องที่ควรเคลียร์ก่อนปิด</th><th></th></tr></thead><tbody>${D.months.map(m => `<tr><td class="text-nowrap">${esc(m.label)}</td><td>${m.closed ? `<span class="of-ok">ปิดแล้ว</span><div class="act-sub">${esc(m.by)}</div>` : m.ended ? 'เปิดอยู่' : '<span class="muted">ยังไม่สิ้นเดือน</span>'}</td><td>${m.closed ? esc(m.note) : m.checks.map(esc).join('<br>') || (m.ended ? '<span class="of-ok">ไม่มี</span>' : '')}</td><td>${m.closed ? (D.isAdmin ? `<button class="btnx sec sm" data-op="${m.ym}">เปิดงวด</button>` : '') : m.ended && E ? `<button class="btnx pri sm" data-cl="${m.ym}">ปิดงวด</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>
+  <div class="cardx"><div class="card-h"><h3>ยกยอดไปปีงบ ${D.fy + 1}</h3>${E && D.canCarry ? '<button class="btnx pri" id="ofCf">ยกยอด</button>' : ''}</div>${D.canCarry ? '' : '<p class="muted">ต้องปิดงวดเดือนกันยายนก่อนจึงยกยอดได้</p>'}<div class="table-responsive"><table class="tbl of-tbl"><thead><tr><th>รายการเงิน</th><th class="num">รับ</th><th class="num">จ่าย</th><th class="num">คงเหลือ 30 ก.ย. ${D.fy}</th><th class="num">ยอดยกมาที่ตั้งไว้ในปี ${D.fy + 1}</th></tr></thead><tbody>${D.carry.map(r => `<tr><td>${esc(r.name)}</td><td class="num">${money(r.received)}</td><td class="num">${money(r.spent + r.refunded)}</td><td class="num"><b>${money(r.balance)}</b></td><td class="num ${Math.abs(r.next - r.balance) > 0.004 ? 'of-bad' : 'of-ok'}">${money(r.next)}</td></tr>`).join('')}<tr><td><b>รวม</b></td><td class="num">${money(T('received'))}</td><td class="num">${money(T('spent') + T('refunded'))}</td><td class="num"><b>${money(T('balance'))}</b></td><td class="num">${money(T('next'))}</td></tr></tbody></table></div><p class="muted mt-2">เทียบยอดคงเหลือกับสมุดบัญชีธนาคารก่อนยกยอด ถ้ารายจ่ายในระบบยังลงไม่ครบ ยอดนี้จะสูงกว่าความจริง${D.carriedAt ? ' · ยกยอดล่าสุด ' + thDate(D.carriedAt, true) : ''}</p></div>`;
+  if ($('ofBk')) { $('ofBk').onclick = () => ofDo('backupNow', [], 'สำรองข้อมูลแล้ว', loadClose); $('ofBs').onclick = () => ofDo('setupBackup', [], 'เปิดสำรองทุกคืนแล้ว', loadClose); }
+  const root = $('of-close');
+  root.querySelectorAll('[data-cl]').forEach(b => { b.onclick = () => { const m = D.months.find(x => x.ym === b.dataset.cl); ofForm('ปิดงวด ' + m.label, [{ k: 'n', l: 'หมายเหตุ' + (m.checks.length ? ' (จำเป็น)' : ''), w: 12 }], async v => { await api('closeMonth', m.ym, v.n); await loadClose(); return 'ปิดงวดแล้ว'; }, m.checks.length ? `<div class="of-warn">ยังมีเรื่องค้าง<br>${m.checks.map(esc).join('<br>')}</div>` : '<p>ไม่มีเรื่องค้าง</p>', 'ปิดงวด'); }; });
+  root.querySelectorAll('[data-op]').forEach(b => { b.onclick = () => ofForm('เปิดงวดที่ปิดแล้ว', [{ k: 'r', l: 'เหตุผล', w: 12 }], async v => { await api('reopenMonth', b.dataset.op, v.r); await loadClose(); return 'เปิดงวดแล้ว'; }, '', 'เปิดงวด'); });
+  if ($('ofCf')) $('ofCf').onclick = () => ofForm('ยกยอดไปปีงบ ' + (D.fy + 1), [], async () => { await api('carryForward', D.fy, T('balance')); await loadClose(); return 'ยกยอดแล้ว'; }, `<div class="of-warn">ยอดยกมาปีงบ ${D.fy + 1} ทั้ง 5 รายการจะถูกแทนที่ด้วยยอดคงเหลือรวม <b>${money(T('balance'))}</b> บาท ตรวจกับสมุดบัญชีแล้วใช่หรือไม่</div>`, 'ยืนยันยกยอด');
+}
+</script>

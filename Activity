@@ -163,6 +163,7 @@ function saveActivityExpense(obj) {
     if (obj.id) {
       const cur = readObjects_('Expenses_Finance').find(e => e.id === obj.id);
       if (!cur || !cur.activityId) throw new Error('ไม่พบรายการตัดงบที่จะแก้ไข');
+      if ((cur.ktbItemId || cur.ledgerUseId) && (!same_(num_(cur.amount), amount) || cur.fund !== fund || cur.date !== rec.date || cur.activityId !== act.id)) throw new Error('รายการนี้ลงบัญชีต่อเนื่องจาก KTB แก้ยอด วันที่ หรือกิจกรรมไม่ได้ ให้ลบแล้วแก้ที่ต้นทาง');
       updateObject_('Expenses_Finance', obj.id, rec);
       audit_('update', 'Expenses_Finance', obj.id, rec);
       return Object.assign({ id: obj.id }, rec);
@@ -185,6 +186,7 @@ function deleteActivityExpense(id) {
     const removed = deleteWhere_('Expenses_Finance', o => String(o.id) === String(id) && String(o.activityId || '') !== '');
     if (!removed) throw new Error('ไม่พบรายการตัดงบ');
     audit_('delete', 'Expenses_Finance', id, cur);
+    offExpenseRemoved_(cur);
     return true;
   });
 }

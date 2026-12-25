@@ -1,7 +1,7 @@
 /* ทดสอบโค้ดฝั่งเซิร์ฟเวอร์กับชีตจำลอง: node tests/run.js [โฟลเดอร์โค้ด] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const dir = process.argv[2] || path.join(__dirname, '..');
-const FILES = ['Code.gs', 'Allocation', 'Finance', 'Student', 'Refund', 'Report', 'Balance25', 'Ktb', 'Documents', 'Activity', 'Settings', 'FiscalYear', 'Account', 'Reconcile'];
+const FILES = ['Code.gs', 'Allocation', 'Finance', 'Student', 'Refund', 'Report', 'Balance25', 'Ktb', 'Documents', 'Activity', 'Settings', 'FiscalYear', 'Account', 'Reconcile', 'Ledger', 'Office'];
 /* เลียนแบบการตีความค่าของ Google Sheets เมื่อเขียนด้วย setValues/appendRow */
 function parse(v) {
   if (typeof v !== 'string') return v == null ? '' : v;
@@ -45,7 +45,7 @@ function world() {
     LockService: { getScriptLock: () => ({ waitLock() { lock.held = true; }, releaseLock() { lock.held = false; lock.log.push('release'); } }) },
     Session: { getActiveUser: () => ({ getEmail: () => W.me }), getEffectiveUser: () => ({ getEmail: () => W.owner }), getScriptTimeZone: () => 'Asia/Bangkok' },
     Utilities: { formatDate: fmt, getUuid: () => require('crypto').randomUUID() },
-    Logger: { log() {} }, HtmlService: {}, DriveApp: {}, ScriptApp: {}, UrlFetchApp: {}
+    Logger: { log() {} }, HtmlService: {}, DriveApp: {}, ScriptApp: { getProjectTriggers: () => [] }, UrlFetchApp: {}
   };
   const src = FILES.map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
   /* แต่ละ run = google.script.run 1 ครั้ง (ตัวแปรระดับไฟล์เริ่มใหม่) */

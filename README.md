@@ -46,3 +46,10 @@
 - `node tests/run.js` รันโค้ดเซิร์ฟเวอร์จริงกับชีตจำลอง — แก้ไฟล์ฝั่งเซิร์ฟเวอร์แล้วต้องผ่านทุกข้อก่อน push
 - ลบแถวใช้ `deleteWhere_` เท่านั้น (ลบเฉพาะแถว ห้ามล้างชีตแล้วเขียนกลับ) · ฟังก์ชันที่รันจาก editor ต้องขึ้นต้นด้วย `requireOwnerOrAdmin_()`
 - หลังวางโค้ดชุด audit-fixes-2569-12: รัน `rebuildStudentExpenses()` 1 ครั้ง แล้วเทียบ before/after ใน Log ต้องเท่ากัน
+
+## งานหน่วยเบิก (Office + OfficeUI.html, SCHEMA 17)
+- `Office` → ไฟล์สคริปต์ Office.gs · `OfficeUI.html` → ไฟล์ HTML ชื่อ OfficeUI ในโปรเจกต์ระบบการเงิน (Index มี include แล้ว)
+- เมนู: ลงบัญชีต่อเนื่อง / ธนาคาร-เงินคงเหลือประจำวัน / ภาษีและทะเบียนคุม / ปิดงวด-สำรองข้อมูล
+- ล็อกงวดบังคับในชั้นข้อมูล (`periodGuard_` ใน appendObject_/appendObjects_/updateObject_/deleteWhere_) — ชีตเงินใหม่ให้เพิ่มใน PERIOD_SHEETS
+- รายจ่ายที่มาจาก KTB/สัญญายืม id = `EK-<id ต้นทาง>` (กันซ้ำ) แก้ยอดต้องลบแล้วแก้ที่ต้นทาง
+- หลังวางโค้ด: รัน `setupBackup()` จาก editor ด้วยบัญชีเจ้าของ 1 ครั้ง (ขอสิทธิ์ตั้งเวลา/Drive)

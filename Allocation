@@ -44,6 +44,10 @@ function saveAllocation(obj) {
     const all = readObjects_('Allocations');
     const dup = all.find(a => a.term === rec.term && num_(a.round) === rec.round && a.id !== obj.id);
     if (dup) throw new Error('มีหนังสือจัดสรร ภาค ' + rec.term + ' ครั้งที่ ' + rec.round + ' อยู่แล้ว');
+    if (syncRec) {
+      periodGuard_('Receipts_Finance', readObjects_('Receipts_Finance').filter(r => obj.id && String(r.allocId) === String(obj.id)).map(r => [r, null]));
+      periodAssertDate_(recDate);
+    }
     let id = obj.id;
     if (id) {
       rec.source = 'manual';                                   // แก้ไขแล้ว → นำเข้าตารางเดิมซ้ำจะไม่ทับ
@@ -75,6 +79,7 @@ function deleteAllocation(id) {
   return withLock_(() => {
     const cur = readObjects_('Allocations').find(a => String(a.id) === String(id));
     const curRec = readObjects_('Receipts_Finance').filter(r => String(r.allocId) === String(id));
+    periodGuard_('Receipts_Finance', curRec.map(r => [r, null]));
     if (!deleteWhere_('Allocations', o => String(o.id) === String(id))) throw new Error('ไม่พบรายการ');
     const n = deleteWhere_('Receipts_Finance', o => String(o.allocId) === String(id));
     audit_('delete', 'Allocations', id, { receipts: n, allocation: cur, receiptRows: curRec });
@@ -216,6 +221,8 @@ function importLegacySheet(sheetName, opts) {
     const skip = {};
     allocs = allocs.filter(a => { if (kept[a.term + '|' + num_(a.round)]) { skip[a.id] = 1; return false; } return true; });
     receipts = receipts.filter(r => !skip[r.allocId]);
+    ['Receipts_Finance', 'Expenses_Finance'].forEach(n => periodGuard_(n, readObjects_(n).filter(o => o.source === source).map(o => [o, null])));
+    periodGuard_('Receipts_Finance', receipts.map(o => [null, o])); periodGuard_('Expenses_Finance', expenses.map(o => [null, o]));
     ['Allocations', 'Receipts_Finance', 'Expenses_Finance'].forEach(n => deleteWhere_(n, o => o.source === source));
     appendObjects_('Allocations', allocs);
     appendObjects_('Receipts_Finance', receipts);
