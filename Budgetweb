@@ -245,7 +245,7 @@
       footer .cols { grid-template-columns: 1fr; gap: 28px; padding: 40px 18px 28px; }
       .modal { padding: 0; } .sheet .bd { padding: 20px 18px 28px; }
     }
-    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .rv { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .rv, .site-header > *, .menu-card { opacity: 1 !important; transform: none; } }
   </style>
 </head>
 <body>
