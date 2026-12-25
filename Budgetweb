@@ -241,6 +241,7 @@
     @media (max-width: 1080px) {
       .grid { grid-template-columns: repeat(2, 1fr); }
       .spot { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+      .spot .tx > * { align-self: start; }
       .svcs { grid-template-columns: 1fr; }
       .crest { top: -40px; margin-top: 0; right: -150px; width: 380px; height: 380px; }
       footer .cols { grid-template-columns: 1fr 1fr; }
