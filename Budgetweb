@@ -118,7 +118,8 @@
     /* แถบเรื่องด่วน เต็มความกว้าง ต่อจากภาพใหญ่ */
     .urgent { display: block; background: #b42318; color: #fff; margin-bottom: 64px; }
     .urgent[hidden] { display: none; } .urgent[hidden] + .wrap { padding-top: 72px; }
-    .urgent .wrap { display: grid; grid-template-columns: auto 1fr auto; gap: 20px; align-items: center; padding-top: 18px; padding-bottom: 18px; }
+    .urgent .cx { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(255, 255, 255, .16); transition: background .2s; } .urgent .cx:hover { background: #fff; color: #b42318; }
+    .urgent .wrap { position: relative; display: grid; grid-template-columns: auto 1fr auto auto; gap: 20px; align-items: center; padding-top: 18px; padding-bottom: 18px; }
     .urgent .lb { background: #fff; color: #b42318; font-family: 'IBM Plex Sans Thai'; font-weight: 700; font-size: 16px; padding: 5px 16px; border-radius: 99px; }
     .urgent .tt, .urgent:hover .tt { color: #fff; font-size: 18px; }
     .urgent .ex { color: #ffe3df; font-size: 16px; -webkit-line-clamp: 2; }
@@ -250,7 +251,7 @@
       .wrap { padding: 0 18px; }
       section { padding: 48px 0; }
       .sh h2 { font-size: 27px; }
-      .urgent { margin-bottom: 44px; } .urgent .wrap { grid-template-columns: 1fr; gap: 10px; } .urgent .lb { justify-self: start; } .urgent .ex { -webkit-line-clamp: 6; }
+      .urgent { margin-bottom: 44px; } .urgent .wrap { grid-template-columns: 1fr; gap: 10px; } .urgent .lb { justify-self: start; } .urgent .cx { position: absolute; right: 12px; top: 10px; } .urgent .ex { -webkit-line-clamp: 6; }
       .spot { padding: 16px 16px 20px 22px; border-radius: 20px; margin: 0 -6px; } .spot .ph { border-radius: 10px; } .spot .tt, .spot .item:hover .tt { font-size: 22px; } .thumbs { gap: 8px; }
       .grid { grid-template-columns: 1fr; gap: 24px; }
       .tabs { flex-wrap: nowrap; overflow-x: auto; margin: 0 -18px; padding: 2px 18px; scrollbar-width: none; max-width: 100vw; } .tabs button { white-space: nowrap; } .srch { width: 100%; }
@@ -479,15 +480,21 @@
       var el = $('spot'), n = el ? el.querySelectorAll('.thumbs button').length : 0;
       if (n > 1 && !SP.hold && !document.hidden && !el.matches(':hover') && !el.contains(document.activeElement) && !matchMedia('(prefers-reduced-motion: reduce)').matches) goSpot((SP.i + 1) % n);
     }, 6500);
+    /* ผู้ใช้กดปิดแถบด่วน: จำไว้เฉพาะประกาศนั้น ประกาศด่วนใหม่ยังขึ้นตามปกติ */
+    function closedUrgent(id) {
+      if (id) { ST.cu = id; try { localStorage.setItem('mvskUrgent', id); } catch (e) { } }
+      if (ST.cu) return ST.cu;
+      try { return localStorage.getItem('mvskUrgent') || ''; } catch (e) { return ''; }
+    }
     function renderFeat() {
       var L = ST.news.slice().sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); });
       /* เรื่องด่วน: ข่าวประเภทด่วนที่สุดที่ประกาศไม่เกิน 60 วัน */
-      var u = L.filter(function (a) { return (a.types || [a.type]).indexOf('alert') >= 0 && a.createdAt && Date.now() - a.createdAt < 60 * 864e5; })[0];
+      var u = L.filter(function (a) { return (a.types || [a.type]).indexOf('alert') >= 0 && a.createdAt && Date.now() - a.createdAt < 60 * 864e5 && a.id !== closedUrgent(); })[0];
       if (u && L.length > 1) L = L.filter(function (a) { return a !== u; }); else u = null;
       $('urgent').hidden = !u;
       if (u) {
         ['tabindex', 'role', 'data-open'].forEach(function (k, i) { $('urgent').setAttribute(k, ['0', 'button', u.id][i]); });
-        $('urgent').innerHTML = '<div class="wrap"><span class="lb">ด่วน</span><div><h3 class="tt">' + esc(u.title) + '</h3>' + (u._t ? '<p class="ex">' + esc(u._t) + '</p>' : '') + '</div><span class="go">อ่านประกาศ' + icon('arrow', 'sm') + '</span></div>';
+        $('urgent').innerHTML = '<div class="wrap"><span class="lb">ด่วน</span><div><h3 class="tt">' + esc(u.title) + '</h3>' + (u._t ? '<p class="ex">' + esc(u._t) + '</p>' : '') + '</div><span class="go">อ่านประกาศ' + icon('arrow', 'sm') + '</span><button type="button" class="cx" data-closeu aria-label="ปิดแถบแจ้งด่วน">' + icon('x') + '</button></div>';
       }
       L = L.slice(0, 4);
       ST.featIds = L.concat(u ? [u] : []).map(function (x) { return x.id; });
@@ -568,6 +575,7 @@
       if (t.closest('a.file')) return;
       var gl = t.closest('[data-gal]'); if (gl) { step(gl.closest('.ph'), Number(gl.dataset.gal)); return; }
       var g = t.closest('[data-go]'); if (g) { e.preventDefault(); $(g.dataset.go).scrollIntoView({ behavior: 'smooth' }); $('nav').classList.remove('show'); return; }
+      if (t.closest('[data-closeu]')) { closedUrgent($('urgent').dataset.open); renderFeat(); renderAll(); return; }
       var sp = t.closest('[data-spot]'); if (sp) { SP.hold = true; goSpot(Number(sp.dataset.spot)); return; }
       var o = t.closest('[data-open]'); if (o) { openNews(o.dataset.open); return; }
       if (t.closest('[data-close]') || t === $('modal')) { closeNews(); return; }
@@ -575,7 +583,7 @@
       var ty = t.closest('[data-type]'); if (ty) { ST.type = ty.dataset.type; ST.shown = PAGE; renderAll(); return; }
       var bi = t.closest('#bars [data-i]'); if (bi) show(Number(bi.dataset.i));
     });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeNews(); if (e.key === 'Enter' && e.target.dataset && e.target.dataset.open) openNews(e.target.dataset.open); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeNews(); if (e.key === 'Enter' && e.target.tagName !== 'BUTTON' && e.target.dataset && e.target.dataset.open) openNews(e.target.dataset.open); });
     $('prev').onclick = function () { show(ST.cur - 1); };
     $('next').onclick = function () { show(ST.cur + 1); };
     $('moreBtn').onclick = function () { ST.shown += PAGE; renderAll(); };
