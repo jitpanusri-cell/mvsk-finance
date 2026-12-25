@@ -484,6 +484,7 @@ function ktbSyncLog_(date, date2) {
 }
 /** ส่งข้อมูลทั้งหมดของเดือน (หรือทุกวันที่มีข้อมูล) ไปชีตภายนอกครั้งเดียว (ใช้ครั้งแรก) — รันจากตัวแก้ไข Apps Script */
 function ktbSyncAllLog() {
+  requireOwnerOrAdmin_();
   const dates = readObjects_('KTB_Batches').map(b => String(b.date || '')).filter((d, i, a) => d && a.indexOf(d) === i).sort();
   const warns = dates.map(d => ktbSyncLog_(d)).filter(Boolean);
   return warns.length ? warns[0] : 'ส่งข้อมูลแล้ว ' + dates.length + ' วัน';

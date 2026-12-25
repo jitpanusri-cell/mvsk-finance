@@ -442,6 +442,7 @@ function incHelpMsg_(welcome, warn) {
 
 /* ---------- ริชเมนู (รันใน editor 1 ครั้ง) ---------- */
 function incomingSetupRichMenu() {
+  requireOwnerOrAdmin_();
   const P = incProps_(), token = P.getProperty('LINE_TOKEN');
   if (!token) throw new Error('ยังไม่ได้ใส่ LINE_TOKEN');
   const H = { Authorization: 'Bearer ' + token };
@@ -468,6 +469,7 @@ function incomingSetupRichMenu() {
 
 /** รันใน editor 1 ครั้ง: อนุญาตสิทธิ์ + ตรวจโฟลเดอร์/โทเคน */
 function incomingSetupCheck() {
+  requireOwnerOrAdmin_();
   incEnsure_();
   const f = incFolder_();
   Logger.log('โฟลเดอร์: ' + f.getName());

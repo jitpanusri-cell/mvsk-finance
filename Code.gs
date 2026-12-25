@@ -276,6 +276,7 @@ function getDashboard(fy, term) {
  * @return {Array<{term,label,total,pctReceived,expected,pending,rounds:[]}>}
  */
 function calcRoundPercent(fy, term) {
+  requirePage_('dashboard');
   fy = Number(fy);
   const s = getSettingsMap_();
   const allocs = readObjects_('Allocations').filter(a => Number(a.fy) === fy);
@@ -382,6 +383,10 @@ function buildAlerts_(fy, term, rows, allocs, allReceipts, exp) {
  * ================================================================ */
 /** สร้างชีตทั้งหมด + ข้อมูลตั้งต้น (เรียกซ้ำได้ ไม่ลบข้อมูลเดิม) */
 function setup() {
+  requireOwnerOrAdmin_();
+  return setupCore_();
+}
+function setupCore_() {
   const ss = ss_();
   Object.keys(SCHEMA).forEach(name => {
     const head = SCHEMA[name];
@@ -408,7 +413,7 @@ function setup() {
 }
 
 function ensureSchema_() {
-  if (PropertiesService.getScriptProperties().getProperty('SCHEMA_VERSION') !== SCHEMA_VERSION) setup();
+  if (PropertiesService.getScriptProperties().getProperty('SCHEMA_VERSION') !== SCHEMA_VERSION) setupCore_();
 }
 
 function seedFunds_() {
@@ -480,6 +485,15 @@ function requirePage_(page) {
   const u = currentUser_();
   if (u.pages.indexOf(page) < 0) throw new Error('ไม่มีสิทธิ์เข้าถึงเมนูนี้');
   return u;
+}
+/** ฟังก์ชันดูแลระบบ: รันจาก editor/เมนูชีตโดยเจ้าของ หรือผู้ดูแลระบบเท่านั้น (กันคนนอกเรียกผ่าน google.script.run) */
+function requireOwnerOrAdmin_() {
+  const me = String(Session.getActiveUser().getEmail() || '').toLowerCase();
+  if (me && me === String(Session.getEffectiveUser().getEmail() || '').toLowerCase()) {
+    const users = _findSheet_('Users') ? readObjects_('Users') : [];
+    if (!users.length) return;                                   // ติดตั้งครั้งแรก ยังไม่มีผู้ใช้
+  }
+  if (currentUser_().role !== 'admin') throw new Error('เฉพาะผู้ดูแลระบบ');
 }
 function requireWrite_(group) {
   const u = currentUser_();
@@ -594,11 +608,34 @@ function _cacheClear_(name) {
 /** ล้างแคชแถวของชีตนี้ (เรียกทุกครั้งหลังเขียนข้อมูล) — ล้างทั้งแคชในรันนี้และแคชข้ามรัน */
 function _clearRowCache_(name) { delete _rowCache_[name]; _cacheClear_(name); }
 
+/** แถวในชีต → object (วันที่/ภาคเรียนเป็นข้อความรูปแบบเดียวกันทั้งระบบ) */
+function rowToObj_(head, r, offMs) {
+  const o = {};
+  head.forEach((h, i) => {
+    const v = r[i];
+    if (v instanceof Date) {
+      // แปลงวันที่ด้วยเลขคณิตธรรมดา แทนการเรียก Utilities.formatDate ทีละเซลล์ (ดูหมายเหตุที่ tzOffsetMs_)
+      const s = new Date(v.getTime() + offMs);
+      const Y = s.getUTCFullYear(), M = s.getUTCMonth() + 1, D = s.getUTCDate();
+      // ภาคเรียน "1/2569" ที่ Sheets แปลงเป็นวันที่ 1 ม.ค. 2569 → ปีในเซลล์เป็นเลข พ.ศ. อยู่แล้ว ห้ามบวก 543 ซ้ำ
+      // (เหมือน dateToTerm_ เดิม: บวก 543 เฉพาะเมื่อปีเป็น ค.ศ. คือต่ำกว่า 2400)
+      if (h === 'term') o[h] = M + '/' + (Y < 2400 ? Y + 543 : Y);
+      else if (h === 'countDate') o[h] = D + ' ' + TH_MONTHS[M - 1] + ' ' + (Y + 543);
+      else if (h === 'room' || h === 'grade') o[h] = M + '/' + D;
+      else o[h] = Y + '-' + pad2_(M) + '-' + pad2_(D);
+    } else {
+      o[h] = v;
+    }
+  });
+  return o;
+}
+
 /** อ่านชีตเป็น array ของ object (วันที่แปลงเป็น 'yyyy-MM-dd') — มีแคชในรันเดียวกัน + แคชข้ามรันสั้นๆ */
 function readObjects_(name) {
   if (_rowCache_[name]) return _rowCache_[name].map(o => Object.assign({}, o));   // คืนสำเนา กันโค้ดที่เรียกแก้ทับแคช
 
-  const cached = _cacheGet_(name);
+  // ระหว่างบันทึก (ถือล็อก) อ่านจากชีตจริงเสมอ — แคช 45 วิอาจเก่า ทำให้ตรวจรายการซ้ำพลาด
+  const cached = _lockDepth_ > 0 ? null : _cacheGet_(name);
   if (cached) { _rowCache_[name] = cached; return cached.map(o => Object.assign({}, o)); }
 
   const sh = _findSheet_(name);
@@ -607,26 +644,7 @@ function readObjects_(name) {
   const head = data.shift().map(String);
   const tz = Session.getScriptTimeZone();
   const offMs = tzOffsetMs_(tz);
-  const rows = data.filter(r => r.some(v => v !== '' && v !== null)).map(r => {
-    const o = {};
-    head.forEach((h, i) => {
-      const v = r[i];
-      if (v instanceof Date) {
-        // แปลงวันที่ด้วยเลขคณิตธรรมดา แทนการเรียก Utilities.formatDate ทีละเซลล์ (ดูหมายเหตุที่ tzOffsetMs_)
-        const s = new Date(v.getTime() + offMs);
-        const Y = s.getUTCFullYear(), M = s.getUTCMonth() + 1, D = s.getUTCDate();
-        // ภาคเรียน "1/2569" ที่ Sheets แปลงเป็นวันที่ 1 ม.ค. 2569 → ปีในเซลล์เป็นเลข พ.ศ. อยู่แล้ว ห้ามบวก 543 ซ้ำ
-        // (เหมือน dateToTerm_ เดิม: บวก 543 เฉพาะเมื่อปีเป็น ค.ศ. คือต่ำกว่า 2400)
-        if (h === 'term') o[h] = M + '/' + (Y < 2400 ? Y + 543 : Y);
-        else if (h === 'countDate') o[h] = D + ' ' + TH_MONTHS[M - 1] + ' ' + (Y + 543);
-        else if (h === 'room' || h === 'grade') o[h] = M + '/' + D;
-        else o[h] = Y + '-' + pad2_(M) + '-' + pad2_(D);
-      } else {
-        o[h] = v;
-      }
-    });
-    return o;
-  });
+  const rows = data.filter(r => r.some(v => v !== '' && v !== null)).map(r => rowToObj_(head, r, offMs));
   _rowCache_[name] = rows;
   _cachePut_(name, rows);
   return rows.map(o => Object.assign({}, o));
@@ -660,7 +678,7 @@ function updateObject_(name, id, obj) {
     if (String(ids[i][0]) === String(id)) {
       const rng = sh.getRange(i + 2, 1, 1, head.length);
       const cur = rng.getValues()[0];
-      rng.setValues([head.map((h, k) => Object.prototype.hasOwnProperty.call(obj, h) ? toCell_(h, obj[h]) : cur[k])]);
+      rng.setValues([head.map((h, k) => Object.prototype.hasOwnProperty.call(obj, h) ? toCell_(h, obj[h]) : keepCell_(cur[k]))]);
       _clearRowCache_(name);
       return true;
     }
@@ -675,16 +693,21 @@ function deleteWhere_(name, pred) {
   const lastCol = sh.getLastColumn();
   const head = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(String);
   const data = sh.getRange(2, 1, sh.getLastRow() - 1, lastCol).getValues();
-  const keep = data.filter(r => {
-    const o = {}; head.forEach((h, i) => o[h] = r[i]);
-    return !pred(o);
-  });
-  const removed = data.length - keep.length;
-  if (!removed) return 0;
-  sh.getRange(2, 1, data.length, lastCol).clearContent();
-  if (keep.length) sh.getRange(2, 1, keep.length, lastCol).setValues(keep);
+  const offMs = tzOffsetMs_(Session.getScriptTimeZone());
+  const hit = [];
+  data.forEach((r, i) => { if (r.some(v => v !== '' && v !== null) && pred(rowToObj_(head, r, offMs))) hit.push(i + 2); });
+  if (!hit.length) return 0;
+  // ลบเฉพาะแถวที่ตรงเงื่อนไข (จากล่างขึ้นบน) — ไม่ล้างทั้งชีตแล้วเขียนใหม่ เพราะถ้าหลุดกลางคันข้อมูลหายทั้งชีต
+  // และการเขียนกลับทำให้ 0 นำหน้าเลขบัญชี/ภาคเรียน "1/2569" ถูก Sheets แปลงค่า
+  if (hit.length >= sh.getMaxRows() - 1) sh.insertRowAfter(sh.getMaxRows());   // ชีตต้องเหลือแถวที่ไม่ตรึงอย่างน้อย 1 แถว
+  for (let e = hit.length - 1; e >= 0;) {
+    let s = e;
+    while (s > 0 && hit[s - 1] === hit[s] - 1) s--;
+    sh.deleteRows(hit[s], e - s + 1);
+    e = s - 1;
+  }
   _clearRowCache_(name);
-  return removed;
+  return hit.length;
 }
 
 /** เซลล์ภาคเรียนที่ Sheets แปลงเป็นวันที่ (เดือน = ภาค, ปี = ปีการศึกษา) → '1/2569' */
@@ -714,8 +737,12 @@ function toCell_(h, v) {
   if (v === undefined || v === null) return '';
   if (TEXT_COLS.indexOf(h) >= 0 && v !== '') return "'" + String(v).replace(/^'/, '');
   if (/^(date|docDate|paidDate|refundDate)$/.test(h) && /^\d{4}-\d{2}-\d{2}$/.test(String(v))) return isoToDate_(v);
+  // กันข้อความที่ขึ้นต้นด้วย = + @ - กลายเป็นสูตร และกัน Sheets ตัด 0 นำหน้า / แปลง 1/2 เป็นวันที่
+  if (typeof v === 'string' && (/^[=+@-]/.test(v) || /^0\d/.test(v) || /^\d{1,2}\/\d{1,4}$/.test(v))) return "'" + v;
   return v;
 }
+/** เขียนค่าเดิมกลับโดยไม่ให้ Sheets ตีความข้อความใหม่ */
+function keepCell_(v) { return typeof v === 'string' && v !== '' ? "'" + v : v; }
 
 function audit_(action, sheet, id, detail) {
   try {
@@ -837,8 +864,16 @@ function todayIso_() { return Utilities.formatDate(new Date(), Session.getScript
 function isoToDate_(iso) { const p = String(iso).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
 function newId_(prefix) { return (prefix || 'ID') + '-' + Utilities.getUuid().replace(/-/g, '').slice(0, 10); }
 function escHtml_(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+let _lockDepth_ = 0;
 function withLock_(fn) {
+  // เรียกซ้อนกันได้: ชั้นในห้ามปล่อยล็อกของชั้นนอก (เดิมปล่อยก่อนเวลา ทำให้อีกคนเขียนแทรกได้)
+  if (_lockDepth_ > 0) { _lockDepth_++; try { return fn(); } finally { _lockDepth_--; } }
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
-  try { return fn(); } finally { lock.releaseLock(); }
+  _lockDepth_ = 1;
+  Object.keys(_rowCache_).forEach(k => delete _rowCache_[k]);   // ข้อมูลที่อ่านก่อนได้ล็อกอาจเก่าแล้ว
+  try { return fn(); }
+  finally {
+    try { SpreadsheetApp.flush(); } finally { _lockDepth_ = 0; lock.releaseLock(); }
+  }
 }
