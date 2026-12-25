@@ -4044,7 +4044,7 @@ function wdM(t, o) {
 function wdR(t, o) {
   o = o || {};
   const sz = Math.round((o.fs || WD.fs) * 32 / 15);
-  const pr = '<w:rPr>' + (o.b ? '<w:b/><w:bCs/>' : '') + '<w:noProof/><w:sz w:val="' + sz + '"/><w:szCs w:val="' + sz + '"/>' + (o.u ? '<w:u w:val="single"/>' : '') + '</w:rPr>';
+  const pr = '<w:rPr>' + (o.b ? '<w:b/><w:bCs/>' : '') + '<w:noProof/><w:sz w:val="' + sz + '"/><w:szCs w:val="' + sz + '"/>' + (o.u ? '<w:u w:val="single"/>' : '') + '<w:cs/></w:rPr>';
   return String(t == null ? '' : t).split(/([\t\n])/).filter(x => x !== '').map(x => '<w:r>' + pr +
     (x === '\t' ? '<w:tab/>' : x === '\n' ? '<w:br/>' : '<w:t xml:space="preserve">' + wdX(x) + '</w:t>') + '</w:r>').join('');
 }
@@ -4055,7 +4055,7 @@ function wdP(runs, o) {
   return '<w:p><w:pPr>' + (o.brk ? '<w:pageBreakBefore/>' : '') + '<w:widowControl w:val="0"/>' + (tabs ? '<w:tabs>' + tabs + '</w:tabs>' : '') +
     '<w:spacing w:before="' + wdT(o.mt || 0) + '" w:after="' + wdT(o.mb || 0) + '" w:line="' + wdT(o.lh || WD.lh) + '" w:lineRule="exact"/>' +
     '<w:ind w:left="' + wdT(o.ind || 0) + '" w:right="' + wdT(o.r || 0) + '"' + (o.first ? (o.first > 0 ? ' w:firstLine="' + wdT(o.first) + '"' : ' w:hanging="' + wdT(-o.first) + '"') : '') + '/>' +
-    (o.al ? '<w:jc w:val="' + o.al + '"/>' : '') + '</w:pPr>' + runs + '</w:p>';
+    (o.al ? '<w:jc w:val="' + o.al + '"/>' : '') + '<w:rPr><w:noProof/><w:sz w:val="' + Math.round((o.fs || WD.fs) * 32 / 15) + '"/><w:szCs w:val="' + Math.round((o.fs || WD.fs) * 32 / 15) + '"/><w:cs/></w:rPr></w:pPr>' + runs + '</w:p>';
 }
 const wdTx = (t, o) => wdP(wdR(t, o), o);
 function wdF(parts, o) {
@@ -4065,7 +4065,7 @@ function wdF(parts, o) {
   const need = p => mvHas(p.v) ? wdM(p.v) + 16 : 24;
   let fixed = 0, G = [];
   P.forEach(p => { if (p.t != null) fixed += wdM(p.t, p) + (p.x ? 0 : g0); else if (p.sp) fixed += p.sp; else if (p.w) fixed += (p.W = Math.max(p.w, need(p))); else G.push(p); });
-  let free = W - ind - fixed;
+  let free = W - ind - fixed - (G.length && P[P.length - 1].t != null && !P.filter(p => p.v !== undefined).pop().g ? 5 : 0);   /* กันป้ายท้ายบรรทัดตกบรรทัดเพราะปัดเศษ */
   /* บรรทัดยาวเกิน: ย่อช่องเส้นประเปล่าให้พอดีก่อน */
   if (free < 0 && !G.length) { const B = P.filter(p => p.w && !mvHas(p.v)), sb = B.reduce((a, p) => a + p.W, 0); if (sb + free > 40 * B.length) { B.forEach(p => { p.W += (free - 1) * p.W / sb; }); free = 0; } }
   /* แบ่งที่ว่างตามสัดส่วน ช่องที่ข้อความยาวกว่าส่วนแบ่งได้เท่าที่ต้องใช้ */
@@ -4141,7 +4141,7 @@ function wdF206(r) {
     sec(f(['ข้าพเจ้า', { v: r && r.teacherName, g: 3 }, 'ตำแหน่ง', { v: r && r.teacherPos, g: 2 }], { ind: 72, mt: 4 }) + f(['สังกัด', { v: mvSchool(), g: 3 }, 'จังหวัด', { v: mvProv(), g: 2 }]) +
       f(['มีความประสงค์ขอยืมเงินจาก', { v: mvSchool(), g: 1 }]) + f(['เพื่อเป็นค่าใช้จ่ายในการ', { v: r && r.purpose, g: 1 }, 'ดังรายละเอียดต่อไปนี้'], { mb: 6 }))
   ].concat(rows.map((x, i) => { const bs = x ? dcBahtSatang(x.amt) : null; return { h: Math.min(29, WD.lh), cells: [
-    { s: 2, b: 'l', c: wdP(wdR(x ? (x.m ? '' : (i + 1) + '. ') + x.n + (x.it ? '\t' + mvQty206(x.it) : '') : ''), { ind: 32, first: -12, r: 6, tabs: x ? [{ x: Math.max(190, 28 + wdM((i + 1) + '. ' + x.n)) }] : [] }) },
+    { s: 2, b: 'l', c: wdP(wdR(x ? (x.m ? '' : (i + 1) + '.\t') + x.n + (x.it ? '\t' + mvQty206(x.it) : '') : ''), { ind: 36, first: -16, r: 6, tabs: [{ x: 36 }].concat(x ? [{ x: Math.max(190, 46 + wdM(x.n)) }] : []) }) },
     { b: 'l', c: wdTx(x && x.amt ? bs.b : '', { al: 'right', r: 10 }) }, { b: 'lr', c: wdTx(x && x.amt ? bs.s : '', { al: 'center' }) }] }; }), [
     { h: 30, cells: [{ s: 2, b: 'lb', c: wdP(wdR('(ตัวอักษร) (' + (words || '........................................') + ')\tรวมเงิน (บาท)'), { ind: 20, tabs: [{ x: 452, a: 'right' }] }) },
       { b: 'tlb', c: wdTx(total ? T.b : '', { al: 'right', r: 10 }) }, { b: 'tlbr', c: wdTx(total ? T.s : '', { al: 'center' }) }] },
@@ -4189,7 +4189,7 @@ function wdMemoAdv(r) {
   WD.w = 624;
   const L = mvCost(r), c = (t, o) => ({ c: wdTx(t, o) });
   wdFit(24, L.reduce((a, x, i) => a + Math.max(wdLines((i + 1) + '. ' + x.n, 168), wdLines(mvQtyMemo(x.it), 208)), 0) - 6 + (r ? wdLines(r.purpose, 600) - 1 : 0), 22);
-  const rows = L.length ? wdTbl([190, 214, 168], L.map((x, i) => ({ h: WD.lh, cells: [c((i + 1) + '. ' + x.n, { r: 8, ind: 14, first: -14 }), c(mvQtyMemo(x.it), { r: 6 }), c('จำนวน ' + mvN(x.amt) + ' บาท')] })), { ind: 52 }) + wdEnd()
+  const rows = L.length ? wdTbl([190, 214, 168], L.map((x, i) => ({ h: WD.lh, cells: [c((i + 1) + '.\t' + x.n, { r: 8, ind: 18, first: -18, tabs: [{ x: 18 }] }), c(mvQtyMemo(x.it), { r: 6 }), c('จำนวน ' + mvN(x.amt) + ' บาท')] })), { ind: 52 }) + wdEnd()
     : [1, 2, 3].map(i => wdDot(i + '.{64} จำนวน{16}บาท', { ind: 52 })).join('');
   return { x: wdMemoHead('ขออนุมัติเบิกเงิน', r && r.docDate) +
     wdTx('ตามที่' + mvSchool() + ' ได้อนุมัติให้ข้าพเจ้าจัดกิจกรรม/เข้าร่วมกิจกรรม/โครงการ ' + wdH(r && r.purpose, 60) + ' ณ ' + wdH(r && r.province, 30) + ' รายละเอียดดังแนบนั้น', { first: 94, mt: 12 }) +
@@ -4204,14 +4204,14 @@ function wdMemoRet(r) {
   const last = R.reduce((d, t) => String(t.date || '') > d ? String(t.date) : d, '');
   wdFit(26, rcp.reduce((a, t, i) => a + wdLines('1.' + (i + 1) + ' ' + (t.note || ''), 230), 0) - 3 + (r ? wdLines((r.purpose || '') + (r.activityName || ''), 600) - 1 : 0), 20);
   const num = v => any ? wdTx(mvN(v), { al: 'right' }) : wdF([{ v: '', g: 1 }], { w: 80 });
-  const line = (lbl, v, tail, o) => { o = o || {}; return { h: Math.min(27, WD.lh), cells: [{ c: o.dot ? wdDot(lbl, { ind: 74, w: 316 }) : wdTx(lbl, { ind: (o.ind || 52) + (o.hang || 0), first: o.hang ? -o.hang : 0, r: 8, b: o.b }) }, { c: wdTx(o.k == null ? 'เป็นเงิน' : o.k, { b: o.b }) }, { c: v }, { c: wdTx(tail, { ind: 8, b: o.b }) }] }; };
+  const line = (lbl, v, tail, o) => { o = o || {}; return { h: Math.min(27, WD.lh), cells: [{ c: o.dot ? wdDot(lbl, { ind: 74, w: 316 }) : wdTx(lbl, { ind: (o.ind || 52) + (o.hang || 0), first: o.hang ? -o.hang : 0, r: 8, b: o.b, tabs: o.hang ? [{ x: (o.ind || 52) + o.hang }] : [] }) }, { c: wdTx(o.k == null ? 'เป็นเงิน' : o.k, { b: o.b }) }, { c: v }, { c: wdTx(tail, { ind: 8, b: o.b }) }] }; };
   const b = { b: 1, k: '' };
   return { x: wdMemoHead('ขออนุมัติส่งใช้เงินยืม', last || (r && r.docDate)) +
     wdTx('ตามที่' + mvSchool() + ' ได้อนุมัติให้ข้าพเจ้ายืมเงินเพื่อเป็นค่าใช้จ่าย โครงการ/กิจกรรม ' + wdH(r && r.purpose, 50) + ' งบกิจกรรม/โครงการ ' + wdH(r && r.activityName, 40) + ' ตามสัญญาการยืมเลขที่ ' + wdH(r && r.loanContractNo, 16) + ' ลงวันที่ ' + wdH(r && r.loanDate ? thDate(r.loanDate) : '', 30) +
       ' เป็นเงิน ' + wdH(total ? mvN(total) : '', 16) + ' บาท (' + wdH(total ? bahtText(total) : '', 40) + ') และกำหนดใช้คืนภายในวันที่ ' + wdH(r && r.loanDueDate ? thDate(r.loanDueDate) : '', 30) + ' นั้น', { first: 94, mt: 10 }) +
     wdTx('ข้าพเจ้าขอส่งใช้เงินยืมตามสัญญายืมเงินดังกล่าว พร้อมเอกสารที่เกี่ยวข้อง ดังนี้', { first: 94 }) +
     wdTbl([320, 70, 84, 150], [line('1. หลักฐานการยืมเงิน', num(sum), 'บาท ตามรายการ ดังนี้')].concat(
-      rcp.length ? rcp.map((t, i) => line('1.' + (i + 1) + ' ' + (t.note || 'ใบสำคัญ'), wdTx(mvN(t.amount), { al: 'right' }), 'บาท', { ind: 74, hang: 24 })) : [1, 2].map(i => line('1.' + i + '{46}', wdF([{ v: '', g: 1 }], { w: 80 }), 'บาท', { dot: 1 })),
+      rcp.length ? rcp.map((t, i) => line('1.' + (i + 1) + '\t' + (t.note || 'ใบสำคัญ'), wdTx(mvN(t.amount), { al: 'right' }), 'บาท', { ind: 74, hang: 24 })) : [1, 2].map(i => line('1.' + i + '{46}', wdF([{ v: '', g: 1 }], { w: 80 }), 'บาท', { dot: 1 })),
       [line('2. เงินสด', num(cash), 'บาท'), line('รวมเป็นเงินทั้งสิ้น', any ? wdTx(mvN(sum + cash), { al: 'right', b: 1 }) : num(0), 'บาท', b)])) + wdEnd() +
     wdTx('จึงเรียนมาเพื่อโปรดพิจารณา', { ind: 94, mt: 12 }) + wdSign('ผู้ยืม', r && r.teacherName, r && r.teacherPos) +
     wdApprove(['ได้ตรวจสอบเอกสารหลักฐานการส่งใช้เงินยืมดังกล่าวแล้วถูกต้อง', 'เห็นควรอนุมัติใบสำคัญเพื่อส่งใช้เงินยืม', 'เป็นเงิน{26}บาท และคืนเงินสด{26}บาท']), m: [52, 90, 20, 80] };
@@ -4313,7 +4313,41 @@ function wd8708(r) {
     ex('3.', 'กรณีที่ยื่นขอค่าใช้จ่ายรวมเป็นหมู่คณะ ผู้ขอรับเงินมิต้องลงลายมือชื่อในช่องผู้รับเงิน ทั้งนี้ ให้ผู้มีสิทธิแต่ละคนลงลายมือชื่อผู้รับเงินในหลักฐานการจ่ายเงิน (ส่วนที่ 2)');
   return { x: p1 + p2, m: [44, 79, 24, 91] };
 }
-const WD_FORMS = { f2: wdF206, f3: wdMemoAdv, f4: wdMemoRet, f5: wd8708, f6: wd8708p2, f7: wdStudent, f8: wdReceipt, f10: wd111 };
+function wdSpeaker() {
+  WD.w = 680;
+  const C = [515, 114, 51], v = (g, o) => Object.assign({ v: '', g: g }, o || {}), f = (p, o) => wdF(p, Object.assign({ w: 670, ind: 8 }, o || {}));
+  const box = (b, c) => ({ cells: [{ s: 3, b: b, c: c }] });
+  const sg = who => wdDot('ลงชื่อ{52}' + who, { ind: 190, w: 670, mt: 26 }) + wdDot('({48})', { ind: 222, w: 670 });
+  return { x: wdTbl(C, [
+    box('tlr', wdTx('ใบสำคัญรับเงิน', { al: 'center', b: 1, fs: 19, lh: 36, mt: 4 }) + wdTx('สำหรับวิทยากร', { al: 'center', b: 1, fs: 19, lh: 36, mb: 18 }) +
+      wdP(wdR('ชื่อส่วนราชการผู้จัดฝึกอบรม', { b: 1 }) + wdR(' ' + mvSchool()), { ind: 55 }) + f([{ t: 'โครงการ/ หลักสูตร', b: 1 }, v(1)], { ind: 55, w: 610 }) +
+      f(['วันที่', v(.5), 'เดือน', v(1.3), 'พ.ศ.', v(.8)], { ind: 340, mt: 22 }) + f(['ข้าพเจ้า', v(2.6), 'อยู่บ้านเลขที่', v(1)], { ind: 55, mt: 22 }) + f(['ตำบล/แขวง', v(1.2), 'อำเภอ/เขต', v(1.1), 'จังหวัด', v(.9)]) +
+      wdTx('ได้รับเงินจาก ' + mvSchool() + ' ดังรายละเอียดต่อไปนี้', { ind: 34, mt: 22, mb: 14 })),
+    { h: 30, cells: [{ b: 'tlbr', c: wdTx('รายการ', { al: 'center', b: 1 }) }, { s: 2, b: 'tlbr', c: wdTx('จำนวนเงิน', { al: 'center', b: 1 }) }] }
+  ].concat(Array.from({ length: 9 }, () => ({ h: 28, cells: [{ b: 'lr', c: wdTx('', { ind: 8, lh: 28 }) }, { b: 'lr', c: wdTx('', { al: 'right', r: 8, lh: 28 }) }, { b: 'lr', c: wdTx('', { al: 'center', lh: 28 }) }] })), [
+    { h: 28, cells: [{ b: 'tl', c: wdTx('บาท', { al: 'right', r: 26, lh: 28 }) }, { b: 'tlbr', c: wdTx('', { al: 'right', r: 8, lh: 28 }) }, { b: 'tlbr', c: wdTx('', { al: 'center', lh: 28 }) }] },
+    box('lbr', wdDot('จำนวนเงิน ({80})', { ind: 26, w: 670, mt: 44 }) + sg('ผู้รับเงิน') + sg('ผู้จ่ายเงิน') + wdP('', { lh: 20 }))])) + wdEnd(), m: [52, 57, 30, 57] };
+}
+function wdTime(stu) {
+  WD.w = 672;
+  const C = [38, 208, 77, 94, 85, 85, 85], b = { al: 'center', b: 1, lh: 28 }, d = wdF([{ t: 'วันที่', b: 1 }, { v: '', w: 40 }, { t: 'เดือน', b: 1 }, { v: '', w: 90 }, { t: 'พ.ศ.', b: 1 }, { v: '', w: 60 }], { ind: 196, lh: 28, mb: 4 });
+  return { x: (stu ? wdTx('บัญชีลงเวลาการเข้าร่วมกิจกรรมของนักเรียน' + mvSchool(), b) + wdF([{ t: 'โครงการ/กิจกรรม', b: 1 }, { v: '', g: 1 }], { ind: 120, w: 552, lh: 28 })
+    : wdTx('บัญชีลงเวลาของข้าราชการครูและบุคลากรทางการศึกษา', b) + wdTx(mvSchool(), b)) + d +
+    wdTbl(C, [{ h: 28, cells: ['ที่', 'ชื่อ-สกุล', 'ลายมือชื่อ', 'เวลามา', 'ลายมือชื่อ', 'เวลากลับ', 'หมายเหตุ'].map(t => ({ c: wdTx(t, b) })) }].concat(
+      Array.from({ length: 27 }, () => ({ h: 28, cells: C.map((_, k) => ({ c: wdTx('', { lh: 27, al: k === 1 ? 'left' : 'center', ind: k === 1 ? 6 : 0 }) })) }))), { b: 'tlbr' }) + wdEnd(), m: [84, 52, 30, 70] };
+}
+function wdEstimate() {
+  WD.w = 600;
+  const v = g => ({ v: '', g: g }), f = (p, o) => wdF(p, o), b = { al: 'center', b: 1 };
+  const bus = [1, 2, 3, 4, 5].map(i => f([i + '. ค่าโดยสารรถ', v(1.5), 'จาก', v(1.1), 'ถึง', v(.9)]) + f(['ไป-กลับ', { sp: 34 }, 'เป็นเงิน', v(1), 'บาท'], { ind: 290 })).join('');
+  return { x: wdTx('ประมาณการค่าใช้จ่ายในการเดินทางไปราชการ', b) + wdTx('ของข้าราชการครู' + mvSchool(), b) + wdDot('{58}', { ind: 166 }) +
+    f(['ชื่อ', v(2), 'ตำแหน่ง', v(1.2), 'ระดับ', v(.7)]) + f(['ไปราชการเรื่อง', v(1), 'ไปราชการครั้งนี้ จำนวน', { v: '', w: 54 }, 'คน']) + f(['ระหว่างวันที่', v(.6), 'เดือน', v(1.1), 'พ.ศ.', v(.7), 'ณ จังหวัด', v(1.3)]) +
+    f(['ค่าเบี้ยเลี้ยง อัตราวันละ', v(1), 'บาท เวลา', v(1), 'วัน เป็นเงิน', v(1.2), 'บาท']) + f(['ค่าที่พัก อัตราวันละ', v(1), 'บาท เวลา', v(1), 'วัน เป็นเงิน', v(1.2), 'บาท']) +
+    wdTx('ค่าพาหนะเดินทาง ดังนี้', { mt: 22 }) + bus + wdTx('6. อื่นๆ') + wdF(['ค่าลงทะเบียน', { sp: 250 }, 'เป็นเงิน', v(1), 'บาท'], { ind: 48 }) + f(['ค่าน้ำมันเชื้อเพลิง (กรณีใช้รถยนต์ของทางราชการ) เป็นเงิน', v(1), 'บาท'], { ind: 48 }) +
+    [1, 2, 3].map(() => f([v(1)])).join('') + f(['รวมเป็นเงินทั้งสิ้นประมาณ', v(1), 'บาท'], { ind: 240, mt: 24 }) + f(['(ลงชื่อ)', { v: '', w: 260 }, 'ผู้ประมาณการ'], { ind: 130, mt: 30 }), m: [92, 98, 30, 96] };
+}
+const WD_FORMS = { f2: wdF206, f3: wdMemoAdv, f4: wdMemoRet, f5: wd8708, f6: wd8708p2, f7: wdStudent, f8: wdReceipt, f10: wd111, f9: wdSpeaker, tt: () => wdTime(false), ts: () => wdTime(true), est: wdEstimate };
+const wdTitle = k => MV_FORMS[k] ? MV_FORMS[k].t : { f9: 'ใบสำคัญรับเงินสำหรับวิทยากร', tt: 'บัญชีลงเวลาครู', ts: 'บัญชีลงเวลานักเรียน', est: 'ประมาณการค่าใช้จ่ายในการเดินทางไปราชการ' }[k];
 const wdU8 = s => new TextEncoder().encode(s);
 function wdCrc(b) {
   if (!WD.crc) { WD.crc = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; WD.crc[n] = c >>> 0; } }
@@ -4352,16 +4386,16 @@ function wdBuild(key, r) {
   const m = D.m.map(wdT), pg = D.land ? 'w:w="16838" w:h="11906" w:orient="landscape"' : 'w:w="11906" w:h="16838"';
   const doc = X + '<w:document' + ns + '><w:body>' + D.x.replace(/@@PIC@@/g, S1 + 'drawingml/2006/picture') + '<w:sectPr><w:pgSz ' + pg + '/><w:pgMar w:top="' + m[0] + '" w:right="' + m[1] + '" w:bottom="' + m[2] + '" w:left="' + m[3] + '" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>';
   const fn = ' w:ascii="' + WD_FONT + '" w:hAnsi="' + WD_FONT + '" w:eastAsia="' + WD_FONT + '" w:cs="' + WD_FONT + '"';
-  const styles = X + '<w:styles' + ns + '><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts' + fn + '/><w:noProof/><w:sz w:val="32"/><w:szCs w:val="32"/><w:lang w:val="en-US" w:eastAsia="en-US" w:bidi="th-TH"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>' +
-    '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/><w:rPr><w:noProof/></w:rPr></w:style></w:styles>';
+  const styles = X + '<w:styles' + ns + '><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts' + fn + '/><w:sz w:val="32"/><w:szCs w:val="32"/><w:lang w:val="en-US" w:eastAsia="en-US" w:bidi="th-TH"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>' +
+    '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style></w:styles>';
   const emb = WD.fonts ? '<w:embedRegular r:id="rId1" w:fontKey="{' + WD_GUID[0] + '}"/><w:embedBold r:id="rId2" w:fontKey="{' + WD_GUID[1] + '}"/>' : '';
   const ftab = X + '<w:fonts' + ns + '><w:font w:name="' + WD_FONT + '"><w:altName w:val="TH Sarabun New"/><w:charset w:val="DE"/><w:family w:val="swiss"/><w:pitch w:val="variable"/>' + emb + '</w:font></w:fonts>';
-  const settings = X + '<w:settings' + ns + '>' + (WD.fonts ? '<w:embedTrueTypeFonts/>' : '') + '<w:hideSpellingErrors/><w:hideGrammaticalErrors/><w:proofState w:spelling="clean" w:grammar="clean"/><w:defaultTabStop w:val="720"/><w:characterSpacingControl w:val="doNotCompress"/>' +
+  const settings = X + '<w:settings' + ns + '>' + (WD.fonts ? '<w:embedTrueTypeFonts/>' : '') + '<w:defaultTabStop w:val="720"/><w:characterSpacingControl w:val="doNotCompress"/>' +
     '<w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http:' + '/' + '/schemas.microsoft.com/office/word" w:val="15"/></w:compat><w:themeFontLang w:val="en-US" w:bidi="th-TH"/></w:settings>';
   const rel = L => X + '<Relationships xmlns="' + PK + 'relationships">' + L.map(([i, t, g]) => '<Relationship Id="' + i + '" Type="' + t + '" Target="' + g + '"/>').join('') + '</Relationships>', RT = OD + 'relationships/';
   const types = X + '<Types xmlns="' + PK + 'content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="odttf" ContentType="application/vnd.openxmlformats-officedocument.obfuscatedFont"/>' +
     [['document', 'document.main'], ['styles', 'styles'], ['settings', 'settings'], ['fontTable', 'fontTable']].map(x => '<Override PartName="/word/' + x[0] + '.xml" ContentType="' + CT + x[1] + '+xml"/>').join('') + '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>';
-  const core = X + '<cp:coreProperties xmlns:cp="' + PK + 'metadata/core-properties" xmlns:dc="http:' + '/' + '/purl.org/dc/elements/1.1/"><dc:title>' + wdX(MV_FORMS[key].t) + '</dc:title></cp:coreProperties>';
+  const core = X + '<cp:coreProperties xmlns:cp="' + PK + 'metadata/core-properties" xmlns:dc="http:' + '/' + '/purl.org/dc/elements/1.1/"><dc:title>' + wdX(wdTitle(key)) + '</dc:title></cp:coreProperties>';
   const F = [['[Content_Types].xml', wdU8(types)], ['_rels/.rels', wdU8(rel([['rId1', RT + 'officeDocument', 'word/document.xml'], ['rId2', PK + 'relationships/metadata/core-properties', 'docProps/core.xml']]))], ['docProps/core.xml', wdU8(core)], ['word/document.xml', wdU8(doc)],
     ['word/styles.xml', wdU8(styles)], ['word/settings.xml', wdU8(settings)], ['word/fontTable.xml', wdU8(ftab)]];
   const R = [['rId1', RT + 'styles', 'styles.xml'], ['rId2', RT + 'settings', 'settings.xml'], ['rId3', RT + 'fontTable', 'fontTable.xml']];
@@ -4376,7 +4410,7 @@ async function mvWord(key, r, blank, btn) {
   try {
     await wdLoadFonts();
     const rec = blank ? null : r, b = wdBuild(key, rec), a = document.createElement('a');
-    const nm = (MV_FORMS[key].t + (rec && rec.teacherName ? ' ' + rec.teacherName : blank ? ' ฟอร์มเปล่า' : '')).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const nm = (wdTitle(key) + (rec && rec.teacherName ? ' ' + rec.teacherName : blank ? ' ฟอร์มเปล่า' : '')).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
     a.href = URL.createObjectURL(b); a.download = nm + '.docx';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     toast('ดาวน์โหลดไฟล์ Word แล้ว — ดูในโฟลเดอร์ดาวน์โหลด');
